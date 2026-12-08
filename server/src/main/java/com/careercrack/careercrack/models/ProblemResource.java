@@ -17,9 +17,12 @@ public class ProblemResource {
     @Column(name = "id", unique = true, updatable = false)
     private Long id;
 
-    @Column(name = "problem_id")
-    @NotNull
+    @Column(name = "problem_id", insertable = false, updatable = false)
     private Long problemId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "problem_id", nullable = false)
+    private Problem problem;
 
     @Column(name = "resource_type")
     @Size(max = 50)

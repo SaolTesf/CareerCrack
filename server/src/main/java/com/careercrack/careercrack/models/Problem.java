@@ -12,6 +12,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -68,7 +69,8 @@ public class Problem {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    // Many Problems can have many Tags
+    // Many Problems can have many Tags.
+    // Starts as an empty list (it used to start as null, so getTags().add(...) on a new Problem was a NullPointerException).
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "problem_tags",
@@ -76,11 +78,10 @@ public class Problem {
             joinColumns = @JoinColumn(name = "problem_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
-    private List<Tag> tags;
+    private List<Tag> tags = new ArrayList<>();
 
     // One problem can have many resources
-    @OneToMany(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problem_id")
-    private List<ProblemResource> problemResources;
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "problem")
+    private List<ProblemResource> problemResources = new ArrayList<>();
 
 }
