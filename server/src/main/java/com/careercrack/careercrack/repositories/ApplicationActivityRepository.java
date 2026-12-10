@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,4 +25,8 @@ public interface ApplicationActivityRepository extends JpaRepository<Application
     // pass a Pageable sorted by occurredAt descending to get the newest notes first
     @EntityGraph(attributePaths = "event")
     Page<ApplicationActivity> findAllByApplication_IdAndApplication_User_Id(Long applicationId, Long userId, Pageable pageable);
+
+    // every note the user has written, grouped by application and oldest first within each: for the JSON backup
+    @EntityGraph(attributePaths = {"application", "event"})
+    List<ApplicationActivity> findAllByApplication_User_IdOrderByApplication_IdAscOccurredAtAsc(Long userId);
 }

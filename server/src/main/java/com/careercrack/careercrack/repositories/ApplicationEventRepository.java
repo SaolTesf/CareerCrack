@@ -47,15 +47,16 @@ public interface ApplicationEventRepository extends JpaRepository<ApplicationEve
             """)
     List<ApplicationEvent> findUpcoming(@Param("userId") Long userId, @Param("start") Instant start, @Param("end") Instant end);
 
-    // unfinished events that are already in the past
+    // Unfinished events that are already in the past, most recent first. Pass a PageRequest to get only the latest few:
+    // events nobody ticks off pile up over time, and a dashboard only needs the recent ones.
     @Query("""
             select e from ApplicationEvent e
             join fetch e.application a
             join fetch a.company
             where a.user.id = :userId and e.completed = false and e.eventAt < :now
-            order by e.eventAt
+            order by e.eventAt desc
             """)
-    List<ApplicationEvent> findOverdue(@Param("userId") Long userId, @Param("now") Instant now);
+    List<ApplicationEvent> findOverdue(@Param("userId") Long userId, @Param("now") Instant now, Pageable pageable);
 
     // everything in a window, finished or not, for a calendar view
     @Query("""

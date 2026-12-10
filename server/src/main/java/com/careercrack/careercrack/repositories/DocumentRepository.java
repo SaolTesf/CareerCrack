@@ -23,6 +23,10 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     // When attaching documents to an application: load them in one query and compare the count.
     List<Document> findAllByIdInAndUser_Id(Collection<Long> ids, Long userId);
 
+    // how many documents the user keeps, for the upload limit
+    long countByUser_Id(Long userId);
+
+    // true if the user already has this exact version under this name (the database also refuses duplicates)
     boolean existsByUser_IdAndDocTypeAndNameAndVersion(Long userId, DocumentType docType, String name, Integer version);
 
     // Highest version saved under this name, or 0 if none. The next upload is this + 1.

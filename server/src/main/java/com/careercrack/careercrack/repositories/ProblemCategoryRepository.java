@@ -18,4 +18,6 @@ public interface ProblemCategoryRepository extends JpaRepository<ProblemCategory
     Page<Problem> findAllProblemsByName(@Param("name") String name, Pageable pageable);
 
     Optional<ProblemCategory> findProblemCategoryByName(Category name);
+
+    Optional<ProblemCategory> findByName(Category name);
 }

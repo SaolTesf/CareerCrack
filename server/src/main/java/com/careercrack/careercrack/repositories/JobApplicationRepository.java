@@ -66,8 +66,14 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByDocuments_Id(Long documentId);
 
-    // duplicate check for imports: same company and role title for this user
-    boolean existsByUser_IdAndCompany_IdAndRoleTitleIgnoreCase(Long userId, Long companyId, String roleTitle);
+    // duplicate check for imports: same company, role title and applied date (no date on both counts as the same)
+    boolean existsByUser_IdAndCompany_IdAndRoleTitleIgnoreCaseAndAppliedDate(Long userId, Long companyId, String roleTitle, LocalDate appliedDate);
+
+    // ---- backup ----
+
+    // everything for the JSON backup, with company, contacts and documents in the same query
+    @EntityGraph(attributePaths = {"company", "contacts", "documents"})
+    List<JobApplication> findAllWithDetailsByUser_Id(Long userId, Sort sort);
 
     // ---- dashboard ----
 
