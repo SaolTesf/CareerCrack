@@ -4,6 +4,7 @@ import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
 import com.careercrack.careercrack.dtos.ContactResponse;
+import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.utils.Text;
@@ -15,7 +16,7 @@ import org.mapstruct.MappingTarget;
 import java.util.Comparator;
 import java.util.Locale;
 
-@Mapper(config = CentralMapperConfig.class, uses = {CompanyMapper.class, ContactMapper.class, StatusHistoryMapper.class, EventMapper.class})
+@Mapper(config = CentralMapperConfig.class, uses = {CompanyMapper.class, ContactMapper.class, StatusHistoryMapper.class, EventMapper.class, DocumentMapper.class})
 public interface ApplicationMapper {
 
     // list rows and Kanban cards
@@ -27,8 +28,6 @@ public interface ApplicationMapper {
     @Mapping(target = "companyId", source = "company.id")
     @Mapping(target = "companyName", source = "company.name")
     @Mapping(target = "importJobId", source = "importJob.id")
-    // documents are filled in by the documents phase; until then they stay empty
-    @Mapping(target = "documents", ignore = true)
     ApplicationResponse toDetail(JobApplication application);
 
     // The owner, company, stage and position are set by the service, never taken from the request.
@@ -85,6 +84,17 @@ public interface ApplicationMapper {
     default void sortContacts(@MappingTarget ApplicationResponse response) {
         if (response.getContacts() != null) {
             response.getContacts().sort(Comparator.comparing(ContactResponse::getName, String.CASE_INSENSITIVE_ORDER));
+        }
+    }
+
+    // resumes before cover letters, then by name, newest version first
+    @AfterMapping
+    default void sortDocuments(@MappingTarget ApplicationResponse response) {
+        if (response.getDocuments() != null) {
+            Comparator<DocumentResponse> order = Comparator.comparing(DocumentResponse::getDocType)
+                    .thenComparing(DocumentResponse::getName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(DocumentResponse::getVersion, Comparator.reverseOrder());
+            response.getDocuments().sort(order);
         }
     }
 }
