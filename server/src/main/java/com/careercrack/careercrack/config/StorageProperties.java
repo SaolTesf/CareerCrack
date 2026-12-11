@@ -20,5 +20,5 @@ public class StorageProperties {
     private String bucket;
 
     // how many documents one user may keep, so nobody can fill the disk
-    private int maxDocumentsPerUser = 200;
+    private int maxDocumentsPerUser = 10;
 }
