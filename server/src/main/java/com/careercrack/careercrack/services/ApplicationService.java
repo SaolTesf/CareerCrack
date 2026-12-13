@@ -17,6 +17,7 @@ import com.careercrack.careercrack.mappers.ContactMapper;
 import com.careercrack.careercrack.mappers.StatusHistoryMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;
+import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ApplicationStatusHistoryRepository;
@@ -135,9 +136,23 @@ public class ApplicationService {
      */
     @Transactional
     public ApplicationResponse create(ApplicationRequest request) {
+        return applicationMapper.toDetail(createApplication(request, null));
+    }
+
+    /**
+     * Creates one application for an import: exactly the rules of create(), but tagged with the import
+     * so that the whole import can be undone later.
+     */
+    @Transactional
+    public void createImported(ImportJob importJob, ApplicationRequest request) {
+        createApplication(request, importJob);
+    }
+
+    private JobApplication createApplication(ApplicationRequest request, ImportJob importJob) {
         User user = currentUserService.getCurrentUser();
         JobApplication application = applicationMapper.toEntity(request);
         application.setUser(user);
+        application.setImportJob(importJob);
         application.setCompany(resolveCompany(user, request));
 
         ApplicationStatus status = request.getStatus() != null ? request.getStatus() : ApplicationStatus.BOOKMARKED;
@@ -148,7 +163,7 @@ public class ApplicationService {
         application.setSortOrder(applicationRepository.findMaxSortOrder(user.getId(), status) + 1);
         application.recordInitialStatus();
 
-        return applicationMapper.toDetail(applicationRepository.save(application));
+        return applicationRepository.save(application);
     }
 
     /** Replaces every editable field. A stage that differs from the current one is a move: it is recorded in the history. */
