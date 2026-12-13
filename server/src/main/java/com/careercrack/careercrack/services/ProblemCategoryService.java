@@ -9,6 +9,7 @@ import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -22,6 +23,7 @@ public class ProblemCategoryService {
         this.problemMapper = problemMapper;
     }
 
+    @Transactional(readOnly = true)
     public Page<ProblemResponse> getAllProblems(String name, Pageable pageable) {
         Page<Problem> problems = problemCategoryRepository.findAllProblemsByName(name, pageable);
         return problems.map(problemMapper::toDto);

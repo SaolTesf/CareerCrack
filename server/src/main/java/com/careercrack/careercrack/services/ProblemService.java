@@ -1,144 +1,136 @@
 package com.careercrack.careercrack.services;
 
-
 import com.careercrack.careercrack.dtos.CreateProblemRequest;
 import com.careercrack.careercrack.dtos.ProblemResponse;
 import com.careercrack.careercrack.dtos.UpdateProblemRequest;
 import com.careercrack.careercrack.enums.Status;
+import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ProblemMapper;
-import com.careercrack.careercrack.models.Tag;
-import com.careercrack.careercrack.repositories.ProblemRepository;
 import com.careercrack.careercrack.models.Problem;
-import com.careercrack.careercrack.repositories.UserRepository;
-import org.springframework.transaction.annotation.Transactional;
+import com.careercrack.careercrack.models.ProblemCategory;
+import com.careercrack.careercrack.models.User;
+import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
+import com.careercrack.careercrack.repositories.ProblemRepository;
+import com.careercrack.careercrack.utils.Text;
 import org.springframework.data.domain.Page;
-import org.springframework.stereotype.Service;
-
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.Optional;
-import java.util.Set;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 @Service
 public class ProblemService {
+    private static final Status DEFAULT_STATUS = Status.values()[0];
+
     private final ProblemRepository problemRepository;
-    private final TagService tagService;
-    private final UserRepository userRepository;
-    private final ProblemCategoryService problemCategoryService;
+    private final ProblemCategoryRepository problemCategoryRepository;
     private final ProblemMapper problemMapper;
+    private final CurrentUserService currentUserService;
+    private final TagService tagService;
 
-    public ProblemService(ProblemRepository problemRepository, TagService tagService, UserRepository userRepository, ProblemCategoryService problemCategoryService, ProblemMapper problemMapper) {
+    public ProblemService(ProblemRepository problemRepository,
+                          ProblemCategoryRepository problemCategoryRepository,
+                          ProblemMapper problemMapper,
+                          CurrentUserService currentUserService,
+                          TagService tagService) {
         this.problemRepository = problemRepository;
-        this.tagService = tagService;
-        this.userRepository = userRepository;
-        this.problemCategoryService = problemCategoryService;
+        this.problemCategoryRepository = problemCategoryRepository;
         this.problemMapper = problemMapper;
+        this.currentUserService = currentUserService;
+        this.tagService = tagService;
     }
 
+    @Transactional(readOnly = true)
     public Page<ProblemResponse> getAllProblems(Pageable pageable) {
-        Page<Problem> problems = problemRepository.findAll(pageable);
-        return problems.map(problemMapper::toDto);
+        Long userId = currentUserService.getCurrentUserId();
+        return problemRepository.findAllByUserId(userId, pageable).map(problemMapper::toDto);
     }
 
-    public Page<ProblemResponse> getAllProblemsByUserId(Long userId, Pageable pageable) {
-        Page<Problem> problems = problemRepository.findAllByUserId(userId, pageable);
-        return problems.map(problemMapper::toDto);
-    }
-
+    @Transactional(readOnly = true)
     public Optional<ProblemResponse> findById(Long id) {
-        return problemRepository.findById(id).map(problemMapper::toDto);
+        return problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId()).map(problemMapper::toDto);
     }
 
     @Transactional
-    public ProblemResponse createProblem(CreateProblemRequest createProblemRequest) {
-        // create and set all attributes of problem
-        Problem newProblem = new Problem();
-        newProblem.setUser(userRepository.findById(createProblemRequest.getUserId()).orElseThrow(() -> new IllegalArgumentException("User not found")));
-        newProblem.setProblemCategory(problemCategoryService.findById(createProblemRequest.getCategoryId()).orElseThrow(() -> new IllegalArgumentException("Problem Category not found")));
-        newProblem.setTitle(createProblemRequest.getTitle());
-        newProblem.setExternalLink(createProblemRequest.getExternalLink());
-        newProblem.setDifficulty(createProblemRequest.getDifficulty());
-        newProblem.setStatus(Status.valueOf(createProblemRequest.getStatus())); // Status attribute expects the Status enum type
-        newProblem.setDescription(createProblemRequest.getDescription());
-        newProblem.setSolution(createProblemRequest.getSolution());
+    public ProblemResponse createProblem(CreateProblemRequest request) {
+        User user = currentUserService.getCurrentUser();
+        ProblemCategory category = problemCategoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new BadRequestException("Category not found"));
 
-        // save problem so ID can be created
-        Problem savedProblem = problemRepository.save(newProblem);
-
-        // either add or create tags (need the tag names in string format) if provided
-        if(createProblemRequest.getTags() != null && !createProblemRequest.getTags().isEmpty()) {
-            Set<Tag> problemTags = new HashSet<>();
-            for(String tagName : createProblemRequest.getTags()) {
-                Tag tag  = tagService.findOrCreate(tagName);
-                problemTags.add(tag);
-            }
-            savedProblem.setTags(new ArrayList<>(problemTags));
-            savedProblem = problemRepository.save(savedProblem);
-        }
-
-        return problemMapper.toDto(savedProblem);
+        Problem problem = new Problem();
+        problem.setUser(user);
+        problem.setProblemCategory(category);
+        problem.setTitle(cleanTitle(request.getTitle()));
+        problem.setExternalLink(Text.trimToNull(request.getExternalLink()));
+        problem.setDifficulty(Text.trimToNull(request.getDifficulty()));
+        Status status = parseStatus(request.getStatus());
+        problem.setStatus(status != null ? status : DEFAULT_STATUS);
+        problem.setDescription(Text.trimToNull(request.getDescription()));
+        problem.setSolution(Text.trimToNull(request.getSolution()));
+        problem.setTags(tagService.resolve(request.getTags()));
+        return problemMapper.toDto(problemRepository.save(problem));
     }
 
     @Transactional
-    public ProblemResponse updateProblem(Long id, UpdateProblemRequest updateProblemRequest) {
-        Problem existingProblem = problemRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Problem not found"));
+    public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
+        Problem problem = problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
 
-        if(updateProblemRequest.getCategory() != null) {
-            existingProblem.setProblemCategory(problemCategoryService.findByName(updateProblemRequest.getCategory()).orElseThrow(() -> new IllegalArgumentException("Problem Category not found")));
+        if (request.getTitle() != null) problem.setTitle(cleanTitle(request.getTitle()));
+        if (request.getExternalLink() != null) problem.setExternalLink(Text.trimToNull(request.getExternalLink()));
+        if (request.getDifficulty() != null) problem.setDifficulty(Text.trimToNull(request.getDifficulty()));
+        if (request.getStatus() != null) problem.setStatus(parseStatus(request.getStatus()));
+        if (request.getDescription() != null) problem.setDescription(Text.trimToNull(request.getDescription()));
+        if (request.getSolution() != null) problem.setSolution(Text.trimToNull(request.getSolution()));
+        if (request.getCategory() != null) {
+            problem.setProblemCategory(problemCategoryRepository.findProblemCategoryByName(request.getCategory())
+                    .orElseThrow(() -> new BadRequestException("Category not found")));
         }
-
-        if(updateProblemRequest.getTitle() != null) {
-            existingProblem.setTitle(updateProblemRequest.getTitle());
+        if (request.getTags() != null) {
+            problem.getTags().clear();
+            problem.getTags().addAll(tagService.resolve(request.getTags()));
         }
-        if(updateProblemRequest.getExternalLink() != null) {
-            existingProblem.setExternalLink(updateProblemRequest.getExternalLink());
-        }
-        if(updateProblemRequest.getDifficulty() != null) {
-            existingProblem.setDifficulty(updateProblemRequest.getDifficulty());
-        }
-        if(updateProblemRequest.getStatus() != null) {
-            existingProblem.setStatus(Status.valueOf(updateProblemRequest.getStatus()));
-        }
-        if(updateProblemRequest.getDescription() != null) {
-            existingProblem.setDescription(updateProblemRequest.getDescription());
-        }
-        if(updateProblemRequest.getSolution() != null) {
-            existingProblem.setSolution(updateProblemRequest.getSolution());
-        }
-
-        if(updateProblemRequest.getTags() != null && !updateProblemRequest.getTags().isEmpty()) {
-            Set<Tag> updatedTag = new HashSet<>(existingProblem.getTags());
-            for(String tag : updateProblemRequest.getTags()) {
-                Tag newTag = tagService.findOrCreate(tag);
-                updatedTag.add(newTag);
-            }
-            existingProblem.setTags(new ArrayList<>(updatedTag));
-        }
-
-        Problem savedProblem = problemRepository.save(existingProblem);
-        return problemMapper.toDto(savedProblem);
+        return problemMapper.toDto(problem);
     }
 
+    @Transactional
     public boolean deleteProblem(Long id) {
-        if(!problemRepository.existsById(id)) {
-            return false;
-        }
-        problemRepository.deleteById(id);
-        return true;
+        Optional<Problem> problem = problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId());
+        problem.ifPresent(problemRepository::delete);
+        return problem.isPresent();
     }
 
     @Transactional
     public ProblemResponse deleteProblemTag(Long problemId, String tagName) {
-        Problem problem = problemRepository.findById(problemId)
-                .orElseThrow(() -> new ResourceNotFoundException("Problem Not Found"));
-        boolean removed = problem.getTags().removeIf(t -> t.getName().equalsIgnoreCase(tagName));
+        Problem problem = problemRepository.findByIdAndUser_Id(problemId, currentUserService.getCurrentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
+        String wanted = tagName == null ? "" : tagName.strip();
+        boolean removed = problem.getTags().removeIf(tag -> tag.getName().equalsIgnoreCase(wanted));
         if (!removed) {
-            throw new ResourceNotFoundException("Problem does not have the tag '" + tagName + "'");
+            throw new ResourceNotFoundException("The problem does not have the tag '" + wanted + "'");
         }
-
+        problemRepository.saveAndFlush(problem);
         return problemMapper.toDto(problem);
+    }
+
+    private static String cleanTitle(String title) {
+        String cleaned = title == null ? "" : title.strip();
+        if (cleaned.length() < 5) throw new BadRequestException("Title must be at least 5 characters");
+        return cleaned;
+    }
+
+    private static Status parseStatus(String text) {
+        if (text == null || text.isBlank()) return null;
+        try {
+            return Status.valueOf(text.strip().toUpperCase(Locale.ROOT).replace(' ', '_'));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Unknown status '" + text + "'. Use one of: "
+                    + Arrays.stream(Status.values()).map(Enum::name).collect(Collectors.joining(", ")));
+        }
     }
 }
