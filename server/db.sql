@@ -8,6 +8,7 @@ create database careercrack
 GRANT CONNECT, TEMPORARY ON DATABASE careercrack TO "career_user";
 GRANT ALL PRIVILEGES ON DATABASE careercrack TO "career_user";
 
+\c careercrack
 ------------------------------------------------------------------------------------------------------------------------
 
 
