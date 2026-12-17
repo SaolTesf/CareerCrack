@@ -1,0 +1,57 @@
+package com.careercrack.careercrack.controllers;
+
+import com.careercrack.careercrack.dtos.BackupResponse;
+import com.careercrack.careercrack.enums.ImportFormat;
+import com.careercrack.careercrack.services.ApplicationExportService;
+import com.careercrack.careercrack.services.BackupService;
+import com.careercrack.careercrack.utils.SpreadsheetFiles;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/export")
+public class ExportController {
+
+    private final ApplicationExportService exportService;
+    private final BackupService backupService;
+
+    public ExportController(ApplicationExportService exportService, BackupService backupService) {
+        this.exportService = exportService;
+        this.backupService = backupService;
+    }
+
+    // GET /api/export/applications?format=csv or xlsx: the same columns the import reads
+    @GetMapping("/applications")
+    public ResponseEntity<byte[]> applications(@RequestParam(defaultValue = "csv") String format) {
+        ImportFormat fileFormat = SpreadsheetFiles.parseFormat(format);
+        log.info("Exporting applications as {}", fileFormat);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachment("careercrack-applications-" + LocalDate.now() + "." + SpreadsheetFiles.extension(fileFormat)))
+                .contentType(MediaType.parseMediaType(SpreadsheetFiles.contentType(fileFormat)))
+                .body(exportService.export(fileFormat));
+    }
+
+    // GET /api/export/backup: everything as one JSON file
+    @GetMapping("/backup")
+    public ResponseEntity<BackupResponse> backup() {
+        log.info("Creating a backup");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachment("careercrack-backup-" + LocalDate.now() + ".json"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(backupService.backup());
+    }
+
+    private static String attachment(String fileName) {
+        return ContentDisposition.attachment().filename(fileName).build().toString();
+    }
+}
