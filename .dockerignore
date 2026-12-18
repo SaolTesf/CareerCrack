@@ -1,0 +1,9 @@
+.git
+.env
+**/.env
+**/node_modules
+**/target
+client/dist
+server/data
+client/.tsupgrader
+.playwright-mcp
