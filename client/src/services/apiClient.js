@@ -1,72 +1,88 @@
 const API_BASE_URL = import.meta.env.VITE_API_KEY;
 
-/*const readBody = async (response) => {
-  const raw = await response.text();
-  if (!raw) return null;
-  const isJson = response.headers.get()
-}
-  */
-
-// called when jwt token expires
 const resetSession = () => {
-  localStorage.clear();
-  // redirect to login page
-}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth:unauthorized'));
+  }
+};
+
+const responseError = (response, data) => {
+  const message = response.status === 413
+    ? 'The file is too large (limit 10 MB).'
+    : response.status >= 500
+      ? 'Something went wrong. Please try again.'
+      : data?.message || response.statusText || 'Something went wrong.';
+  const error = new Error(message);
+  error.status = response.status;
+  error.fieldErrors = data?.fieldErrors || null;
+  return error;
+};
+
+const filenameFromDisposition = (header) => {
+  if (!header) return null;
+  const utf8 = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8) {
+    try { return decodeURIComponent(utf8[1].replace(/^"|"$/g, '')); } catch { return utf8[1]; }
+  }
+  return header.match(/filename="?([^";]+)"?/i)?.[1] || null;
+};
 
 export const apiClient = {
   async request(endpoint, options = {}) {
-    const { skipAuth, ...rest } = options; // extract skipAuth from options and rest contains the remaining options
-    const config = {
-      headers: {
-        'Content-Type': 'application/json',
-        ...rest.headers,        
-      },
-      ...rest,
-
-    };
-
-    // Add auth token if available
-    const token = localStorage.getItem('authToken')
-    if (token && !skipAuth) {
-      config.headers['Authorization'] = 'Bearer ' + token;
-    }
+    const { skipAuth, responseType, ...rest } = options;
+    const headers = { ...rest.headers };
+    const isForm = typeof FormData !== 'undefined' && rest.body instanceof FormData;
+    if (!isForm && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const config = { ...rest, headers };
+    const token = localStorage.getItem('authToken');
+    if (token && !skipAuth) config.headers.Authorization = `Bearer ${token}`;
 
     const response = await fetch(API_BASE_URL + endpoint, config);
-    const data = await response.json().catch(() => null);
-
     if (!response.ok) {
-      const error = new Error(data?.message || 'Something went wrong');
-      error.status = response.status;
-      error.fieldErrors = data?.fieldErrors || null;
-      throw error;
+      const raw = await response.text().catch(() => '');
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { /* Security errors may not be JSON. */ }
+      if (response.status === 401 && !skipAuth) resetSession();
+      throw responseError(response, data);
     }
 
-    return data;
-
+    if (response.status === 204 || responseType === 'blob') {
+      if (responseType === 'blob') {
+        return {
+          blob: await response.blob(),
+          filename: filenameFromDisposition(response.headers.get('Content-Disposition')),
+        };
+      }
+      return null;
+    }
+    const raw = await response.text();
+    if (!raw) return null;
+    if (responseType === 'text') return raw;
+    try { return JSON.parse(raw); } catch { return raw; }
   },
 
   get(endpoint, options) {
-    return this.request(endpoint, { method: 'GET', ...options});
+    return this.request(endpoint, { method: 'GET', ...options });
   },
-
+  getBlob(endpoint, options) {
+    return this.request(endpoint, { method: 'GET', ...options, responseType: 'blob' });
+  },
   post(endpoint, body, options) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      ...options,
-    });
+    return this.request(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
   },
-
+  postForm(endpoint, formData, options) {
+    const headers = { ...options?.headers };
+    delete headers['Content-Type'];
+    delete headers['content-type'];
+    return this.request(endpoint, { method: 'POST', body: formData, ...options, headers });
+  },
   put(endpoint, body, options) {
-    return this.request(endpoint, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-      ...options,
-    });
+    return this.request(endpoint, { method: 'PUT', body: JSON.stringify(body), ...options });
   },
-
+  patch(endpoint, body, options) {
+    return this.request(endpoint, { method: 'PATCH', body: JSON.stringify(body), ...options });
+  },
   delete(endpoint, options) {
-    return this.request(endpoint, {method: 'DELETE', ...options});
+    return this.request(endpoint, { method: 'DELETE', ...options });
   },
-
 };
