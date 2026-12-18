@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
-import { authService } from './authService';
 import { buildQuery } from './buildQuery';
+
+const PAGE_SIZE = 100;
 
 // params: { page, size, sortBy, ascending } -> all optional
 // Returns a Spring Page: { content, totalPages, totalElements, number, size, ... }
@@ -9,22 +10,28 @@ export const problemService = {
     return apiClient.get(`/problems${buildQuery(params)}`);
   },
 
-  getByUser(userId, params) {
-    return apiClient.get(`/users/${userId}/problems${buildQuery(params)}`);
-  },
-
   // convenience: the logged-in user's problems
   getMine(params) {
-    const user = authService.getCurrentUser();
-    if (!user) throw new Error('Not logged in');
-    return this.getByUser(user.id, params);
+    return this.getAll(params);
+  },
+
+  async getAllMine() {
+    const all = [];
+    let page = 0;
+    while (true) {
+      const result = await this.getAll({ page, size: PAGE_SIZE, sortBy: 'id', ascending: false });
+      all.push(...(result.content ?? []));
+      if (result.last === true || (typeof result.totalPages === 'number' && page + 1 >= result.totalPages)) break;
+      page += 1;
+    }
+    return all;
   },
 
   getById(id) {
     return apiClient.get(`/problems/${id}`);
   },
 
-  // { userId, categoryId, title, externalLink?, difficulty?, status?, description?, solution?, tags?: string[] }
+  // { categoryId, title, externalLink?, difficulty?, status?, description?, solution?, tags?: string[] }
   create(problem) {
     return apiClient.post('/problems', problem);
   },
@@ -38,7 +45,7 @@ export const problemService = {
     return apiClient.delete(`/problems/${id}`);
   },
 
-  deleteProblemTag(problemId, tagName) {
+  removeTag(problemId, tagName) {
     return apiClient.delete(`/problems/${problemId}/tags${buildQuery({ name: tagName })}`);
   },
 };

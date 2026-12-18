@@ -1,17 +1,8 @@
 import { apiClient } from './apiClient';
-import { buildQuery } from './buildQuery';
 
 export const userService = {
   getById(id) {
     return apiClient.get(`/users/${id}`);
-  },
-
-  getByUsernameAndEmail(username, email) {
-    return apiClient.get(`/users/${encodeURIComponent(username)}/${encodeURIComponent(email)}`);
-  },
-
-  search(username) {
-    return apiClient.get(`/users${buildQuery({ username })}`);
   },
 
   update(id, user) {
