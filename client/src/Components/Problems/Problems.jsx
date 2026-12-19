@@ -1,16 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { problemService } from '../../services/problemService';
 import { tagService } from '../../services/tagService';
-import { authService } from '../../services/authService';
 import { CATEGORIES } from '../../services/problemCategoryService';
 import { StatsPanel } from './StatsPanel';
 import { ProblemsTable } from './ProblemsTable';
 import './Problems.css';
 
-// Loads everything in one request so stats, search and filters work across all problems.
-// Fine for a personal tracker; if it grows past a few thousand rows, add a stats endpoint.
-const PAGE_SIZE = 1000;
-
+// The API caps page size at 100; load pages before calculating client-side stats and filters.
 const errorText = (e) =>
   e?.fieldErrors ? Object.values(e.fieldErrors).join(', ') : e?.message || 'Something went wrong';
 
@@ -23,7 +19,7 @@ const toUpdateBody = (p) => ({
   status: p.status,
   description: p.description,
   solution: p.solution,
-  tags: p.tags ?? [],
+  ...(Array.isArray(p.tags) ? { tags: p.tags } : {}),
 });
 
 const Problems = () => {
@@ -41,11 +37,11 @@ const Problems = () => {
 
   useEffect(() => {
     Promise.all([
-      problemService.getMine({ page: 0, size: PAGE_SIZE, sortBy: 'id', ascending: false }),
+      problemService.getAllMine(),
       tagService.getAll(),
     ])
-      .then(([page, tags]) => {
-        setProblems(page.content);
+      .then(([rows, tags]) => {
+        setProblems(rows);
         setAllTags(tags.map((t) => t.name));
       })
       .catch((e) => notify(errorText(e)))
@@ -53,11 +49,17 @@ const Problems = () => {
   }, [notify]);
 
   const addProblem = async (draft) => {
-    const user = authService.getCurrentUser();
     const category = CATEGORIES.find((c) => c.name === draft.categoryName);
+    if (!category || ![1, 2, 3].includes(category.id)) {
+      notify('Category not found');
+      return null;
+    }
+    if (draft.title.trim().length < 5 || draft.title.trim().length > 255) {
+      notify('Title must be between 5 and 255 characters');
+      return null;
+    }
     try {
       const created = await problemService.create({
-        userId: user.id,
         categoryId: category.id,
         title: draft.title,
         difficulty: draft.difficulty,
@@ -77,14 +79,54 @@ const Problems = () => {
     const before = problems.find((p) => p.id === id);
     if (!before) return;
     const next = { ...before, ...changes };
+    if (typeof next.title === 'string' && (next.title.trim().length < 5 || next.title.trim().length > 255)) {
+      notify('Title must be between 5 and 255 characters');
+      return;
+    }
+    if (next.externalLink && !/^https?:\/\/\S+$/i.test(next.externalLink.trim())) {
+      notify('Link must start with http:// or https://');
+      return;
+    }
+    if ((next.externalLink || '').length > 2048) {
+      notify('Link must be at most 2048 characters');
+      return;
+    }
+    if ((next.difficulty || '').length > 10) {
+      notify('Difficulty must be at most 10 characters');
+      return;
+    }
+    const knownStatuses = ['TODO', 'ATTEMPTED', 'REVIEW', 'SOLVED', 'MASTERED'];
+    if (next.status && (next.status.length < 4 || next.status.length > 20 || !knownStatuses.includes(next.status))) {
+      notify(`Unknown status '${next.status}'. Use one of: ${knownStatuses.join(', ')}`);
+      return;
+    }
+    if ((next.description || '').length > 20000 || (next.solution || '').length > 20000) {
+      notify('Description and solution must be at most 20000 characters');
+      return;
+    }
+    if ((next.tags ?? []).length > 20 || (next.tags ?? []).some((tag) => tag.length > 50)) {
+      notify('A problem can have at most 20 tags, each at most 50 characters');
+      return;
+    }
+    if (!CATEGORIES.some((category) => category.name === next.categoryName)) {
+      notify('Category not found');
+      return;
+    }
     setProblems((prev) => prev.map((p) => (p.id === id ? next : p)));
     try {
       const saved = await problemService.update(id, toUpdateBody(next));
       setProblems((prev) => prev.map((p) => (p.id === id ? saved : p)));
-      setAllTags((prev) => [...new Set([...prev, ...(saved.tags ?? [])])]);
+      try {
+        const tags = await tagService.getAll();
+        setAllTags(tags.map((tag) => tag.name));
+      } catch { /* The problem save is authoritative; tag suggestions can refresh later. */ }
     } catch (e) {
-      setProblems((prev) => prev.map((p) => (p.id === id ? before : p)));
-      notify(errorText(e));
+      if (e?.status === 404) {
+        setProblems((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        setProblems((prev) => prev.map((p) => (p.id === id ? before : p)));
+        notify(errorText(e));
+      }
     }
   };
 
@@ -95,6 +137,10 @@ const Problems = () => {
       await problemService.remove(id);
       notify('Problem deleted', 'success');
     } catch (e) {
+      if (e?.status === 404) {
+        setProblems((prev) => prev.filter((p) => p.id !== id));
+        return;
+      }
       setProblems(before);
       notify(errorText(e));
     }
@@ -106,11 +152,24 @@ const Problems = () => {
     setProblems((prev) => prev.map((p) =>
       p.id === problemId ? { ...p, tags: (p.tags ?? []).filter((t) => t !== tagName) } : p));
     try {
-      const saved = await problemService.deleteProblemTag(problemId, tagName);
+      const saved = await problemService.removeTag(problemId, tagName);
       setProblems((prev) => prev.map((p) => (p.id === problemId ? saved : p)));
+      try {
+        const tags = await tagService.getAll();
+        setAllTags(tags.map((tag) => tag.name));
+      } catch { /* Keep the saved problem even if refreshing suggestions fails. */ }
     } catch (e) {
-      setProblems((prev) => prev.map((p) => (p.id === problemId ? before : p)));
-      notify(errorText(e));
+      if (e?.status === 404) {
+        try {
+          const current = await problemService.getById(problemId);
+          setProblems((prev) => prev.map((p) => (p.id === problemId ? current : p)));
+        } catch {
+          setProblems((prev) => prev.filter((p) => p.id !== problemId));
+        }
+      } else {
+        setProblems((prev) => prev.map((p) => (p.id === problemId ? before : p)));
+        notify(errorText(e));
+      }
     }
   };
 

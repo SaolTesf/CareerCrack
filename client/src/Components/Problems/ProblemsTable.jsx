@@ -138,7 +138,7 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
       <div className="wide pr-detail-actions">
         <button
           type="button" className="pr-btn primary" disabled={!dirty}
-          onClick={() => onSave({ ...form, externalLink: form.externalLink.trim() || null })}
+          onClick={() => onSave({ ...form, externalLink: form.externalLink.trim() })}
         >
           Save changes
         </button>
@@ -155,7 +155,8 @@ const QuickAddRow = ({ onAdd, onCreated }) => {
   const set = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }));
 
   const submit = async () => {
-    if (!draft.title.trim() || saving) return;
+    const title = draft.title.trim();
+    if (!title || title.length < 5 || title.length > 255 || saving) return;
     setSaving(true);
     const created = await onAdd({ ...draft, title: draft.title.trim() });
     setSaving(false);
