@@ -1,13 +1,19 @@
 import React, { useState } from 'react';
-
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import logo from './Components/Assets/CareerCrack-logo.png';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoginSignup } from './Components/LoginSignUp/LoginSignup';
 import { Home } from './Components/Home/Home';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './Components/Navbar/Navbar';
 import Problems from './Components/Problems/Problems';
+import Dashboard from './Components/Tracker/Dashboard';
+import Applications from './Components/Tracker/Applications';
+import ApplicationDetail from './Components/Tracker/ApplicationDetail';
+import Calendar from './Components/Tracker/Calendar';
+import Companies from './Components/Tracker/Companies';
+import Contacts from './Components/Tracker/Contacts';
+import Documents from './Components/Tracker/Documents';
+import ImportExport from './Components/Tracker/ImportExport';
 
 function AppRouter() {
   const location = useLocation();
@@ -35,7 +41,11 @@ function AppRouter() {
               </ProtectedRoute>
             }
           />
-          <Route path='/' element={<Navigate to="/home" replace />} />
+          <Route path='/' element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path='/dashboard'
+            element={<ProtectedRoute><Dashboard /></ProtectedRoute>}
+          />
           <Route
             path='/problems'
             element={
@@ -44,14 +54,13 @@ function AppRouter() {
               </ProtectedRoute>
             }
           />
-          <Route 
-            path='/applications'
-            element={
-              <ProtectedRoute>
-                <div>Put Application Component Here</div>
-              </ProtectedRoute>
-            }
-          />
+          <Route path='/applications/:id' element={<ProtectedRoute><ApplicationDetail /></ProtectedRoute>} />
+          <Route path='/applications' element={<ProtectedRoute><Applications /></ProtectedRoute>} />
+          <Route path='/calendar' element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
+          <Route path='/companies' element={<ProtectedRoute><Companies /></ProtectedRoute>} />
+          <Route path='/contacts' element={<ProtectedRoute><Contacts /></ProtectedRoute>} />
+          <Route path='/documents' element={<ProtectedRoute><Documents /></ProtectedRoute>} />
+          <Route path='/import-export' element={<ProtectedRoute><ImportExport /></ProtectedRoute>} />
 
           <Route
             path='/settings'
