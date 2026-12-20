@@ -1,47 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './LoginSignup.css';
-import { Login } from '../Login/Login';
-import { SignUp } from '../SignUp/SignUp';
-import { useAuth } from '../../context/AuthContext';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import "./LoginSignup.css";
+import { Login } from "../Login/Login";
+import { SignUp } from "../SignUp/SignUp";
+import { useAuth } from "../../context/AuthContext";
 
 export const LoginSignup = () => {
   const [action, setAction] = useState("Sign Up");
-  const { login, register, loading, formError, fieldErrors, clearError, isAuthenticated } = useAuth();
+  const {
+    login,
+    register,
+    loading,
+    formError,
+    fieldErrors,
+    clearError,
+    isAuthenticated,
+  } = useAuth();
   const navigate = useNavigate();
 
   // will navigate automatically when the user is authenticated
   useEffect(() => {
-    if(isAuthenticated) {
-      navigate('/home', { replace: true });
+    if (isAuthenticated) {
+      navigate("/dashboard", { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
   const handleLogin = async (credentials) => {
     try {
       await login(credentials);
-      console.log('Login Successful');
+      console.log("Login Successful");
+    } catch (error) {
+      console.error("Login failed: ", error);
     }
-    catch(error) {
-      console.error('Login failed: ', error);
-    }
-  }
+  };
 
   const handleRegister = async (userData) => {
     try {
       await register(userData);
-      console.log('Register Successful');
+      console.log("Register Successful");
+    } catch (error) {
+      console.error("Registration failed: ", error);
     }
-    catch(error) {
-      console.error('Registration failed: ', error);
-    }
-  }
+  };
 
   const switchAction = (next) => {
-    if (action === next || loading) return; 
+    if (action === next || loading) return;
     clearError();
     setAction(next);
-  }
+  };
 
   return (
     <div className="container">
@@ -49,24 +55,52 @@ export const LoginSignup = () => {
         <div className="text">{action}</div>
         <div className="underline" />
       </div>
-      
-      {formError && <div className='error-message'>{formError}</div>}
+
+      {formError && <div className="error-message">{formError}</div>}
 
       {action === "Login" ? (
-        <Login onSubmit={handleLogin} loading={loading} fieldErrors={fieldErrors} />
-        ) : (
-        <SignUp onSubmit={handleRegister} loading={loading} fieldErrors={fieldErrors} />
+        <Login
+          onSubmit={handleLogin}
+          loading={loading}
+          fieldErrors={fieldErrors}
+        />
+      ) : (
+        <SignUp
+          onSubmit={handleRegister}
+          loading={loading}
+          fieldErrors={fieldErrors}
+        />
       )}
-      
-      <div className='auth-switch'>
-        {action === "Login" ? (
-          <div>Don't have an account? <span onClick={() => switchAction("Sign Up")} style={{ opacity: loading ? 0.5 : 1, pointerEvents: loading ? 'none' : 'auto' }}>Sign Up</span></div>
-        )
-        : ( 
-        <div>Have an account? <span onClick={() => switchAction("Login")} style={{ opacity: loading ? 0.5 : 1, pointerEvents: loading ? 'none' : 'auto' }}>Login</span></div>
-        )}
 
+      <div className="auth-switch">
+        {action === "Login" ? (
+          <div>
+            Don't have an account?{" "}
+            <span
+              onClick={() => switchAction("Sign Up")}
+              style={{
+                opacity: loading ? 0.5 : 1,
+                pointerEvents: loading ? "none" : "auto",
+              }}
+            >
+              Sign Up
+            </span>
+          </div>
+        ) : (
+          <div>
+            Have an account?{" "}
+            <span
+              onClick={() => switchAction("Login")}
+              style={{
+                opacity: loading ? 0.5 : 1,
+                pointerEvents: loading ? "none" : "auto",
+              }}
+            >
+              Login
+            </span>
+          </div>
+        )}
       </div>
     </div>
-  )
-}
+  );
+};

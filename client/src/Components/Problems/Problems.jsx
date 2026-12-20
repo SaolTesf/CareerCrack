@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { problemService } from '../../services/problemService';
-import { tagService } from '../../services/tagService';
-import { CATEGORIES } from '../../services/problemCategoryService';
-import { StatsPanel } from './StatsPanel';
-import { ProblemsTable } from './ProblemsTable';
-import './Problems.css';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { problemService } from "../../services/problemService";
+import { tagService } from "../../services/tagService";
+import { CATEGORIES } from "../../services/problemCategoryService";
+import { StatsPanel } from "./StatsPanel";
+import { ProblemsTable } from "./ProblemsTable";
+import "./Problems.css";
 
 // The API caps page size at 100; load pages before calculating client-side stats and filters.
 const errorText = (e) =>
-  e?.fieldErrors ? Object.values(e.fieldErrors).join(', ') : e?.message || 'Something went wrong';
+  e?.fieldErrors
+    ? Object.values(e.fieldErrors).join(", ")
+    : e?.message || "Something went wrong";
 
 // PUT replaces the whole record, so always send every field.
 const toUpdateBody = (p) => ({
@@ -29,17 +31,14 @@ const Problems = () => {
   const [toast, setToast] = useState(null);
   const timer = useRef();
 
-  const notify = useCallback((text, type = 'error') => {
+  const notify = useCallback((text, type = "error") => {
     clearTimeout(timer.current);
     setToast({ text, type });
     timer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
   useEffect(() => {
-    Promise.all([
-      problemService.getAllMine(),
-      tagService.getAll(),
-    ])
+    Promise.all([problemService.getAllMine(), tagService.getAll()])
       .then(([rows, tags]) => {
         setProblems(rows);
         setAllTags(tags.map((t) => t.name));
@@ -51,11 +50,11 @@ const Problems = () => {
   const addProblem = async (draft) => {
     const category = CATEGORIES.find((c) => c.name === draft.categoryName);
     if (!category || ![1, 2, 3].includes(category.id)) {
-      notify('Category not found');
+      notify("Category not found");
       return null;
     }
     if (draft.title.trim().length < 5 || draft.title.trim().length > 255) {
-      notify('Title must be between 5 and 255 characters');
+      notify("Title must be between 5 and 255 characters");
       return null;
     }
     try {
@@ -79,37 +78,56 @@ const Problems = () => {
     const before = problems.find((p) => p.id === id);
     if (!before) return;
     const next = { ...before, ...changes };
-    if (typeof next.title === 'string' && (next.title.trim().length < 5 || next.title.trim().length > 255)) {
-      notify('Title must be between 5 and 255 characters');
+    if (
+      typeof next.title === "string" &&
+      (next.title.trim().length < 5 || next.title.trim().length > 255)
+    ) {
+      notify("Title must be between 5 and 255 characters");
       return;
     }
-    if (next.externalLink && !/^https?:\/\/\S+$/i.test(next.externalLink.trim())) {
-      notify('Link must start with http:// or https://');
+    if (
+      next.externalLink &&
+      !/^https?:\/\/\S+$/i.test(next.externalLink.trim())
+    ) {
+      notify("Link must start with http:// or https://");
       return;
     }
-    if ((next.externalLink || '').length > 2048) {
-      notify('Link must be at most 2048 characters');
+    if ((next.externalLink || "").length > 2048) {
+      notify("Link must be at most 2048 characters");
       return;
     }
-    if ((next.difficulty || '').length > 10) {
-      notify('Difficulty must be at most 10 characters');
+    if ((next.difficulty || "").length > 10) {
+      notify("Difficulty must be at most 10 characters");
       return;
     }
-    const knownStatuses = ['TODO', 'ATTEMPTED', 'REVIEW', 'SOLVED', 'MASTERED'];
-    if (next.status && (next.status.length < 4 || next.status.length > 20 || !knownStatuses.includes(next.status))) {
-      notify(`Unknown status '${next.status}'. Use one of: ${knownStatuses.join(', ')}`);
+    const knownStatuses = ["TODO", "ATTEMPTED", "REVIEW", "SOLVED", "MASTERED"];
+    if (
+      next.status &&
+      (next.status.length < 4 ||
+        next.status.length > 20 ||
+        !knownStatuses.includes(next.status))
+    ) {
+      notify(
+        `Unknown status '${next.status}'. Use one of: ${knownStatuses.join(", ")}`,
+      );
       return;
     }
-    if ((next.description || '').length > 20000 || (next.solution || '').length > 20000) {
-      notify('Description and solution must be at most 20000 characters');
+    if (
+      (next.description || "").length > 20000 ||
+      (next.solution || "").length > 20000
+    ) {
+      notify("Description and solution must be at most 20000 characters");
       return;
     }
-    if ((next.tags ?? []).length > 20 || (next.tags ?? []).some((tag) => tag.length > 50)) {
-      notify('A problem can have at most 20 tags, each at most 50 characters');
+    if (
+      (next.tags ?? []).length > 20 ||
+      (next.tags ?? []).some((tag) => tag.length > 50)
+    ) {
+      notify("A problem can have at most 20 tags, each at most 50 characters");
       return;
     }
     if (!CATEGORIES.some((category) => category.name === next.categoryName)) {
-      notify('Category not found');
+      notify("Category not found");
       return;
     }
     setProblems((prev) => prev.map((p) => (p.id === id ? next : p)));
@@ -119,7 +137,9 @@ const Problems = () => {
       try {
         const tags = await tagService.getAll();
         setAllTags(tags.map((tag) => tag.name));
-      } catch { /* The problem save is authoritative; tag suggestions can refresh later. */ }
+      } catch {
+        /* The problem save is authoritative; tag suggestions can refresh later. */
+      }
     } catch (e) {
       if (e?.status === 404) {
         setProblems((prev) => prev.filter((p) => p.id !== id));
@@ -135,7 +155,7 @@ const Problems = () => {
     setProblems((prev) => prev.filter((p) => p.id !== id));
     try {
       await problemService.remove(id);
-      notify('Problem deleted', 'success');
+      notify("Problem deleted", "success");
     } catch (e) {
       if (e?.status === 404) {
         setProblems((prev) => prev.filter((p) => p.id !== id));
@@ -149,25 +169,36 @@ const Problems = () => {
   const deleteProblemTag = async (problemId, tagName) => {
     const before = problems.find((p) => p.id === problemId);
     if (!before) return;
-    setProblems((prev) => prev.map((p) =>
-      p.id === problemId ? { ...p, tags: (p.tags ?? []).filter((t) => t !== tagName) } : p));
+    setProblems((prev) =>
+      prev.map((p) =>
+        p.id === problemId
+          ? { ...p, tags: (p.tags ?? []).filter((t) => t !== tagName) }
+          : p,
+      ),
+    );
     try {
       const saved = await problemService.removeTag(problemId, tagName);
       setProblems((prev) => prev.map((p) => (p.id === problemId ? saved : p)));
       try {
         const tags = await tagService.getAll();
         setAllTags(tags.map((tag) => tag.name));
-      } catch { /* Keep the saved problem even if refreshing suggestions fails. */ }
+      } catch {
+        /* Keep the saved problem even if refreshing suggestions fails. */
+      }
     } catch (e) {
       if (e?.status === 404) {
         try {
           const current = await problemService.getById(problemId);
-          setProblems((prev) => prev.map((p) => (p.id === problemId ? current : p)));
+          setProblems((prev) =>
+            prev.map((p) => (p.id === problemId ? current : p)),
+          );
         } catch {
           setProblems((prev) => prev.filter((p) => p.id !== problemId));
         }
       } else {
-        setProblems((prev) => prev.map((p) => (p.id === problemId ? before : p)));
+        setProblems((prev) =>
+          prev.map((p) => (p.id === problemId ? before : p)),
+        );
         notify(errorText(e));
       }
     }
@@ -177,7 +208,10 @@ const Problems = () => {
     <div className="pr-page">
       <header className="pr-header">
         <h1>My problems</h1>
-        <p>Track what you have solved, what needs review, and what is still to do.</p>
+        <p>
+          Track what you have solved, what needs review, and what is still to
+          do.
+        </p>
       </header>
 
       <StatsPanel problems={problems} />
@@ -192,10 +226,16 @@ const Problems = () => {
       />
 
       <datalist id="pr-tag-options">
-        {allTags.map((t) => <option key={t} value={t} />)}
+        {allTags.map((t) => (
+          <option key={t} value={t} />
+        ))}
       </datalist>
 
-      {toast && <div className={`pr-toast ${toast.type}`} role="status">{toast.text}</div>}
+      {toast && (
+        <div className={`pr-toast ${toast.type}`} role="status">
+          {toast.text}
+        </div>
+      )}
     </div>
   );
 };

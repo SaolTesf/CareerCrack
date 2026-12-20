@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import { FaUser, FaLock } from "react-icons/fa";
 
 const InputField = ({ icon, error, ...inputProps }) => (
-  <div className={`input ${error ? 'has-error' : ''}`}>
+  <div className={`input ${error ? "has-error" : ""}`}>
     {icon}
     <input aria-invalid={!!error} {...inputProps} />
-    {error && <span className="field-error" role="alert">{error}</span>}
+    {error && (
+      <span className="field-error" role="alert">
+        {error}
+      </span>
+    )}
   </div>
 );
 
 export const Login = ({ onSubmit, loading, fieldErrors = {} }) => {
-  const [formData, setFormData] = useState({ identifier: '', password: '' });
+  const [formData, setFormData] = useState({ identifier: "", password: "" });
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -52,7 +56,9 @@ export const Login = ({ onSubmit, loading, fieldErrors = {} }) => {
       </div>
 
       <div className="submit-container">
-        <button type="submit" className="submit" disabled={loading}>Log In</button>
+        <button type="submit" className="submit" disabled={loading}>
+          Log In
+        </button>
       </div>
     </form>
   );

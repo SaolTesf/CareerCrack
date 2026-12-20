@@ -1,5 +1,5 @@
-import { apiClient } from './apiClient';
-import { buildQuery } from './buildQuery';
+import { apiClient } from "./apiClient";
+import { buildQuery } from "./buildQuery";
 
 const PAGE_SIZE = 100;
 
@@ -19,9 +19,18 @@ export const problemService = {
     const all = [];
     let page = 0;
     while (true) {
-      const result = await this.getAll({ page, size: PAGE_SIZE, sortBy: 'id', ascending: false });
+      const result = await this.getAll({
+        page,
+        size: PAGE_SIZE,
+        sortBy: "id",
+        ascending: false,
+      });
       all.push(...(result.content ?? []));
-      if (result.last === true || (typeof result.totalPages === 'number' && page + 1 >= result.totalPages)) break;
+      if (
+        result.last === true ||
+        (typeof result.totalPages === "number" && page + 1 >= result.totalPages)
+      )
+        break;
       page += 1;
     }
     return all;
@@ -33,7 +42,7 @@ export const problemService = {
 
   // { categoryId, title, externalLink?, difficulty?, status?, description?, solution?, tags?: string[] }
   create(problem) {
-    return apiClient.post('/problems', problem);
+    return apiClient.post("/problems", problem);
   },
 
   // { category, title, externalLink, difficulty, status, description, solution, tags }
@@ -46,6 +55,8 @@ export const problemService = {
   },
 
   removeTag(problemId, tagName) {
-    return apiClient.delete(`/problems/${problemId}/tags${buildQuery({ name: tagName })}`);
+    return apiClient.delete(
+      `/problems/${problemId}/tags${buildQuery({ name: tagName })}`,
+    );
   },
 };

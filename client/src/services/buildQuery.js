@@ -3,10 +3,10 @@
 export const buildQuery = (params = {}) => {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
+    if (value !== undefined && value !== null && value !== "") {
       query.append(key, value);
     }
   });
   const str = query.toString();
-  return str ? `?${str}` : '';
+  return str ? `?${str}` : "";
 };

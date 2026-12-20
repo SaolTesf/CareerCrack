@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authService } from '../services/authService';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { authService } from "../services/authService";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -16,14 +18,12 @@ export const AuthProvider = ({ children }) => {
         const currentUser = authService.getCurrentUser();
         const isAuthenticated = authService.isAuthenticated();
 
-        if(isAuthenticated && currentUser) {
+        if (isAuthenticated && currentUser) {
           setUser(currentUser);
         }
-      }
-      catch(error) {
-        console.error('Auth initialization failed: ', error)
-      }
-      finally {
+      } catch (error) {
+        console.error("Auth initialization failed: ", error);
+      } finally {
         setLoading(false);
       }
     };
@@ -31,7 +31,18 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
-    const login = async (credentials) => {
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      authService.logout();
+      setUser(null);
+      navigate("/login", { replace: true });
+    };
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () =>
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+  }, [navigate]);
+
+  const login = async (credentials) => {
     try {
       setLoading(true);
       setFormError(null);
@@ -39,32 +50,28 @@ export const AuthProvider = ({ children }) => {
       const data = await authService.login(credentials);
       setUser(data.user);
       return data;
-    }
-    catch (error) {
+    } catch (error) {
       setFormError(error.message);
       setFieldErrors(error.fieldErrors);
       throw error;
-    }
-    finally {
+    } finally {
       setLoading(false);
     }
   };
 
   const register = async (userData) => {
-    try{
+    try {
       setLoading(true);
       setFormError(null);
       setFieldErrors(null);
       const data = await authService.register(userData);
       setUser(data.user);
-      return data
-    }
-    catch (error) {
+      return data;
+    } catch (error) {
       setFormError(error.message);
       setFieldErrors(error.fieldErrors);
       throw error;
-    }
-    finally {
+    } finally {
       setLoading(false);
     }
   };
@@ -82,7 +89,10 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    clearError: () => { setFormError(null); setFieldErrors(null); },
+    clearError: () => {
+      setFormError(null);
+      setFieldErrors(null);
+    },
     isAuthenticated: !!user,
   };
 
@@ -92,7 +102,7 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return context;
-}
+};

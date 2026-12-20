@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient } from "./apiClient";
 
 export const userService = {
   getById(id) {
@@ -15,7 +15,9 @@ export const userService = {
 
   // useful for live validation on the signup form -> returns boolean
   usernameExists(username) {
-    return apiClient.get(`/users/username-check/${encodeURIComponent(username)}`);
+    return apiClient.get(
+      `/users/username-check/${encodeURIComponent(username)}`,
+    );
   },
 
   emailExists(email) {
