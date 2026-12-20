@@ -1,18 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import { FaUser, FaIdCard, FaAt, FaLock } from "react-icons/fa";
 import { MdEmail } from "react-icons/md";
 
 const InputField = ({ icon, error, ...inputProps }) => (
-  <div className={`input ${error ? 'has-error' : ''}`}>
+  <div className={`input ${error ? "has-error" : ""}`}>
     {icon}
     <input aria-invalid={!!error} {...inputProps} />
-    {error && <span className="field-error" role="alert">{error}</span>}
+    {error && (
+      <span className="field-error" role="alert">
+        {error}
+      </span>
+    )}
   </div>
 );
 
 export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
   const [formData, setFormData] = useState({
-    firstName: '', lastName: '', email: '', plainPassword: '', username: ''
+    firstName: "",
+    lastName: "",
+    email: "",
+    plainPassword: "",
+    username: "",
   });
 
   const handleChange = (event) => {
@@ -81,7 +89,9 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
       />
 
       <div className="submit-container">
-        <button type="submit" className="submit" disabled={loading}>Sign Up</button>
+        <button type="submit" className="submit" disabled={loading}>
+          Sign Up
+        </button>
       </div>
     </form>
   );
