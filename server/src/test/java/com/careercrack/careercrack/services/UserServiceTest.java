@@ -17,11 +17,13 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.hibernate.exception.ConstraintViolationException;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.sql.SQLException;
 import java.util.Map;
 import java.util.Optional;
 
@@ -115,7 +117,11 @@ class UserServiceTest {
         User user = user(7L, "alex", "old@example.com", "hash");
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L)).thenReturn(false);
-        when(userRepository.saveAndFlush(user)).thenThrow(new DataIntegrityViolationException("unique"));
+        SQLException sqlException = new SQLException("duplicate email", "23505");
+        ConstraintViolationException constraintViolation =
+                new ConstraintViolationException("duplicate email", sqlException, "users_email_key");
+        when(userRepository.saveAndFlush(user))
+                .thenThrow(new DataIntegrityViolationException("unique", constraintViolation));
 
         assertThatThrownBy(() -> service.updateProfile(
                 7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))

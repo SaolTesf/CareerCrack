@@ -8,17 +8,21 @@ import com.careercrack.careercrack.mappers.UserMapper;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
+import com.careercrack.careercrack.exceptions.SqlExceptionUtils;
 import com.careercrack.careercrack.validation.PasswordRules;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @Service
+@Slf4j
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -78,7 +82,15 @@ public class UserService {
         try {
             return userMapper.toDto(userRepository.saveAndFlush(existingUser));
         } catch (DataIntegrityViolationException exception) {
-            throw emailConflict();
+            List<Throwable> causes = SqlExceptionUtils.causesOf(exception);
+            SQLException sqlException = SqlExceptionUtils.findSqlException(causes);
+            String constraintName = SqlExceptionUtils.findConstraintName(causes);
+            if (isEmailUniqueViolation(sqlException, constraintName)) {
+                log.warn("Data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                        sqlException.getSQLState(), constraintName, sqlException.getMessage());
+                throw emailConflict();
+            }
+            throw exception;
         }
     }
 
@@ -122,5 +134,11 @@ public class UserService {
     private DuplicateResourceException emailConflict() {
         return new DuplicateResourceException("Email is already in use",
                 Map.of("email", "Email is already in use"));
+    }
+
+    private static boolean isEmailUniqueViolation(SQLException sqlException, String constraintName) {
+        return sqlException != null
+                && "23505".equals(sqlException.getSQLState())
+                && (constraintName == null || "users_email_key".equals(constraintName));
     }
 }
