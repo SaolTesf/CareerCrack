@@ -2,6 +2,8 @@
 package com.careercrack.careercrack.controllers;
 
 import com.careercrack.careercrack.dtos.UserResponse;
+import com.careercrack.careercrack.dtos.ChangePasswordRequest;
+import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.services.UserService;
 import lombok.extern.slf4j.Slf4j;
@@ -51,10 +53,17 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id, @Valid @RequestBody User user) {
-        UserResponse updatedUser = userService.updateUser(id, user);
+    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,
+                                                   @Valid @RequestBody UpdateUserRequest request) {
+        UserResponse updatedUser = userService.updateProfile(id, request);
         log.info("Updating user with ID: {}", id);
-        return (updatedUser != null) ? ResponseEntity.ok(updatedUser) : ResponseEntity.notFound().build();
+        return ResponseEntity.ok(updatedUser);
+    }
+
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

@@ -1,25 +1,31 @@
 package com.careercrack.careercrack.services;
-// TODO: Replace usage of User entity with new User DTO
+import com.careercrack.careercrack.dtos.ChangePasswordRequest;
+import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
+import com.careercrack.careercrack.exceptions.BadRequestException;
+import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.mappers.UserMapper;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.careercrack.careercrack.validation.PasswordRules;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
 public class UserService {
     private final UserRepository userRepository;
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final CurrentUserService currentUserService;
 
-    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserMapper userMapper,
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
                        CurrentUserService currentUserService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -52,25 +58,47 @@ public class UserService {
     }
 
     public UserResponse createUser(User user) {
-        user.setHashedPassword(user.getHashedPassword()); // hashing already happens in register service method
         return userMapper.toDto(userRepository.save(user));
     }
 
     @Transactional
-    public UserResponse updateUser(Long id, User user) {
+    public UserResponse updateProfile(Long id, UpdateUserRequest request) {
         requireSelf(id);
-        User existingUser = userRepository.findById(id).orElse(null);
-        if (existingUser != null) {
-            existingUser.setFirstName(user.getFirstName());
-            existingUser.setLastName(user.getLastName());
-            existingUser.setUsername(user.getUsername());
-            existingUser.setEmail(user.getEmail());
-            if (user.getHashedPassword() != null) {
-                existingUser.setHashedPassword(passwordEncoder.encode(user.getHashedPassword()));
-            }
-            return userMapper.toDto(userRepository.save(existingUser));
+        User existingUser = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        String email = request.email().trim();
+        if (!existingUser.getEmail().equalsIgnoreCase(email)
+                && userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+            throw emailConflict();
         }
-        return null;
+
+        existingUser.setFirstName(request.firstName().trim());
+        existingUser.setLastName(request.lastName().trim());
+        existingUser.setEmail(email);
+        try {
+            return userMapper.toDto(userRepository.saveAndFlush(existingUser));
+        } catch (DataIntegrityViolationException exception) {
+            throw emailConflict();
+        }
+    }
+
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        User user = currentUserService.getCurrentUser();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getHashedPassword())) {
+            throw new BadRequestException("Current password is incorrect",
+                    Map.of("currentPassword", "Current password is incorrect"));
+        }
+        if (request.newPassword().length() < PasswordRules.MIN_LENGTH) {
+            throw new BadRequestException("Password must be at least 8 characters",
+                    Map.of("newPassword", "Password must be at least 8 characters"));
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getHashedPassword())) {
+            throw new BadRequestException("New password must differ from the current password",
+                    Map.of("newPassword", "New password must differ from the current password"));
+        }
+        user.setHashedPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 
     @Transactional
@@ -89,5 +117,10 @@ public class UserService {
         if (!id.equals(currentUserService.getCurrentUserId())) {
             throw new ResourceNotFoundException("User not found");
         }
+    }
+
+    private DuplicateResourceException emailConflict() {
+        return new DuplicateResourceException("Email is already in use",
+                Map.of("email", "Email is already in use"));
     }
 }
