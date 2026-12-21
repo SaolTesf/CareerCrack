@@ -8,11 +8,12 @@ const resetSession = () => {
 
 const responseError = (response, data) => {
   const message =
-    response.status === 413
+    data?.message ||
+    (response.status === 413
       ? "The file is too large (limit 10 MB)."
       : response.status >= 500
         ? "Something went wrong. Please try again."
-        : data?.message || response.statusText || "Something went wrong.";
+        : response.statusText || "Something went wrong.");
   const error = new Error(message);
   error.status = response.status;
   error.fieldErrors = data?.fieldErrors || null;

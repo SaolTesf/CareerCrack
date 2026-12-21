@@ -5,8 +5,16 @@ export const userService = {
     return apiClient.get(`/users/${id}`);
   },
 
-  update(id, user) {
-    return apiClient.put(`/users/${id}`, user);
+  // Profile updates intentionally contain no username or password fields.
+  update(id, { firstName, lastName, email }) {
+    return apiClient.put(`/users/${id}`, { firstName, lastName, email });
+  },
+
+  changePassword(currentPassword, newPassword) {
+    return apiClient.put("/users/me/password", {
+      currentPassword,
+      newPassword,
+    });
   },
 
   remove(id) {

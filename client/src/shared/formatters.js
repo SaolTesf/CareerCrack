@@ -52,13 +52,15 @@ export const formatInstant = (value, options = {}) => {
       }).format(date);
 };
 
-export const timeAgo = (value) => {
+export const timeAgo = (value, now = Date.now()) => {
   if (!value) return "—";
   const date = new Date(
     /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`,
   );
   if (Number.isNaN(date.getTime())) return "—";
-  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const nowMs = now instanceof Date ? now.getTime() : Number(now);
+  const seconds = Math.round((date.getTime() - nowMs) / 1000);
+  if (Math.abs(seconds) < 60) return "just now";
   const units = [
     ["year", 31536000],
     ["month", 2592000],
