@@ -3,6 +3,7 @@ package com.careercrack.careercrack.controllers;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.services.JwtService;
 import com.careercrack.careercrack.services.AuthService;
+import com.careercrack.careercrack.validation.PasswordRules;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -62,7 +63,7 @@ public class AuthController {
         private String email;
 
         @NotBlank(message = "Password is required")
-        @Size(min = 8, message = "Password must be at least 8 characters")
+        @Size(min = PasswordRules.MIN_LENGTH, message = "Password must be at least 8 characters")
         private String plainPassword;
     }
 
