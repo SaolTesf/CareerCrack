@@ -228,6 +228,54 @@ CREATE TABLE careercrack.applications
     status          VARCHAR(30)  NOT NULL DEFAULT 'BOOKMARKED',
 
     -- a posting can list a range; either side can be empty
+    salary_min      NUMERIC(12, 2),
+    salary_max      NUMERIC(12, 2),
+    salary_currency VARCHAR(3)   NOT NULL DEFAULT 'USD',
+    -- YEARLY, HOURLY
+    salary_period   VARCHAR(10)  NOT NULL DEFAULT 'YEARLY',
+
+    location        VARCHAR(255),
+    -- ONSITE, HYBRID, REMOTE
+    work_mode       VARCHAR(10),
+
+    -- link to the job description, plus a saved copy because postings get taken down
+    job_url         TEXT,
+    job_description TEXT,
+    posting_date    DATE,
+    applied_date    DATE,
+    -- where it was found: LinkedIn, referral, company site, ...
+    source          VARCHAR(100),
+    notes           TEXT,
+
+    -- position inside its Kanban column (lower = higher up)
+    sort_order      INTEGER      NOT NULL DEFAULT 0,
+
+    created_at      TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_application_status
+        CHECK (status IN ('BOOKMARKED', 'APPLIED', 'INTERVIEWING', 'OFFER_RECEIVED', 'REJECTED', 'WITHDRAWN')),
+    CONSTRAINT chk_application_salary_period CHECK (salary_period IN ('YEARLY', 'HOURLY')),
+    CONSTRAINT chk_application_work_mode CHECK (work_mode IS NULL OR work_mode IN ('ONSITE', 'HYBRID', 'REMOTE')),
+    CONSTRAINT chk_application_salary_range
+        CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_max >= salary_min),
+
+    CONSTRAINT fk_application_user
+        FOREIGN KEY (user_id)
+            REFERENCES careercrack.users (id)
+            ON DELETE CASCADE,
+
+    -- a company that still has applications cannot be deleted
+    CONSTRAINT fk_application_company
+        FOREIGN KEY (company_id)
+            REFERENCES careercrack.companies (id)
+            ON DELETE RESTRICT,
+
+    CONSTRAINT fk_application_import
+        FOREIGN KEY (import_job_id)
+            REFERENCES careercrack.import_jobs (id)
+            ON DELETE SET NULL
+);
 
 CREATE INDEX idx_applications_user_status ON careercrack.applications (user_id, status);
 
@@ -276,6 +324,24 @@ CREATE TABLE careercrack.application_events
     location         TEXT,
 
     -- when to nudge the user; reminder_sent_at lets a scheduled job skip ones it already sent
+    remind_at        TIMESTAMPTZ,
+    reminder_sent_at TIMESTAMPTZ,
+
+    completed        BOOLEAN      NOT NULL DEFAULT FALSE,
+    notes            TEXT,
+
+    created_at       TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_event_type
+        CHECK (event_type IN ('FOLLOW_UP', 'INTERVIEW', 'ASSESSMENT', 'OFFER_DEADLINE', 'OTHER')),
+    CONSTRAINT chk_event_remind_before_event CHECK (remind_at IS NULL OR remind_at <= event_at),
+
+    CONSTRAINT fk_event_application
+        FOREIGN KEY (application_id)
+            REFERENCES careercrack.applications (id)
+            ON DELETE CASCADE
+);
 
 CREATE INDEX idx_events_application_id ON careercrack.application_events (application_id);
 
@@ -389,6 +455,11 @@ CREATE TABLE careercrack.application_documents
             ON DELETE CASCADE,
 
     -- a version that was sent with an application cannot be deleted; detach it first
+    CONSTRAINT fk_ad_document
+        FOREIGN KEY (document_id)
+            REFERENCES careercrack.documents (id)
+            ON DELETE RESTRICT
+);
 
 CREATE INDEX idx_application_documents_document ON careercrack.application_documents (document_id);
 
