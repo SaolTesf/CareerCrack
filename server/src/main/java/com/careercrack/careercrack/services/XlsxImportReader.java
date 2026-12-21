@@ -4,6 +4,7 @@ import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.utils.SpreadsheetText;
 import com.careercrack.careercrack.utils.Text;
+import org.apache.poi.ooxml.POIXMLException;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
@@ -68,7 +69,7 @@ public class XlsxImportReader implements ImportReader {
             return new ParsedImport(rows, mapping.ignored());
         } catch (BadRequestException e) {
             throw e;
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | POIXMLException | IllegalArgumentException e) {
             throw new BadRequestException("The Excel file could not be read. Save it as .xlsx (Excel Workbook) and try again.");
         }
     }
