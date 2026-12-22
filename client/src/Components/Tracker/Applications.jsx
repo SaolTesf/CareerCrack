@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   flexRender,
   getCoreRowModel,
@@ -25,6 +25,7 @@ import {
   saveBlob,
 } from "../Shared/Shared";
 import "./tracker.css";
+import { usePreferences } from "../../hooks/usePreferences";
 
 const SORTABLE = {
   companyName: "company.name",
@@ -352,9 +353,19 @@ function QuickAdd({ status, onSave, onClose }) {
 
 export default function Applications() {
   const navigate = useNavigate();
-  const [view, setView] = useState(
-    () => localStorage.getItem("applications-view") || "board",
-  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [preferences] = usePreferences();
+  const rememberedView = () => {
+    try {
+      const saved = localStorage.getItem("applications-view");
+      return saved === "board" || saved === "table"
+        ? saved
+        : preferences.defaultApplicationsView;
+    } catch {
+      return preferences.defaultApplicationsView;
+    }
+  };
+  const [view, setView] = useState(rememberedView);
   const [board, setBoard] = useState([]);
   const [page, setPage] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -370,7 +381,7 @@ export default function Applications() {
   const [searchText, setSearchText] = useState("");
   const [sort, setSort] = useState({ sortBy: "updatedAt", ascending: false });
   const [pageIndex, setPageIndex] = useState(0);
-  const [size, setSize] = useState(20);
+  const [size, setSize] = useState(preferences.rowsPerPage);
   const validFilters = !(
     filters.appliedFrom &&
     filters.appliedTo &&
@@ -410,9 +421,21 @@ export default function Applications() {
     view === "board" ? loadBoard() : loadTable();
   }, [view, loadBoard, loadTable]);
 
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setModal({ type: "create" });
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const setMode = (mode) => {
     setView(mode);
-    localStorage.setItem("applications-view", mode);
+    try {
+      localStorage.setItem("applications-view", mode);
+    } catch {
+      setError("Could not save your Applications view on this device.");
+    }
   };
   const openNew = (status) => setModal({ type: "create", status });
   const create = async (body) => {
