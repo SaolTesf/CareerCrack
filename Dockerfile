@@ -15,3 +15,4 @@ ENV SPRING_PROFILES_ACTIVE=prod
 USER 10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/careercrack.jar"]
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
