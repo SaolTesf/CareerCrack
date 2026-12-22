@@ -179,6 +179,17 @@ textarea.pr-field.mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
 }
+.pr-char-count {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.pr-char-count.invalid {
+  color: var(--danger);
+  font-weight: 600;
+}
 .pr-btn {
   height: 36px;
   padding: 0 16px;
