@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./LoginSignup.css";
 import { Login } from "../Login/Login";
 import { SignUp } from "../SignUp/SignUp";
@@ -17,11 +17,13 @@ export const LoginSignup = () => {
     isAuthenticated,
   } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const notice = location.state?.message;
 
   // will navigate automatically when the user is authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      navigate("/home", { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -57,6 +59,11 @@ export const LoginSignup = () => {
       </div>
 
       {formError && <div className="error-message">{formError}</div>}
+      {notice && (
+        <div className="auth-notice" role="status">
+          {notice}
+        </div>
+      )}
 
       {action === "Login" ? (
         <Login

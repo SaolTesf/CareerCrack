@@ -147,6 +147,18 @@
   border: 1px solid rgba(173, 26, 26, 0.35);
 }
 
+.auth-notice {
+  margin: 20px auto 0;
+  width: min(480px, calc(100% - 32px));
+  padding: 14px 20px;
+  border: 1px solid #8bc7a2;
+  border-radius: 10px;
+  background: #edf8f0;
+  color: #24633d;
+  font-weight: 600;
+  text-align: center;
+}
+
 .submit-container {
   display: flex;
   justify-content: center;
