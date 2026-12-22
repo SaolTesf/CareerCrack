@@ -135,6 +135,7 @@ const DeleteButton = ({ onConfirm }) => {
 
 // Tags, link, description and solution for one problem.
 const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
+  const MAX_PROBLEM_TEXT_LENGTH = 20000;
   const [form, setForm] = useState({
     externalLink: problem.externalLink ?? "",
     description: problem.description ?? "",
@@ -143,7 +144,17 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
   const [tagInput, setTagInput] = useState("");
   const tags = problem.tags ?? [];
   const dirty = Object.keys(form).some((k) => form[k] !== (problem[k] ?? ""));
+  const tooLong =
+    form.description.length > MAX_PROBLEM_TEXT_LENGTH ||
+    form.solution.length > MAX_PROBLEM_TEXT_LENGTH;
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const resetForm = (saved = problem) => {
+    setForm({
+      externalLink: saved.externalLink ?? "",
+      description: saved.description ?? "",
+      solution: saved.solution ?? "",
+    });
+  };
 
   const addTag = () => {
     const t = tagInput.trim();
@@ -196,6 +207,12 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
           value={form.description}
           onChange={set("description")}
         />
+        <small
+          className={`pr-char-count ${form.description.length > MAX_PROBLEM_TEXT_LENGTH ? "invalid" : ""}`}
+          aria-live="polite"
+        >
+          {form.description.length.toLocaleString()} / 20,000 characters
+        </small>
       </div>
       <div>
         <h4>Solution and notes</h4>
@@ -205,15 +222,25 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
           value={form.solution}
           onChange={set("solution")}
         />
+        <small
+          className={`pr-char-count ${form.solution.length > MAX_PROBLEM_TEXT_LENGTH ? "invalid" : ""}`}
+          aria-live="polite"
+        >
+          {form.solution.length.toLocaleString()} / 20,000 characters
+        </small>
       </div>
       <div className="wide pr-detail-actions">
         <button
           type="button"
           className="pr-btn primary"
-          disabled={!dirty}
-          onClick={() =>
-            onSave({ ...form, externalLink: form.externalLink.trim() })
-          }
+          disabled={!dirty || tooLong}
+          onClick={async () => {
+            const saved = await onSave({
+              ...form,
+              externalLink: form.externalLink.trim(),
+            });
+            resetForm(saved || problem);
+          }}
         >
           Save changes
         </button>
