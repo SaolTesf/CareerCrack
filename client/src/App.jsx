@@ -20,6 +20,7 @@ import Companies from "./components/Tracker/Companies";
 import Contacts from "./components/Tracker/Contacts";
 import Documents from "./components/Tracker/Documents";
 import ImportExport from "./components/Tracker/ImportExport";
+import { Settings } from "./pages/Settings/Settings";
 
 function AppRouter() {
   const location = useLocation();
@@ -52,7 +53,7 @@ function AppRouter() {
               </ProtectedRoute>
             }
           />
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<Navigate to="/home" replace />} />
           <Route
             path="/dashboard"
             element={
@@ -130,7 +131,7 @@ function AppRouter() {
             path="/settings"
             element={
               <ProtectedRoute>
-                <div>Put Settings Component Here</div>
+                <Settings />
               </ProtectedRoute>
             }
           />
