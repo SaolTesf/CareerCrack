@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { CATEGORIES } from "../../services/problemCategoryService";
+import { computeProblemStats } from "../../utils/problemStats";
 
-const DONE = ["SOLVED", "MASTERED"];
 const STATUSES = [
   ["TODO", "To do"],
   ["ATTEMPTED", "Attempted"],
@@ -12,16 +12,6 @@ const STATUSES = [
 const DIFFICULTIES = ["easy", "medium", "hard", "hardcore"];
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-
-// { key: { total, done } }
-const group = (problems, key) =>
-  problems.reduce((acc, p) => {
-    const k = p[key] ?? "unknown";
-    acc[k] ??= { total: 0, done: 0 };
-    acc[k].total += 1;
-    if (DONE.includes(p.status)) acc[k].done += 1;
-    return acc;
-  }, {});
 
 const Bar = ({ label, done, total }) => (
   <div className="pr-bar">
@@ -38,28 +28,7 @@ const Bar = ({ label, done, total }) => (
 );
 
 export const StatsPanel = ({ problems }) => {
-  const s = useMemo(() => {
-    const byStatus = {};
-    const tagCounts = {};
-    problems.forEach((p) => {
-      byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
-      (p.tags ?? []).forEach((t) => {
-        tagCounts[t] = (tagCounts[t] ?? 0) + 1;
-      });
-    });
-    const weekAgo = Date.now() - 7 * 864e5;
-    return {
-      total: problems.length,
-      done: problems.filter((p) => DONE.includes(p.status)).length,
-      thisWeek: problems.filter((p) => new Date(p.updatedAt) > weekAgo).length,
-      byStatus,
-      byDifficulty: group(problems, "difficulty"),
-      byCategory: group(problems, "categoryName"),
-      topTags: Object.entries(tagCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 12),
-    };
-  }, [problems]);
+  const s = useMemo(() => computeProblemStats(problems), [problems]);
 
   const noData = <p className="pr-muted">Add a problem to see this fill in.</p>;
 

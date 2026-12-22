@@ -4,13 +4,8 @@ import { tagService } from "../../services/tagService";
 import { CATEGORIES } from "../../services/problemCategoryService";
 import { StatsPanel } from "./StatsPanel";
 import { ProblemsTable } from "./ProblemsTable";
+import { errorText } from "../../shared/errorText";
 import "./Problems.css";
-
-// The API caps page size at 100; load pages before calculating client-side stats and filters.
-const errorText = (e) =>
-  e?.fieldErrors
-    ? Object.values(e.fieldErrors).join(", ")
-    : e?.message || "Something went wrong";
 
 // PUT replaces the whole record, so always send every field.
 const toUpdateBody = (p) => ({
@@ -76,29 +71,29 @@ const Problems = () => {
   // Optimistic: update the UI first, roll back if the server rejects it.
   const updateProblem = async (id, changes) => {
     const before = problems.find((p) => p.id === id);
-    if (!before) return;
+    if (!before) return null;
     const next = { ...before, ...changes };
     if (
       typeof next.title === "string" &&
       (next.title.trim().length < 5 || next.title.trim().length > 255)
     ) {
       notify("Title must be between 5 and 255 characters");
-      return;
+      return null;
     }
     if (
       next.externalLink &&
       !/^https?:\/\/\S+$/i.test(next.externalLink.trim())
     ) {
       notify("Link must start with http:// or https://");
-      return;
+      return null;
     }
     if ((next.externalLink || "").length > 2048) {
       notify("Link must be at most 2048 characters");
-      return;
+      return null;
     }
     if ((next.difficulty || "").length > 10) {
       notify("Difficulty must be at most 10 characters");
-      return;
+      return null;
     }
     const knownStatuses = ["TODO", "ATTEMPTED", "REVIEW", "SOLVED", "MASTERED"];
     if (
@@ -110,25 +105,25 @@ const Problems = () => {
       notify(
         `Unknown status '${next.status}'. Use one of: ${knownStatuses.join(", ")}`,
       );
-      return;
+      return null;
     }
     if (
       (next.description || "").length > 20000 ||
       (next.solution || "").length > 20000
     ) {
       notify("Description and solution must be at most 20000 characters");
-      return;
+      return null;
     }
     if (
       (next.tags ?? []).length > 20 ||
       (next.tags ?? []).some((tag) => tag.length > 50)
     ) {
       notify("A problem can have at most 20 tags, each at most 50 characters");
-      return;
+      return null;
     }
     if (!CATEGORIES.some((category) => category.name === next.categoryName)) {
       notify("Category not found");
-      return;
+      return null;
     }
     setProblems((prev) => prev.map((p) => (p.id === id ? next : p)));
     try {
@@ -140,6 +135,7 @@ const Problems = () => {
       } catch {
         /* The problem save is authoritative; tag suggestions can refresh later. */
       }
+      return saved;
     } catch (e) {
       if (e?.status === 404) {
         setProblems((prev) => prev.filter((p) => p.id !== id));
@@ -147,6 +143,7 @@ const Problems = () => {
         setProblems((prev) => prev.map((p) => (p.id === id ? before : p)));
         notify(errorText(e));
       }
+      return null;
     }
   };
 
