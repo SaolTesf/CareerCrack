@@ -1,11 +1,5 @@
 import React, { useState } from "react";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-  useLocation,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { LoginSignup } from "./components/LoginSignUp/LoginSignup";
 import { Home } from "./components/Home/Home";
@@ -21,11 +15,16 @@ import Contacts from "./components/Tracker/Contacts";
 import Documents from "./components/Tracker/Documents";
 import ImportExport from "./components/Tracker/ImportExport";
 import { Settings } from "./pages/Settings/Settings";
+// Last, because the order of the imports is the order of the styles: the landing
+// page borrows some of the app's, which would otherwise move ahead of the rest.
+import { FrontPage } from "./routes/FrontPage";
 
 function AppRouter() {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
-  const showNavbar = isAuthenticated && location.pathname !== "/login";
+  const isFrontPage = location.pathname === "/";
+  const showNavbar =
+    isAuthenticated && !isFrontPage && location.pathname !== "/login";
 
   const [isNavbarMinimized, setIsNavbarMinimized] = useState(false);
 
@@ -33,8 +32,11 @@ function AppRouter() {
     <>
       <div
         className={
-          (showNavbar ? "main-content-navbar " : "main-content ") +
-          (isNavbarMinimized ? "minimized" : "")
+          // The front page uses the full width, without the app's margins.
+          isFrontPage
+            ? undefined
+            : (showNavbar ? "main-content-navbar " : "main-content ") +
+              (isNavbarMinimized ? "minimized" : "")
         }
       >
         {showNavbar && (
@@ -53,7 +55,7 @@ function AppRouter() {
               </ProtectedRoute>
             }
           />
-          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/" element={<FrontPage />} />
           <Route
             path="/dashboard"
             element={
