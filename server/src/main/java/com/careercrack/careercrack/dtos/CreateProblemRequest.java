@@ -45,6 +45,12 @@ public class CreateProblemRequest {
     @Size(max = 20000, message = "Solution must be at most 20000 characters")
     private String solution;
 
+    @Size(max = 20000, message = "Code must be at most 20000 characters")
+    private String code;
+
+    @Pattern(regexp = "^(python|java|javascript|typescript|cpp|go)?$", message = "Unsupported code language")
+    private String codeLanguage;
+
     @Size(max = 20, message = "A problem can have at most 20 tags")
     private List<@Size(max = 50, message = "Tag names can be at most 50 characters") String> tags;
 }

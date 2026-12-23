@@ -22,6 +22,8 @@ public class ProblemResponse {
     private String status;
     private String description;
     private String solution;
+    private String code;
+    private String codeLanguage;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<String> tags;

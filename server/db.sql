@@ -75,6 +75,10 @@ CREATE TABLE careercrack.problems
     description   TEXT,
     solution      TEXT,
 
+    -- solution code, and one of: python, java, javascript, typescript, cpp, go
+    code          TEXT,
+    code_language VARCHAR(20),
+
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 

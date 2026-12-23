@@ -72,6 +72,7 @@ public class ProblemService {
         problem.setStatus(status != null ? status : DEFAULT_STATUS);
         problem.setDescription(Text.trimToNull(request.getDescription()));
         problem.setSolution(Text.trimToNull(request.getSolution()));
+        applyCode(problem, request.getCode(), request.getCodeLanguage());
         problem.setTags(tagService.resolve(request.getTags()));
         return problemMapper.toDto(problemRepository.save(problem));
     }
@@ -87,6 +88,7 @@ public class ProblemService {
         if (request.getStatus() != null) problem.setStatus(parseStatus(request.getStatus()));
         if (request.getDescription() != null) problem.setDescription(Text.trimToNull(request.getDescription()));
         if (request.getSolution() != null) problem.setSolution(Text.trimToNull(request.getSolution()));
+        applyCode(problem, request.getCode(), request.getCodeLanguage());
         if (request.getCategory() != null) {
             problem.setProblemCategory(problemCategoryRepository.findProblemCategoryByName(request.getCategory())
                     .orElseThrow(() -> new BadRequestException("Category not found")));
@@ -122,6 +124,22 @@ public class ProblemService {
         String cleaned = title == null ? "" : title.strip();
         if (cleaned.length() < 5) throw new BadRequestException("Title must be at least 5 characters");
         return cleaned;
+    }
+
+    /**
+     * Applies the parts that were sent (not null). The code is stored exactly as typed: trimming it would remove the
+     * first line's indentation. Blank code clears the language too.
+     */
+    private static void applyCode(Problem problem, String code, String language) {
+        if (code != null) problem.setCode(code);
+        if (language != null) problem.setCodeLanguage(language);
+
+        if (problem.getCode() == null || problem.getCode().isBlank()) {
+            problem.setCode(null);
+            problem.setCodeLanguage(null);
+        } else if (problem.getCodeLanguage() == null || problem.getCodeLanguage().isBlank()) {
+            throw new BadRequestException("Choose a language for the code");
+        }
     }
 
     private static Status parseStatus(String text) {

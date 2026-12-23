@@ -61,6 +61,13 @@ public class Problem {
     @Column(name = "solution")
     private String solution;
 
+    // The explicit type stops ddl-auto=update from creating a 255-character column.
+    @Column(name = "code", columnDefinition = "TEXT")
+    private String code;
+
+    @Column(name = "code_language", length = 20)
+    private String codeLanguage;
+
     @Column(name = "created_at")
     @CreationTimestamp
     private LocalDateTime createdAt;
