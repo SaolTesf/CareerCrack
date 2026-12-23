@@ -113,3 +113,18 @@ it("allows saving code with a syntax error", async () => {
   editNotes();
   expect(saveButton()).toBeEnabled();
 });
+
+it("keeps the typed changes when saving fails", async () => {
+  load();
+  await expand();
+  problemService.update.mockRejectedValue(new Error("Server is down"));
+  userEvent.selectOptions(screen.getByLabelText("Language"), "Go");
+  editNotes();
+  userEvent.click(saveButton());
+  await screen.findByText("Server is down");
+  expect(screen.getByLabelText("Language")).toHaveValue("go");
+  expect(screen.getByPlaceholderText("Approach, complexity...")).toHaveValue(
+    "Two pointers",
+  );
+  expect(saveButton()).toBeEnabled();
+});

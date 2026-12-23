@@ -438,6 +438,10 @@ textarea.pr-field.mono {
 .pr-detail .wide {
   min-width: 0;
 }
+/* the table centers its first column, which would hide the code's indentation */
+.pr-code {
+  text-align: left;
+}
 .pr-code-header {
   display: flex;
   flex-wrap: wrap;

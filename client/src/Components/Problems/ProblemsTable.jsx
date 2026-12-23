@@ -160,7 +160,7 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
   const setValue = (k, value) => setForm((f) => ({ ...f, [k]: value }));
   const set = (k) => (e) => setValue(k, e.target.value);
   const setCode = useCallback((code) => setValue("code", code), []);
-  const resetForm = (saved = problem) => {
+  const resetForm = (saved) => {
     setForm({
       externalLink: saved.externalLink ?? "",
       description: saved.description ?? "",
@@ -261,7 +261,8 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
               ...form,
               externalLink: form.externalLink.trim(),
             });
-            resetForm(saved || problem);
+            // After a failed save, keep what was typed so it can be retried.
+            if (saved) resetForm(saved);
           }}
         >
           Save changes
