@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./LoginSignup.css";
 import { Login } from "../Login/Login";
 import { SignUp } from "../SignUp/SignUp";
 import { useAuth } from "../../context/AuthContext";
 
 export const LoginSignup = () => {
-  const [action, setAction] = useState("Sign Up");
+  const [searchParams] = useSearchParams();
+  const [action, setAction] = useState(
+    searchParams.get("mode") === "login" ? "Login" : "Sign Up",
+  );
   const {
     login,
     register,
