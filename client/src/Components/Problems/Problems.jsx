@@ -16,6 +16,8 @@ const toUpdateBody = (p) => ({
   status: p.status,
   description: p.description,
   solution: p.solution,
+  code: p.code,
+  codeLanguage: p.codeLanguage,
   ...(Array.isArray(p.tags) ? { tags: p.tags } : {}),
 });
 
@@ -109,9 +111,10 @@ const Problems = () => {
     }
     if (
       (next.description || "").length > 20000 ||
-      (next.solution || "").length > 20000
+      (next.solution || "").length > 20000 ||
+      (next.code || "").length > 20000
     ) {
-      notify("Description and solution must be at most 20000 characters");
+      notify("Description, notes and code must be at most 20000 characters");
       return null;
     }
     if (

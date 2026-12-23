@@ -40,12 +40,12 @@ export const problemService = {
     return apiClient.get(`/problems/${id}`);
   },
 
-  // { categoryId, title, externalLink?, difficulty?, status?, description?, solution?, tags?: string[] }
+  // { categoryId, title, externalLink?, difficulty?, status?, description?, solution?, code?, codeLanguage?, tags?: string[] }
   create(problem) {
     return apiClient.post("/problems", problem);
   },
 
-  // { category, title, externalLink, difficulty, status, description, solution, tags }
+  // { category, title, externalLink, difficulty, status, description, solution, code, codeLanguage, tags }
   update(id, problem) {
     return apiClient.put(`/problems/${id}`, problem);
   },

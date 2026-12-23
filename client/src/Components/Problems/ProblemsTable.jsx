@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -15,6 +21,7 @@ import {
   FaTrashAlt,
 } from "react-icons/fa";
 import { CATEGORIES } from "../../services/problemCategoryService";
+import { SolutionCode } from "./SolutionCode";
 
 const STATUS_OPTIONS = [
   ["TODO", "To do"],
@@ -140,19 +147,26 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
     externalLink: problem.externalLink ?? "",
     description: problem.description ?? "",
     solution: problem.solution ?? "",
+    code: problem.code ?? "",
+    codeLanguage: problem.codeLanguage ?? "",
   });
   const [tagInput, setTagInput] = useState("");
   const tags = problem.tags ?? [];
   const dirty = Object.keys(form).some((k) => form[k] !== (problem[k] ?? ""));
   const tooLong =
     form.description.length > MAX_PROBLEM_TEXT_LENGTH ||
-    form.solution.length > MAX_PROBLEM_TEXT_LENGTH;
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+    form.solution.length > MAX_PROBLEM_TEXT_LENGTH ||
+    form.code.length > MAX_PROBLEM_TEXT_LENGTH;
+  const setValue = (k, value) => setForm((f) => ({ ...f, [k]: value }));
+  const set = (k) => (e) => setValue(k, e.target.value);
+  const setCode = useCallback((code) => setValue("code", code), []);
   const resetForm = (saved = problem) => {
     setForm({
       externalLink: saved.externalLink ?? "",
       description: saved.description ?? "",
       solution: saved.solution ?? "",
+      code: saved.code ?? "",
+      codeLanguage: saved.codeLanguage ?? "",
     });
   };
 
@@ -215,10 +229,10 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
         </small>
       </div>
       <div>
-        <h4>Solution and notes</h4>
+        <h4>Solution notes</h4>
         <textarea
           className="pr-field mono"
-          placeholder="Approach, complexity, code..."
+          placeholder="Approach, complexity..."
           value={form.solution}
           onChange={set("solution")}
         />
@@ -228,6 +242,14 @@ const DetailPanel = ({ problem, onSave, onDeleteProblemTag }) => {
         >
           {form.solution.length.toLocaleString()} / 20,000 characters
         </small>
+      </div>
+      <div className="wide">
+        <SolutionCode
+          code={form.code}
+          language={form.codeLanguage}
+          onCodeChange={setCode}
+          onLanguageChange={(language) => setValue("codeLanguage", language)}
+        />
       </div>
       <div className="wide pr-detail-actions">
         <button
