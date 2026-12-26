@@ -4,7 +4,7 @@ import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { LoginSignup } from "./components/LoginSignUp/LoginSignup";
 import { Home } from "./components/Home/Home";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import { Navbar } from "./components/Navbar/NavBar";
+import { Navbar } from "./components/NavBar/NavBar";
 import Problems from "./components/Problems/Problems";
 import Dashboard from "./components/Tracker/Dashboard";
 import Applications from "./components/Tracker/Applications";
