@@ -125,7 +125,7 @@ class XlsxImportReaderTest {
     @Test
     void readsDatesFromAWorkbookThatCountsFrom1904() throws IOException {
         XSSFWorkbook workbook = new XSSFWorkbook();
-        workbook.getCTWorkbook().addNewWorkbookPr().setDate1904(true);
+        workbook.getCTWorkbook().getWorkbookPr().setDate1904(true);
         byte[] bytes = file(workbook, sheet -> {
             row(sheet, 0, "Company", "Role title", "Applied date");
             row(sheet, 1, "Acme", "Engineer", LocalDate.of(2026, 3, 9));
