@@ -87,6 +87,19 @@ class TokenRevocationTest extends ApiTest {
     }
 
     @Test
+    void savingAnOlderCopyOfTheAccountDoesNotBringTheOldPasswordBack() throws Exception {
+        Account user = register();
+        User olderCopy = userRepository.findById(user.id()).orElseThrow();
+
+        changePassword(user).andExpect(status().isOk());
+        olderCopy.setFirstName("Changed");
+        userRepository.save(olderCopy);
+
+        login(user.username(), PASSWORD).andExpect(status().isUnauthorized());
+        login(user.username(), NEW_PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
     void aTokenOfADeletedAccountDoesNotOpenANewAccountWithTheSameName() throws Exception {
         Account first = register();
         mockMvc.perform(delete("/api/users/{id}", first.id()).header(HttpHeaders.AUTHORIZATION, first.bearer()))

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.hibernate.exception.ConstraintViolationException;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,6 +31,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -227,21 +229,21 @@ class UserServiceTest {
         String oldHash = passwordEncoder.encode("old-password");
         User user = user(7L, "alex", "alex@example.com", oldHash);
         when(currentUserService.getCurrentUser()).thenReturn(user);
-        when(userRepository.save(user)).thenReturn(user);
         when(userRepository.findTokenVersion(7L)).thenReturn(Optional.of(1));
         when(jwtService.generateToken(7L, 1)).thenReturn("new-token");
 
         String token = service.changePassword(new ChangePasswordRequest("old-password", "new-password"));
 
         assertThat(token).isEqualTo("new-token");
-        verify(userRepository).raiseTokenVersion(7L);
-
-        assertThat(user.getHashedPassword()).isNotEqualTo(oldHash);
-        assertThat(passwordEncoder.matches("new-password", user.getHashedPassword())).isTrue();
-        assertThat(passwordEncoder.matches("old-password", user.getHashedPassword())).isFalse();
-        verify(userRepository).save(user);
+        ArgumentCaptor<String> saved = ArgumentCaptor.forClass(String.class);
+        verify(userRepository).changePassword(eq(7L), saved.capture());
+        assertThat(saved.getValue()).isNotEqualTo(oldHash);
+        assertThat(passwordEncoder.matches("new-password", saved.getValue())).isTrue();
+        assertThat(passwordEncoder.matches("old-password", saved.getValue())).isFalse();
+        // nothing else about the account is written
+        verify(userRepository, never()).save(any());
         assertThat(Map.of("currentPassword", "old-password", "newPassword", "new-password"))
-                .doesNotContainValue(user.getHashedPassword());
+                .doesNotContainValue(saved.getValue());
     }
 
     private static User user(Long id, String username, String email, String hash) {

@@ -112,9 +112,7 @@ public class UserService {
             throw new BadRequestException("New password must differ from the current password",
                     Map.of("newPassword", "New password must differ from the current password"));
         }
-        user.setHashedPassword(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
-        userRepository.raiseTokenVersion(user.getId());
+        userRepository.changePassword(user.getId(), passwordEncoder.encode(request.newPassword()));
         return jwtService.generateToken(user.getId(), userRepository.findTokenVersion(user.getId()).orElseThrow());
     }
 
