@@ -4,11 +4,14 @@ import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.exceptions.GlobalExceptionHandler;
+import com.careercrack.careercrack.services.CurrentUserService;
+import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -33,7 +36,8 @@ class UserControllerTest {
         userService = mock(UserService.class);
         validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new UserController(userService))
+        mockMvc = MockMvcBuilders.standaloneSetup(
+                        new UserController(userService, mock(RateLimiter.class), mock(CurrentUserService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -86,14 +90,17 @@ class UserControllerTest {
     }
 
     @Test
-    void passwordChangeReturnsNoContentAndNoSecrets() throws Exception {
+    void passwordChangeReturnsOnlyTheNewToken() throws Exception {
+        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password");
+        when(userService.changePassword(request)).thenReturn("new-token");
+
         mockMvc.perform(put("/api/users/me/password")
                         .contentType("application/json")
                         .content("""
                                 {"currentPassword":"old-password","newPassword":"new-password"}
                                 """))
-                .andExpect(status().isNoContent())
-                .andExpect(content().string(""));
-        verify(userService).changePassword(new ChangePasswordRequest("old-password", "new-password"));
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"token\":\"new-token\"}", JsonCompareMode.STRICT));
+        verify(userService).changePassword(request);
     }
 }

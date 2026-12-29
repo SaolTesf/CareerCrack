@@ -1,5 +1,11 @@
 import { apiClient } from "./apiClient";
 
+// forgets the login in this browser only
+const clearSession = () => {
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("user");
+};
+
 export const authService = {
   async login(credentials) {
     const data = await apiClient.post("/auth/login", credentials, {
@@ -23,9 +29,22 @@ export const authService = {
     return data;
   },
 
+  clearSession,
+
+  // ends the login on the server too; this browser is cleared even if that call fails
   logout() {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("user");
+    const token = localStorage.getItem("authToken");
+    clearSession();
+    if (!token) return;
+    apiClient
+      .request("/auth/logout", {
+        method: "POST",
+        // sent by hand, so that a refusal does not start the signed-out handling again
+        skipAuth: true,
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      })
+      .catch(() => {});
   },
 
   getCurrentUser() {

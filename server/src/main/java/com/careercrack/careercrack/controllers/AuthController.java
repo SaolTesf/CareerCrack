@@ -1,7 +1,6 @@
 package com.careercrack.careercrack.controllers;
 
 import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.services.JwtService;
 import com.careercrack.careercrack.services.AuthService;
 import com.careercrack.careercrack.validation.PasswordRules;
 
@@ -24,12 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
-    private final JwtService jwtService;
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
-    public AuthController(AuthService authService, JwtService jwtService) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.jwtService = jwtService;
     }
 
     @Getter
@@ -80,19 +77,24 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        UserResponse user = authService.login(request.getIdentifier(), request.getPassword());
-        String token = jwtService.generateToken(user.getUsername());
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request.getIdentifier(), request.getPassword());
         logger.info("User {} logged in successfully", request.getIdentifier());
-        return ResponseEntity.ok(new AuthResponse(token, user));
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse user = authService.register(request); // throws an error that will be caught so no need for null check here
-        String token = jwtService.generateToken(user.getUsername());
-        logger.info("User {} created successfully. Initiating Login", user.getUsername());
-        return ResponseEntity.ok(new AuthResponse(token, user));
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        AuthResponse response = authService.register(request); // throws an error that will be caught so no need for null check here
+        logger.info("User {} created successfully. Initiating Login", response.getUser().getUsername());
+        return ResponseEntity.ok(response);
+    }
+
+    /** Needs a token. Ends every login of that user, on all devices. */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        authService.logout();
+        return ResponseEntity.noContent().build();
     }
 
 }

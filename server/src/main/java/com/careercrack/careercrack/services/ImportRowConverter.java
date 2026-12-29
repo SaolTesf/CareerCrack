@@ -36,6 +36,8 @@ final class ImportRowConverter {
             strict("MMM d, uuuu"),
             strict("d MMM uuuu"));
 
+    private static final int MAX_NUMBER_LENGTH = 30;
+
     private ImportRowConverter() {
     }
 
@@ -113,6 +115,10 @@ final class ImportRowConverter {
         if (cleaned.toLowerCase(Locale.ROOT).endsWith("k")) {
             multiplier = BigDecimal.valueOf(1000);
             cleaned = cleaned.substring(0, cleaned.length() - 1);
+        }
+        // converting a number of millions of digits takes minutes, and no salary comes near this length
+        if (cleaned.length() > MAX_NUMBER_LENGTH) {
+            throw new IllegalArgumentException("the number is too long to be a salary");
         }
         try {
             return new BigDecimal(cleaned).multiply(multiplier);

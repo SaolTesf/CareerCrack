@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -34,6 +35,14 @@ class GlobalExceptionHandlerTest {
     void stopCapturingLogs() {
         logger.detachAppender(appender);
         appender.stop();
+    }
+
+    @Test
+    void aBusyServerAnswers503AndSaysWhenToTryAgain() {
+        ResponseEntity<ErrorResponse> response = handler.handleServerBusy(new ServerBusyException("Still busy"));
+
+        assertResponse(response, HttpStatus.SERVICE_UNAVAILABLE, "Still busy");
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("60");
     }
 
     @Test

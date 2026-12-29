@@ -17,6 +17,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,22 +56,22 @@ class CurrentUserServiceTest {
     }
 
     @Test
-    void findsTheUserByTheUsernameInTheToken() {
+    void findsTheUserByTheIdInTheToken() {
         User alice = user(7L, "alice");
-        when(userRepository.getUserByUsername("alice")).thenReturn(alice);
-        loginAs("alice");
+        when(userRepository.findById(7L)).thenReturn(Optional.of(alice));
+        loginAs(7L);
 
         assertThat(service.getCurrentUser()).isSameAs(alice);
         assertThat(service.getCurrentUserId()).isEqualTo(7L);
     }
 
     @Test
-    void usesTheUsernameWhenThePrincipalIsTheUserEntity() {
-        User alice = user(7L, "alice");
-        when(userRepository.getUserByUsername("alice")).thenReturn(alice);
-        loginAs(user(null, "alice"));
+    void neverFindsAnAccountByName() {
+        when(userRepository.getUserByUsername("alice")).thenReturn(user(7L, "alice"));
+        loginAs("alice");
 
-        assertThat(service.getCurrentUserId()).isEqualTo(7L);
+        assertThatThrownBy(() -> service.getCurrentUser())
+                .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
@@ -90,8 +91,8 @@ class CurrentUserServiceTest {
 
     @Test
     void refusesATokenForAnAccountThatNoLongerExists() {
-        when(userRepository.getUserByUsername("ghost")).thenReturn(null);
-        loginAs("ghost");
+        when(userRepository.findById(9L)).thenReturn(Optional.empty());
+        loginAs(9L);
 
         assertThatThrownBy(() -> service.getCurrentUser())
                 .isInstanceOf(AuthenticationCredentialsNotFoundException.class);

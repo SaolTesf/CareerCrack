@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      authService.logout();
+      authService.clearSession();
       setUser(null);
       navigate("/login", { replace: true });
     };

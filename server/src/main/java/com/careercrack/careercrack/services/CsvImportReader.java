@@ -10,9 +10,11 @@ import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
+import java.io.FilterReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -28,6 +30,8 @@ import java.util.Map;
 public class CsvImportReader implements ImportReader {
 
     private static final int FIRST_LINE_LIMIT = 8000;
+    // a file that is little else than separators would become millions of values in memory
+    private static final int MAX_SEPARATORS = 1_000_000;
 
     @Override
     public ParsedImport read(InputStream in, int maxRows) throws IOException {
@@ -36,13 +40,14 @@ public class CsvImportReader implements ImportReader {
         if (reader.read() != 0xFEFF) {
             reader.reset();
         }
+        char delimiter = detectDelimiter(reader);
         CSVFormat format = CSVFormat.DEFAULT.builder()
-                .setDelimiter(detectDelimiter(reader))
+                .setDelimiter(delimiter)
                 .setIgnoreEmptyLines(true)
                 .setIgnoreSurroundingSpaces(true)
                 .build();
 
-        try (CSVParser parser = format.parse(reader)) {
+        try (CSVParser parser = format.parse(limitSeparators(reader, delimiter))) {
             Iterator<CSVRecord> records = parser.iterator();
             if (!records.hasNext()) {
                 throw new BadRequestException("The file is empty");
@@ -78,6 +83,41 @@ public class CsvImportReader implements ImportReader {
         } catch (UncheckedIOException | IllegalStateException e) {
             throw new BadRequestException("The CSV file could not be read. It may be damaged or not a CSV file.");
         }
+    }
+
+    private static Reader limitSeparators(Reader reader, char separator) {
+        return new FilterReader(reader) {
+            private int separators;
+
+            @Override
+            public int read() throws IOException {
+                int next = super.read();
+                if (next == separator) {
+                    count(1);
+                }
+                return next;
+            }
+
+            @Override
+            public int read(char[] buffer, int offset, int length) throws IOException {
+                int read = super.read(buffer, offset, length);
+                int found = 0;
+                for (int i = offset; i < offset + read; i++) {
+                    if (buffer[i] == separator) {
+                        found++;
+                    }
+                }
+                count(found);
+                return read;
+            }
+
+            private void count(int found) {
+                separators += found;
+                if (separators > MAX_SEPARATORS) {
+                    throw new BadRequestException("The file has too many columns. Remove the ones you do not need.");
+                }
+            }
+        };
     }
 
     // looks at the first line only: whichever of comma, semicolon and tab is there most is the separator

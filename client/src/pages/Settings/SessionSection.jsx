@@ -12,5 +12,6 @@ export const SessionSection = ({ user, onLogout }) => (
     <button type="button" className="st-button" onClick={onLogout}>
       Log out
     </button>
+    <p className="st-note">Logging out signs you out on all your devices.</p>
   </section>
 );

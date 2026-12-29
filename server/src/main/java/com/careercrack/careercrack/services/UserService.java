@@ -28,13 +28,15 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final CurrentUserService currentUserService;
+    private final JwtService jwtService;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
-                       CurrentUserService currentUserService) {
+                       CurrentUserService currentUserService, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.currentUserService = currentUserService;
+        this.jwtService = jwtService;
     }
 
     public List<UserResponse> getAllUsers() {
@@ -94,8 +96,9 @@ public class UserService {
         }
     }
 
+    /** Ends every earlier login, and returns a new token so that the device making the change stays signed in. */
     @Transactional
-    public void changePassword(ChangePasswordRequest request) {
+    public String changePassword(ChangePasswordRequest request) {
         User user = currentUserService.getCurrentUser();
         if (!passwordEncoder.matches(request.currentPassword(), user.getHashedPassword())) {
             throw new BadRequestException("Current password is incorrect",
@@ -109,8 +112,8 @@ public class UserService {
             throw new BadRequestException("New password must differ from the current password",
                     Map.of("newPassword", "New password must differ from the current password"));
         }
-        user.setHashedPassword(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
+        userRepository.changePassword(user.getId(), passwordEncoder.encode(request.newPassword()));
+        return jwtService.generateToken(user.getId(), userRepository.findTokenVersion(user.getId()).orElseThrow());
     }
 
     @Transactional

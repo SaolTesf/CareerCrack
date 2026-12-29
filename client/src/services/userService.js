@@ -10,11 +10,13 @@ export const userService = {
     return apiClient.put(`/users/${id}`, { firstName, lastName, email });
   },
 
-  changePassword(currentPassword, newPassword) {
-    return apiClient.put("/users/me/password", {
+  // the change ends every earlier login, so this device carries on with the new token
+  async changePassword(currentPassword, newPassword) {
+    const data = await apiClient.put("/users/me/password", {
       currentPassword,
       newPassword,
     });
+    if (data?.token) localStorage.setItem("authToken", data.token);
   },
 
   remove(id) {

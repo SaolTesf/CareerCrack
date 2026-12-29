@@ -11,6 +11,7 @@ import com.careercrack.careercrack.enums.ImportStatus;
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.exceptions.ConflictException;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
+import com.careercrack.careercrack.exceptions.ServerBusyException;
 import com.careercrack.careercrack.exceptions.StorageException;
 import com.careercrack.careercrack.mappers.ImportJobMapper;
 import com.careercrack.careercrack.models.ImportJob;
@@ -36,6 +37,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Imports applications from a CSV or Excel file.
@@ -63,6 +66,8 @@ public class ApplicationImportService {
     private final ImportProperties properties;
     private final CurrentUserService currentUserService;
     private final TransactionTemplate transactions;
+    // fair, so that whoever has waited longest goes next
+    private final ReentrantLock turn = new ReentrantLock(true);
 
     public ApplicationImportService(ImportJobRepository importJobRepository,
                                     JobApplicationRepository applicationRepository,
@@ -94,6 +99,9 @@ public class ApplicationImportService {
      * Reads the file and saves every good row. A file that cannot be read at all (wrong type, missing columns,
      * too many rows) is refused with a 400 and leaves no trace. Otherwise the result is the finished ImportJob,
      * whose report lists the rows that failed or were skipped as duplicates.
+     * <p>
+     * One import runs at a time: the rows of a large file take a good part of the memory until the last one is saved,
+     * and uploads can arrive together. An upload that waits too long for its turn is refused with a 503.
      */
     public ImportJobResponse importFile(MultipartFile file, boolean skipDuplicates) {
         User user = currentUserService.getCurrentUser();
@@ -103,8 +111,28 @@ public class ApplicationImportService {
             throw new BadRequestException("The file is empty");
         }
         checkContent(file, format);
-        ParsedImport parsed = parse(file, format);
 
+        waitForTurn();
+        try {
+            return run(user, fileName, format, parse(file, format), skipDuplicates);
+        } finally {
+            turn.unlock();
+        }
+    }
+
+    private void waitForTurn() {
+        try {
+            if (turn.tryLock(properties.getMaxWait().toMillis(), TimeUnit.MILLISECONDS)) {
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        throw new ServerBusyException("Another import is still running. Try again in a minute.");
+    }
+
+    private ImportJobResponse run(User user, String fileName, ImportFormat format, ParsedImport parsed,
+                                  boolean skipDuplicates) {
         ImportJob job = transactions.execute(status -> {
             ImportJob created = new ImportJob();
             created.setUser(user);
@@ -301,15 +329,22 @@ public class ApplicationImportService {
 
     // keeps the first lines and says how many were left out
     private static final class Report {
+        // the report is saved and sent with the list of imports, and its lines quote the file
+        private static final int MAX_LINE_CHARACTERS = 1_000;
+        private static final int MAX_CHARACTERS = 20_000;
+
         private final List<String> lines = new ArrayList<>();
+        private int characters;
         private int left;
 
         void add(String line) {
-            if (lines.size() < MAX_REPORT_LINES) {
-                lines.add(line);
-            } else {
+            if (lines.size() >= MAX_REPORT_LINES || characters >= MAX_CHARACTERS) {
                 left++;
+                return;
             }
+            String kept = line.length() > MAX_LINE_CHARACTERS ? line.substring(0, MAX_LINE_CHARACTERS) + "..." : line;
+            lines.add(kept);
+            characters += kept.length();
         }
 
         String text() {

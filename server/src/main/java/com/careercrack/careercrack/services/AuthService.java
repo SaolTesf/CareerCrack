@@ -7,36 +7,70 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.mappers.UserMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Locale;
+
+@Slf4j
 @Service
 public class AuthService {
+    private static final int LOGIN_ATTEMPTS = 10;
+    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
+
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserService userService;
     private final EmailService emailService;
     private final UserMapper userMapper;
+    private final JwtService jwtService;
+    private final CurrentUserService currentUserService;
+    private final RateLimiter rateLimiter;
 
-    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService, EmailService emailService, UserMapper userMapper) {
+    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService, EmailService emailService, UserMapper userMapper,
+                       JwtService jwtService, CurrentUserService currentUserService, RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userService = userService;
         this.emailService = emailService;
         this.userMapper = userMapper;
+        this.jwtService = jwtService;
+        this.currentUserService = currentUserService;
+        this.rateLimiter = rateLimiter;
     }
 
-    public UserResponse login(String identifier, String password) {
+    public AuthController.AuthResponse login(String identifier, String password) {
         User user = emailService.isEmail(identifier)
                 ? userRepository.getUserByEmail(identifier)
                 : userRepository.getUserByUsername(identifier);
+        String typed = loginBucket(identifier);
+        // before the password is checked, which is the expensive part
+        rateLimiter.attempt(typed, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+        // an account has a count of its own too, or its name and its email address would each allow that many
+        String account = user == null ? null : "login:user:" + user.getId();
+        if (account != null) {
+            rateLimiter.attempt(account, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+        }
         if(user == null || !passwordEncoder.matches(password, user.getHashedPassword())) {
+            // never the typed text, which may be somebody's password
+            log.warn("Failed login for user {}", user == null ? "unknown" : user.getId());
             throw new InvalidCredentialsException("Username/Email or password was incorrect");
         }
-        return userMapper.toDto(user);
+        rateLimiter.reset(typed);
+        rateLimiter.reset(account);
+        // the version comes from the same read as the password, so a login with a password that is being replaced
+        // gets a token that is already out of date
+        return new AuthController.AuthResponse(token(user), userMapper.toDto(user));
     }
 
-    public UserResponse register(AuthController.RegisterRequest request) {
+    public AuthController.AuthResponse register(AuthController.RegisterRequest request) {
         if (userService.existByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Email is already in use");
         }
@@ -50,6 +84,28 @@ public class AuthService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setHashedPassword(passwordEncoder.encode(request.getPlainPassword()));
-        return userService.createUser(user);
+        UserResponse created = userService.createUser(user);
+        return new AuthController.AuthResponse(token(user), created);
+    }
+
+    /** Ends every login of the current user, on all devices. */
+    @Transactional
+    public void logout() {
+        userRepository.raiseTokenVersion(currentUserService.getCurrentUserId());
+    }
+
+    // counted for each name or email that is typed, and kept as a hash: people type passwords into the wrong box
+    private static String loginBucket(String identifier) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(identifier.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+            return "login:" + HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
+    }
+
+    private String token(User user) {
+        return jwtService.generateToken(user.getId(), user.getTokenVersion());
     }
 }

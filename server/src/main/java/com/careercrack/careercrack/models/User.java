@@ -45,9 +45,15 @@ public class User {
     @Email(message = "Please provide a valid email address")
     private String email;
 
-    @Column(name = "hashed_password")
+    // like tokenVersion below, only a UserRepository query changes it after registration
+    @Column(name = "hashed_password", updatable = false)
     @NotNull(message = "Password is required")
     private String hashedPassword;
+
+    // see V3__user_token_version.sql. Only UserRepository queries change it, so that saving an older copy of the
+    // account, as a profile change running at the same time would, cannot bring earlier logins back
+    @Column(name = "token_version", updatable = false)
+    private int tokenVersion;
 
     @Column(name = "created_at")
     @CreationTimestamp
