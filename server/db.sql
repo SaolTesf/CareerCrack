@@ -1,6 +1,11 @@
 -- Creates the local user, database and schema. The application creates the tables itself when it starts.
+-- Choose a password, and put the same one in server/.env:
+--
+--   psql -d postgres -v password=choose-a-password -f server/db.sql
 
-CREATE USER "career_user" WITH PASSWORD 'password123';
+\set ON_ERROR_STOP on
+
+CREATE USER "career_user" WITH PASSWORD :'password';
 
 -- database definition
 -- update "career_user" to a user you have created

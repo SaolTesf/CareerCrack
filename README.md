@@ -29,7 +29,7 @@ Prerequisites:
 `server/db.sql` creates the user `career_user`, the database `careercrack` and its schema:
 
 ```bash
-psql -d postgres -f server/db.sql
+psql -d postgres -v password=choose-a-password -f server/db.sql
 ```
 
 The application creates and updates the tables itself when it starts, from the files in
@@ -43,7 +43,7 @@ Create `server/.env`:
 ```
 JDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/careercrack?currentSchema=careercrack
 JDBC_DATABASE_USERNAME=career_user
-JDBC_DATABASE_PASSWORD=your-database-password
+JDBC_DATABASE_PASSWORD=choose-a-password
 # at least 32 random bytes in Base64, for example from: openssl rand -base64 48
 JWT_SECRET=your-secret
 JWT_EXPIRATION=86400000
