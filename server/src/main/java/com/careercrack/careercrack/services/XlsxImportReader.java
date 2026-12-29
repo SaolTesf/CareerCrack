@@ -140,7 +140,8 @@ public class XlsxImportReader implements ImportReader {
 
     /**
      * The parser remembers every different name it meets, so a part made of endless new ones would fill the memory
-     * however little of it is kept here. This stops long before that.
+     * however little of it is kept here. This stops long before that. How deep elements go, how many attributes one has
+     * and how long a name is are limited by the JDK's own defaults.
      */
     private static final class NameLimit extends XMLFilterImpl {
         private final Set<String> names = new HashSet<>();
