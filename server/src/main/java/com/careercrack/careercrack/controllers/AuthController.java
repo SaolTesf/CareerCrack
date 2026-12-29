@@ -80,7 +80,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         UserResponse user = authService.login(request.getIdentifier(), request.getPassword());
         String token = jwtService.generateToken(user.getUsername());
         logger.info("User {} logged in successfully", request.getIdentifier());
@@ -88,7 +88,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         UserResponse user = authService.register(request); // throws an error that will be caught so no need for null check here
         String token = jwtService.generateToken(user.getUsername());
         logger.info("User {} created successfully. Initiating Login", user.getUsername());
