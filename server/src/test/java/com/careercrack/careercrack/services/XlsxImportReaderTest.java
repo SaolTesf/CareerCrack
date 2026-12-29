@@ -1,0 +1,308 @@
+package com.careercrack.careercrack.services;
+
+import com.careercrack.careercrack.dtos.ApplicationImportRow;
+import com.careercrack.careercrack.enums.ImportFormat;
+import com.careercrack.careercrack.exceptions.BadRequestException;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FormulaError;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.apache.poi.xssf.usermodel.XSSFRichTextString;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** How an ordinary Excel file is read. */
+class XlsxImportReaderTest {
+
+    private final XlsxImportReader reader = new XlsxImportReader();
+
+    // ---- helpers ----
+
+    static byte[] file(Workbook workbook, Consumer<Sheet> content) throws IOException {
+        try (workbook; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            content.accept(workbook.createSheet("Applications"));
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    static byte[] file(Consumer<Sheet> content) throws IOException {
+        return file(new XSSFWorkbook(), content);
+    }
+
+    // a String, Number, Boolean, LocalDate or null per cell
+    static Row row(Sheet sheet, int index, Object... values) {
+        Row row = sheet.createRow(index);
+        for (int c = 0; c < values.length; c++) {
+            Object value = values[c];
+            if (value == null) {
+                continue;
+            }
+            Cell cell = row.createCell(c);
+            switch (value) {
+                case Number number -> cell.setCellValue(number.doubleValue());
+                case Boolean bool -> cell.setCellValue(bool);
+                case LocalDate date -> {
+                    cell.setCellValue(date);
+                    cell.setCellStyle(format(sheet.getWorkbook(), "yyyy-mm-dd"));
+                }
+                default -> cell.setCellValue(value.toString());
+            }
+        }
+        return row;
+    }
+
+    private static CellStyle format(Workbook workbook, String pattern) {
+        CellStyle style = workbook.createCellStyle();
+        style.setDataFormat(workbook.createDataFormat().getFormat(pattern));
+        return style;
+    }
+
+    private ParsedImport read(byte[] bytes) throws IOException {
+        return reader.read(new ByteArrayInputStream(bytes), 1000);
+    }
+
+    private List<ApplicationImportRow> rows(byte[] bytes) throws IOException {
+        return read(bytes).rows();
+    }
+
+    // ---- values ----
+
+    @Test
+    void readsTextAndKeepsNumbersPlain() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title", "Salary min", "Salary max", "Notes");
+            row(sheet, 1, "  Acme  ", "Engineer", 120000, 15_000_000, "Line one\nLine two");
+            row(sheet, 2, "Globex", "Analyst", 55.5, 0.1, "   ");
+        });
+
+        List<ApplicationImportRow> rows = rows(bytes);
+
+        assertThat(rows).extracting(ApplicationImportRow::getRowNumber).containsExactly(2, 3);
+        assertThat(rows).extracting(ApplicationImportRow::getCompanyName).containsExactly("Acme", "Globex");
+        assertThat(rows).extracting(ApplicationImportRow::getSalaryMin).containsExactly("120000", "55.5");
+        assertThat(rows).extracting(ApplicationImportRow::getSalaryMax).containsExactly("15000000", "0.1");
+        assertThat(rows).extracting(ApplicationImportRow::getNotes).containsExactly("Line one\nLine two", null);
+    }
+
+    @Test
+    void readsDateCellsAsIsoDatesWhateverTheirFormat() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title", "Applied date", "Posting date", "Notes");
+            Row row = row(sheet, 1, "Acme", "Engineer", LocalDate.of(2026, 3, 9));
+            Cell builtIn = row.createCell(3);
+            builtIn.setCellValue(LocalDateTime.of(2026, 2, 28, 18, 45));
+            CellStyle style = sheet.getWorkbook().createCellStyle();
+            style.setDataFormat((short) 22); // the built-in "m/d/yy h:mm"
+            builtIn.setCellStyle(style);
+            // a number with a format that is not a date stays a number
+            Cell money = row.createCell(4);
+            money.setCellValue(46090);
+            money.setCellStyle(format(sheet.getWorkbook(), "#,##0.00"));
+        });
+
+        ApplicationImportRow row = rows(bytes).getFirst();
+
+        assertThat(row.getAppliedDate()).isEqualTo("2026-03-09");
+        assertThat(row.getPostingDate()).isEqualTo("2026-02-28");
+        assertThat(row.getNotes()).isEqualTo("46090");
+    }
+
+    @Test
+    void readsDatesFromAWorkbookThatCountsFrom1904() throws IOException {
+        XSSFWorkbook workbook = new XSSFWorkbook();
+        workbook.getCTWorkbook().addNewWorkbookPr().setDate1904(true);
+        byte[] bytes = file(workbook, sheet -> {
+            row(sheet, 0, "Company", "Role title", "Applied date");
+            row(sheet, 1, "Acme", "Engineer", LocalDate.of(2026, 3, 9));
+        });
+
+        assertThat(rows(bytes).getFirst().getAppliedDate()).isEqualTo("2026-03-09");
+    }
+
+    @Test
+    void readsBooleansErrorsAndRichText() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title", "Work mode", "Source", "Notes");
+            Row row = row(sheet, 1, null, "Engineer", true, null, false);
+            XSSFRichTextString rich = new XSSFRichTextString("Acme ");
+            rich.append("Corp", ((XSSFWorkbook) sheet.getWorkbook()).createFont());
+            row.createCell(0).setCellValue(rich);
+            row.createCell(3).setCellErrorValue(FormulaError.DIV0.getCode());
+        });
+
+        ApplicationImportRow row = rows(bytes).getFirst();
+
+        assertThat(row.getCompanyName()).isEqualTo("Acme Corp");
+        assertThat(row.getWorkMode()).isEqualTo("true");
+        assertThat(row.getSource()).isNull();
+        assertThat(row.getNotes()).isEqualTo("false");
+    }
+
+    @Test
+    void readsTheStoredResultOfAFormulaAndNeverRunsIt() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title", "Salary min", "Source", "Notes");
+            Row row = row(sheet, 1, null, "Engineer");
+            row.createCell(0).setCellFormula("CONCATENATE(\"Ac\",\"me\")");
+            row.createCell(2).setCellFormula("60000*2");
+            row.createCell(3).setCellFormula("1/0");
+            sheet.getWorkbook().getCreationHelper().createFormulaEvaluator().evaluateAll();
+            // written after the evaluation, so this one has no stored result
+            row.createCell(4).setCellFormula("40+2");
+        });
+
+        ApplicationImportRow row = rows(bytes).getFirst();
+
+        assertThat(row.getCompanyName()).isEqualTo("Acme");
+        assertThat(row.getSalaryMin()).isEqualTo("120000");
+        assertThat(row.getSource()).isNull();
+        assertThat(row.getNotes()).isEqualTo("0");
+    }
+
+    @Test
+    void readsInlineStrings() throws IOException {
+        // the streaming writer puts text inside the cell instead of in the shared table
+        byte[] bytes = file(new SXSSFWorkbook(), sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            row(sheet, 1, "Acme", "Engineer");
+        });
+
+        assertThat(rows(bytes).getFirst().getCompanyName()).isEqualTo("Acme");
+        assertThat(rows(bytes).getFirst().getRoleTitle()).isEqualTo("Engineer");
+    }
+
+    @Test
+    void leavesPhoneticGuidesOutAndDecodesEscapedCharacters() throws IOException {
+        XSSFWorkbook workbook = new XSSFWorkbook();
+        byte[] bytes = file(workbook, sheet -> {
+            row(sheet, 0, "Company", "Role title", "Notes");
+            row(sheet, 1, null, "Engineer", "first_x000D_second");
+            // Japanese versions of Excel store how a name is pronounced next to it
+            XSSFRichTextString company = new XSSFRichTextString("東京");
+            var phonetic = company.getCTRst().addNewRPh();
+            phonetic.setSb(0);
+            phonetic.setEb(2);
+            phonetic.setT("トウキョウ");
+            sheet.getRow(1).createCell(0).setCellValue(company);
+        });
+
+        ApplicationImportRow row = rows(bytes).getFirst();
+
+        assertThat(row.getCompanyName()).isEqualTo("東京");
+        assertThat(row.getNotes()).isEqualTo("first\rsecond");
+    }
+
+    @Test
+    void takesTheProtectingQuoteOffTextThatLooksLikeAFormula() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            row(sheet, 1, "'=Acme", "'quoted'");
+        });
+
+        assertThat(rows(bytes).getFirst().getCompanyName()).isEqualTo("=Acme");
+        assertThat(rows(bytes).getFirst().getRoleTitle()).isEqualTo("'quoted'");
+    }
+
+    @Test
+    void readsTheAppsOwnTemplate() throws IOException {
+        byte[] template = new ApplicationExportService(null, null).template(ImportFormat.XLSX);
+
+        ParsedImport parsed = read(template);
+
+        assertThat(parsed.rows()).hasSize(1);
+        assertThat(parsed.ignoredColumns()).isEmpty();
+        assertThat(parsed.rows().getFirst().getCompanyName()).isNotBlank();
+        assertThat(parsed.rows().getFirst().getRoleTitle()).isNotBlank();
+    }
+
+    // ---- shape of the sheet ----
+
+    @Test
+    void skipsBlankRowsButKeepsTheRowNumbersExcelShows() throws IOException {
+        byte[] bytes = file(sheet -> {
+            // the headers do not have to be on the first line
+            row(sheet, 2, "Company", "Role title", "Colour");
+            row(sheet, 4, "Acme", "Engineer");
+            row(sheet, 5);
+            // only an unknown column is filled, so there is nothing to import
+            row(sheet, 6, null, null, "blue");
+            row(sheet, 100, "Globex", "Analyst");
+        });
+
+        ParsedImport parsed = read(bytes);
+
+        assertThat(parsed.rows()).extracting(ApplicationImportRow::getRowNumber).containsExactly(5, 101);
+        assertThat(parsed.ignoredColumns()).containsExactly("Colour");
+    }
+
+    @Test
+    void readsOnlyTheFirstSheet() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            row(sheet, 1, "Acme", "Engineer");
+            Sheet other = sheet.getWorkbook().createSheet("Other");
+            row(other, 0, "Company", "Role title");
+            row(other, 1, "Globex", "Analyst");
+        });
+
+        assertThat(rows(bytes)).extracting(ApplicationImportRow::getCompanyName).containsExactly("Acme");
+    }
+
+    @Test
+    void acceptsExactlyTheRowLimitAndRefusesOneMore() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            row(sheet, 1, "A", "Engineer");
+            row(sheet, 2);
+            row(sheet, 3, "B", "Engineer");
+        });
+
+        assertThat(reader.read(new ByteArrayInputStream(bytes), 2).rows()).hasSize(2);
+        assertThatThrownBy(() -> reader.read(new ByteArrayInputStream(bytes), 1))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The file has more than 1 rows. Split it into smaller files.");
+    }
+
+    @Test
+    void refusesAnEmptySheet() throws IOException {
+        byte[] bytes = file(sheet -> {
+        });
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The file is empty");
+    }
+
+    @Test
+    void refusesASheetWithoutTheRequiredColumns() throws IOException {
+        byte[] bytes = file(sheet -> row(sheet, 0, "Company", "Colour"));
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("Missing required column(s): Role title");
+    }
+
+    @Test
+    void refusesAFileThatIsNotAWorkbook() {
+        byte[] notExcel = "Company,Role title\nAcme,Engineer\n".getBytes();
+
+        assertThatThrownBy(() -> read(notExcel))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+}
