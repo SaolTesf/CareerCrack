@@ -26,6 +26,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ApplicationImportServiceTest {
@@ -102,6 +104,8 @@ class ApplicationImportServiceTest {
         }
 
         assertThat(most.get()).isEqualTo(1);
+        // each one had its turn: a failure on a thread of its own would not fail the test
+        verify(jobs, times(3)).saveAndFlush(any());
     }
 
     @Test
@@ -137,5 +141,6 @@ class ApplicationImportServiceTest {
         }
 
         assertThat(most.get()).isEqualTo(1);
+        verify(reader, times(4)).read(any(), anyInt());
     }
 }
