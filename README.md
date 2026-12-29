@@ -24,31 +24,33 @@ Prerequisites:
 - Node.js 16+ and npm or Yarn
 - PostgreSQL (or another supported RDBMS if configured)
 
-1. Start the database
+1. Create the database
 
-- Create a PostgreSQL database and user for the application. Example:
-
-```bash
-createdb careercrack_dev
-# or using psql:
-# psql -c "CREATE DATABASE careercrack_dev;"
-```
-
-If the project provides `server/db.sql`, apply it to initialize schema:
+`server/db.sql` creates the user `career_user`, the database `careercrack` and its schema:
 
 ```bash
-psql -d careercrack_dev -f server/db.sql
+psql -d postgres -f server/db.sql
 ```
+
+The application creates and updates the tables itself when it starts, from the files in
+`server/src/main/resources/db/migration` (Flyway). Hibernate only checks that they match the code, so every change to
+the schema needs a new migration file.
 
 2. Configure the backend
 
-Copy or edit `server/src/main/resources/application.properties` to set your database URL, username, and password. Example properties to set:
+Create `server/.env`:
 
 ```
-spring.datasource.url=jdbc:postgresql://localhost:5432/careercrack_dev
-spring.datasource.username=your_db_user
-spring.datasource.password=your_db_password
+JDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/careercrack?currentSchema=careercrack
+JDBC_DATABASE_USERNAME=career_user
+JDBC_DATABASE_PASSWORD=your-database-password
+# at least 32 random bytes in Base64, for example from: openssl rand -base64 48
+JWT_SECRET=your-secret
+JWT_EXPIRATION=86400000
+CLIENT_URLS=http://localhost:5173
 ```
+
+For sample rows in a new database, start the backend once and then run `psql -d careercrack -f server/dev-data.sql`.
 
 3. Run the backend
 
