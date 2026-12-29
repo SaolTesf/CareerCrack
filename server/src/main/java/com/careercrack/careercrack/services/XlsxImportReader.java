@@ -55,7 +55,8 @@ public class XlsxImportReader implements ImportReader {
     private static final int MAX_TARGET_LENGTH = 1_000;
     private static final int MAX_FORMAT_LENGTH = 255;
 
-    private static final String TOO_LARGE = "The Excel file is too large when unpacked. Split it into smaller files.";
+    private static final String TOO_LARGE = "The Excel file is too large when unpacked. "
+            + "Remove pictures and sheets you do not need, or split it into smaller files.";
     private static final String UNREADABLE = "The Excel file could not be read. Save it as .xlsx (Excel Workbook) and try again.";
 
     private static final String MAIN_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -86,7 +87,9 @@ public class XlsxImportReader implements ImportReader {
                 if (room < 0) {
                     throw new BadRequestException(TOO_LARGE);
                 }
-                parts.put(entry.getName().toLowerCase(Locale.ROOT), content);
+                // some older tools write backslashes in names, or a slash in front
+                String name = entry.getName().replace('\\', '/');
+                parts.put((name.startsWith("/") ? name.substring(1) : name).toLowerCase(Locale.ROOT), content);
             }
         }
         return parts;
@@ -196,7 +199,7 @@ public class XlsxImportReader implements ImportReader {
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
             if (name.equals("Relationship") && !"External".equals(attributes.getValue("TargetMode"))) {
-                String target = attributes.getValue("Target");
+                String target = attributes.getValue("Target").replace('\\', '/');
                 // working out where a very long one leads takes time that grows with the square of its length
                 if (target.length() > MAX_TARGET_LENGTH) {
                     throw new BadRequestException(UNREADABLE);
@@ -235,6 +238,10 @@ public class XlsxImportReader implements ImportReader {
 
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
+            // Excel adds elements of its own with these names, in other namespaces
+            if (!uri.equals(MAIN_NAMESPACE)) {
+                return;
+            }
             if (name.equals("workbookPr")) {
                 String value = attributes.getValue("date1904");
                 date1904 = "1".equals(value) || "true".equals(value);
@@ -254,6 +261,9 @@ public class XlsxImportReader implements ImportReader {
 
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
+            if (!uri.equals(MAIN_NAMESPACE)) {
+                return;
+            }
             switch (name) {
                 case "si" -> {
                     // no spreadsheet puts one entry inside another, and every closing tag would keep one more copy
@@ -280,6 +290,9 @@ public class XlsxImportReader implements ImportReader {
 
         @Override
         public void endElement(String uri, String name, String qName) {
+            if (!uri.equals(MAIN_NAMESPACE)) {
+                return;
+            }
             switch (name) {
                 case "t" -> collecting = false;
                 case "rPh" -> phonetic = false;
@@ -303,6 +316,9 @@ public class XlsxImportReader implements ImportReader {
 
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
+            if (!uri.equals(MAIN_NAMESPACE)) {
+                return;
+            }
             if (name.equals("numFmt")) {
                 ownFormats.put(number(attributes, "numFmtId"), attributes.getValue("formatCode"));
             } else if (name.equals("cellXfs")) {
@@ -323,7 +339,7 @@ public class XlsxImportReader implements ImportReader {
 
         @Override
         public void endElement(String uri, String name, String qName) {
-            if (name.equals("cellXfs")) {
+            if (uri.equals(MAIN_NAMESPACE) && name.equals("cellXfs")) {
                 inCellStyles = false;
             }
         }

@@ -143,6 +143,49 @@ class XlsxImportReaderTest {
     }
 
     @Test
+    void keepsCountingFrom1904WhenALaterElementHasTheSameName() throws IOException {
+        XSSFWorkbook workbook = new XSSFWorkbook();
+        workbook.getCTWorkbook().getWorkbookPr().setDate1904(true);
+        byte[] plain = file(workbook, sheet -> {
+            row(sheet, 0, "Company", "Role title", "Applied date");
+            row(sheet, 1, "Acme", "Engineer", LocalDate.of(2026, 3, 9));
+        });
+        // current versions of Excel add this near the end of every workbook
+        byte[] bytes = withPart(plain, "xl/workbook.xml", xml -> xml.replace("</workbook>",
+                "<extLst><ext uri=\"{140A7094-0E35-4892-8432-C4D2E57EDEB5}\" "
+                        + "xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\">"
+                        + "<x15:workbookPr chartTrackingRefBase=\"1\"/></ext></extLst></workbook>"));
+
+        assertThat(rows(bytes).getFirst().getAppliedDate()).isEqualTo("2026-03-09");
+    }
+
+    @Test
+    void readsPartNamesTheWayOlderToolsWriteThem() throws IOException {
+        byte[] plain = file(sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            row(sheet, 1, "Acme", "Engineer");
+        });
+        byte[] link = withPart(plain, "xl/_rels/workbook.xml.rels",
+                xml -> xml.replace("worksheets/sheet1.xml", "worksheets\\sheet1.xml"));
+        // a slash in front, and a backslash after the first folder
+        byte[] bytes = renamed(link, name -> "/" + name.replaceFirst("/", "\\\\"));
+
+        assertThat(rows(bytes)).hasSize(1);
+    }
+
+    private static byte[] renamed(byte[] workbook, UnaryOperator<String> newName) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(workbook));
+             ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                zip.putNextEntry(new ZipEntry(newName.apply(entry.getName())));
+                in.transferTo(zip);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    @Test
     void readsBooleansErrorsAndRichText() throws IOException {
         byte[] bytes = file(sheet -> {
             row(sheet, 0, "Company", "Role title", "Work mode", "Source", "Notes");
@@ -329,7 +372,7 @@ class XlsxImportReaderTest {
         assertThat(bytes.length).isLessThan(2_000_000);
         assertThatThrownBy(() -> read(bytes))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("The Excel file is too large when unpacked. Split it into smaller files.");
+                .hasMessage(TOO_LARGE);
     }
 
     @Test
@@ -345,7 +388,7 @@ class XlsxImportReaderTest {
         assertThat(bytes.length).isLessThan(100_000);
         assertThatThrownBy(() -> read(bytes))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("The Excel file is too large when unpacked. Split it into smaller files.");
+                .hasMessage(TOO_LARGE);
     }
 
     @Test
@@ -419,6 +462,10 @@ class XlsxImportReaderTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageStartingWith("The Excel file could not be read");
     }
+
+    // every sheet and picture counts, so the advice is not only about the rows
+    private static final String TOO_LARGE = "The Excel file is too large when unpacked. "
+            + "Remove pictures and sheets you do not need, or split it into smaller files.";
 
     private static final String MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
