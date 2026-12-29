@@ -54,6 +54,10 @@ public class XlsxImportReader implements ImportReader {
     // part names are short, and a number format in Excel has at most 255 characters
     private static final int MAX_TARGET_LENGTH = 1_000;
     private static final int MAX_FORMAT_LENGTH = 255;
+    // a workbook has a few links per sheet. Each is kept with the folder it sits in, which can be a long one
+    private static final int MAX_LINKS = 10_000;
+    // Excel allows a few hundred formats of one's own, and each one in use is looked through once
+    private static final int MAX_OWN_FORMATS = 1_000;
 
     private static final String TOO_LARGE = "The Excel file is too large when unpacked. "
             + "Remove pictures and sheets you do not need, or split it into smaller files.";
@@ -192,6 +196,7 @@ public class XlsxImportReader implements ImportReader {
         private final String source;
         private final Map<String, String> partsById = new HashMap<>();
         private final Map<String, String> partsByType = new HashMap<>();
+        private int links;
 
         private Relationships(String source) {
             this.source = source;
@@ -200,6 +205,9 @@ public class XlsxImportReader implements ImportReader {
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
             if (name.equals("Relationship") && !"External".equals(attributes.getValue("TargetMode"))) {
+                if (++links > MAX_LINKS) {
+                    throw new BadRequestException(UNREADABLE);
+                }
                 String target = attributes.getValue("Target").replace('\\', '/');
                 // working out where a very long one leads takes time that grows with the square of its length
                 if (target.length() > MAX_TARGET_LENGTH) {
@@ -322,6 +330,9 @@ public class XlsxImportReader implements ImportReader {
             }
             if (name.equals("numFmt")) {
                 ownFormats.put(number(attributes, "numFmtId"), attributes.getValue("formatCode"));
+                if (ownFormats.size() > MAX_OWN_FORMATS) {
+                    throw new BadRequestException(UNREADABLE);
+                }
             } else if (name.equals("cellXfs")) {
                 inCellStyles = true;
             } else if (inCellStyles && name.equals("xf")) {
@@ -375,6 +386,8 @@ public class XlsxImportReader implements ImportReader {
         private boolean hasContent;
         private boolean collecting;
         private boolean phonetic;
+        private boolean inRow;
+        private boolean inCell;
 
         private SheetRows(List<String> sharedStrings, Set<Integer> dateStyles, boolean date1904, int maxRows) {
             this.sharedStrings = sharedStrings;
@@ -397,12 +410,22 @@ public class XlsxImportReader implements ImportReader {
             }
             switch (name) {
                 case "row" -> {
+                    // no spreadsheet puts a row in a row or a cell in a cell, and every closing tag would read the
+                    // same cells again and keep another copy of their text
+                    if (inRow) {
+                        throw new BadRequestException(UNREADABLE);
+                    }
+                    inRow = true;
                     String number = attributes.getValue("r");
                     rowNumber = number == null ? rowNumber + 1 : Integer.parseInt(number);
                     column = -1;
                     cells.clear();
                 }
                 case "c" -> {
+                    if (inCell) {
+                        throw new BadRequestException(UNREADABLE);
+                    }
+                    inCell = true;
                     String reference = attributes.getValue("r");
                     column = reference == null ? column + 1 : columnOf(reference);
                     if (column >= SpreadsheetVersion.EXCEL2007.getMaxColumns()) {
@@ -441,8 +464,12 @@ public class XlsxImportReader implements ImportReader {
             switch (name) {
                 case "v", "t" -> collecting = false;
                 case "rPh" -> phonetic = false;
-                case "c" -> keepCell();
+                case "c" -> {
+                    inCell = false;
+                    keepCell();
+                }
                 case "row" -> {
+                    inRow = false;
                     if (mapping == null) {
                         readHeaders();
                     } else {

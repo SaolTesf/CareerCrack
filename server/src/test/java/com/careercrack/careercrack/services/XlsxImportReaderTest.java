@@ -467,6 +467,46 @@ class XlsxImportReaderTest {
     private static final String TOO_LARGE = "The Excel file is too large when unpacked. "
             + "Remove pictures and sheets you do not need, or split it into smaller files.";
 
+    @Test
+    void aRowInsideARowOrACellInsideACellIsRefused() throws IOException {
+        // every closing tag would read the same cells again and keep another copy of their text
+        byte[] rows = withSheet(HEADER + "<row r=\"2\">".repeat(3) + inline("A2", "Acme") + "</row>".repeat(3));
+        byte[] cells = withSheet(HEADER + "<row r=\"2\"><c r=\"C2\">" + inline("A2", "Acme") + "</c></row>");
+
+        for (byte[] bytes : List.of(rows, cells)) {
+            assertThatThrownBy(() -> read(bytes))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageStartingWith("The Excel file could not be read");
+        }
+    }
+
+    @Test
+    void aFileWithMoreLinksThanAnyWorkbookHasIsRefused() throws IOException {
+        // each link is kept with the folder it sits in, so very many of them take many times the room the file does
+        byte[] bytes = withPart(file(sheet -> row(sheet, 0, "Company", "Role title")), "xl/_rels/workbook.xml.rels",
+                links -> links.replace("</Relationships>",
+                        "<Relationship Id=\"x\" Type=\"t\" Target=\"y\"/>".repeat(10_001) + "</Relationships>"));
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    @Test
+    void aFileWithMoreNumberFormatsThanExcelAllowsIsRefused() throws IOException {
+        // each one in use has to be looked through to see whether it shows dates, which adds up to many seconds
+        StringBuilder formats = new StringBuilder();
+        for (int id = 1_000; id <= 2_000; id++) {
+            formats.append("<numFmt numFmtId=\"").append(id).append("\" formatCode=\"0\"/>");
+        }
+        byte[] bytes = withPart("xl/styles.xml",
+                "<styleSheet xmlns=\"" + MAIN + "\"><numFmts>" + formats + "</numFmts></styleSheet>");
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
     private static final String MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
     private static final String HEADER = "<row r=\"1\">" + inline("A1", "Company") + inline("B1", "Role title") + "</row>";
