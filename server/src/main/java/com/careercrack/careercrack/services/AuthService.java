@@ -9,6 +9,7 @@ import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.mappers.UserMapper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -17,26 +18,33 @@ public class AuthService {
     private final UserService userService;
     private final EmailService emailService;
     private final UserMapper userMapper;
+    private final JwtService jwtService;
+    private final CurrentUserService currentUserService;
 
-    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService, EmailService emailService, UserMapper userMapper) {
+    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService, EmailService emailService, UserMapper userMapper,
+                       JwtService jwtService, CurrentUserService currentUserService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userService = userService;
         this.emailService = emailService;
         this.userMapper = userMapper;
+        this.jwtService = jwtService;
+        this.currentUserService = currentUserService;
     }
 
-    public UserResponse login(String identifier, String password) {
+    public AuthController.AuthResponse login(String identifier, String password) {
         User user = emailService.isEmail(identifier)
                 ? userRepository.getUserByEmail(identifier)
                 : userRepository.getUserByUsername(identifier);
         if(user == null || !passwordEncoder.matches(password, user.getHashedPassword())) {
             throw new InvalidCredentialsException("Username/Email or password was incorrect");
         }
-        return userMapper.toDto(user);
+        // the version comes from the same read as the password, so a login with a password that is being replaced
+        // gets a token that is already out of date
+        return new AuthController.AuthResponse(token(user), userMapper.toDto(user));
     }
 
-    public UserResponse register(AuthController.RegisterRequest request) {
+    public AuthController.AuthResponse register(AuthController.RegisterRequest request) {
         if (userService.existByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Email is already in use");
         }
@@ -50,6 +58,17 @@ public class AuthService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setHashedPassword(passwordEncoder.encode(request.getPlainPassword()));
-        return userService.createUser(user);
+        UserResponse created = userService.createUser(user);
+        return new AuthController.AuthResponse(token(user), created);
+    }
+
+    /** Ends every login of the current user, on all devices. */
+    @Transactional
+    public void logout() {
+        userRepository.raiseTokenVersion(currentUserService.getCurrentUserId());
+    }
+
+    private String token(User user) {
+        return jwtService.generateToken(user.getId(), user.getTokenVersion());
     }
 }

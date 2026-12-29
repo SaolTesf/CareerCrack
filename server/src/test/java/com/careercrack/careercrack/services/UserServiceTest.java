@@ -46,13 +46,15 @@ class UserServiceTest {
     private UserMapper userMapper;
     @Mock
     private CurrentUserService currentUserService;
+    @Mock
+    private JwtService jwtService;
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private UserService service;
 
     @BeforeEach
     void setUp() {
-        service = new UserService(userRepository, passwordEncoder, userMapper, currentUserService);
+        service = new UserService(userRepository, passwordEncoder, userMapper, currentUserService, jwtService);
     }
 
     @AfterAll
@@ -226,8 +228,13 @@ class UserServiceTest {
         User user = user(7L, "alex", "alex@example.com", oldHash);
         when(currentUserService.getCurrentUser()).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.findTokenVersion(7L)).thenReturn(Optional.of(1));
+        when(jwtService.generateToken(7L, 1)).thenReturn("new-token");
 
-        service.changePassword(new ChangePasswordRequest("old-password", "new-password"));
+        String token = service.changePassword(new ChangePasswordRequest("old-password", "new-password"));
+
+        assertThat(token).isEqualTo("new-token");
+        verify(userRepository).raiseTokenVersion(7L);
 
         assertThat(user.getHashedPassword()).isNotEqualTo(oldHash);
         assertThat(passwordEncoder.matches("new-password", user.getHashedPassword())).isTrue();

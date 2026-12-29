@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.config;
 
+import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.services.JwtService;
 import com.careercrack.careercrack.exceptions.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,23 +12,21 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private final UserDetailsServiceImpl userDetailsService;
+    private final UserRepository userRepository;
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
 
-    public JwtAuthFilter(UserDetailsServiceImpl userDetailsService, JwtService jwtService,
-                         ObjectMapper objectMapper) {
-        this.userDetailsService = userDetailsService;
+    public JwtAuthFilter(UserRepository userRepository, JwtService jwtService, ObjectMapper objectMapper) {
+        this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.objectMapper = objectMapper;
     }
@@ -38,36 +37,36 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain) throws IOException, ServletException {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            try {
-                String username = jwtService.extractUsername(token);
-                if (username == null || username.isBlank()) {
-                    writeUnauthorized(response);
-                    return;
-                }
-
-                if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                    if (jwtService.validateToken(token, userDetails)) {
-                        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
-                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authToken);
-                    } else {
-                        writeUnauthorized(response);
-                        return;
-                    }
-                }
-            } catch (JwtException | UsernameNotFoundException e) {
+            Long userId = accountFor(authHeader.substring(7));
+            if (userId == null) {
                 writeUnauthorized(response);
                 return;
+            }
+
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                // the principal is the account's id, which CurrentUserService reads
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(userId, null, List.of());
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    // the account a token lets in, or null when it no longer counts
+    private Long accountFor(String token) {
+        JwtService.TokenClaims claims;
+        try {
+            claims = jwtService.read(token);
+        } catch (JwtException e) {
+            return null;
+        }
+        return userRepository.findTokenVersion(claims.userId())
+                .filter(version -> version == claims.tokenVersion())
+                .map(version -> claims.userId())
+                .orElse(null);
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws IOException {

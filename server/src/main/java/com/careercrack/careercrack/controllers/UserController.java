@@ -3,6 +3,7 @@ package com.careercrack.careercrack.controllers;
 
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
+import com.careercrack.careercrack.dtos.TokenResponse;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.services.UserService;
 import lombok.extern.slf4j.Slf4j;
@@ -52,9 +53,8 @@ public class UserController {
     }
 
     @PutMapping("/me/password")
-    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-        userService.changePassword(request);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<TokenResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return ResponseEntity.ok(new TokenResponse(userService.changePassword(request)));
     }
 
     @DeleteMapping("/{id}")

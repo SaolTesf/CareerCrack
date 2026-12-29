@@ -51,4 +51,30 @@ describe("apiClient error responses", () => {
       status: 413,
     });
   });
+
+  it("does not sign out over a token that has since been replaced", async () => {
+    const dispatchEvent = vi.fn();
+    let token = "old-token";
+    vi.stubGlobal("window", { dispatchEvent });
+    vi.stubGlobal("localStorage", { getItem: () => token });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => {
+        // replaced, by a password change, while this request was on its way
+        token = "new-token";
+        return { ok: false, status: 401, text: async () => "" };
+      }),
+    );
+
+    await expect(apiClient.get("/companies")).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(dispatchEvent).not.toHaveBeenCalled();
+
+    // the new token being refused does sign out
+    await expect(apiClient.get("/companies")).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(dispatchEvent).toHaveBeenCalledTimes(1);
+  });
 });

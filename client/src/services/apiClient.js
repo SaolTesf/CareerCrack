@@ -54,7 +54,9 @@ export const apiClient = {
       } catch {
         /* Security errors may not be JSON. */
       }
-      if (response.status === 401 && !skipAuth) resetSession();
+      // a refusal of a token that has since been replaced says nothing about the current login
+      const current = token === localStorage.getItem("authToken");
+      if (response.status === 401 && !skipAuth && current) resetSession();
       throw responseError(response, data);
     }
 

@@ -49,6 +49,11 @@ public class User {
     @NotNull(message = "Password is required")
     private String hashedPassword;
 
+    // see V3__user_token_version.sql. Only UserRepository.raiseTokenVersion changes it, so that saving an older
+    // copy of the account cannot bring earlier logins back
+    @Column(name = "token_version", updatable = false)
+    private int tokenVersion;
+
     @Column(name = "created_at")
     @CreationTimestamp
     private LocalDateTime createdAt;

@@ -121,7 +121,9 @@ export const PasswordSection = ({ onNotify }) => {
           </button>
         </div>
       </form>
-      <p className="st-note">You will stay signed in on this device.</p>
+      <p className="st-note">
+        You will stay signed in on this device and be signed out on all others.
+      </p>
     </section>
   );
 };

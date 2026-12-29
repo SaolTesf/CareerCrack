@@ -27,11 +27,10 @@ public class CurrentUserService {
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) {
             throw new AuthenticationCredentialsNotFoundException("Authentication is required");
         }
-        // the token's subject is the username
-        String username = authentication.getPrincipal() instanceof User principalUser
-                ? principalUser.getUsername()
-                : authentication.getName();
-        User user = userRepository.getUserByUsername(username);
+        // the principal is the id that JwtAuthFilter took from the token
+        User user = authentication.getPrincipal() instanceof Long userId
+                ? userRepository.findById(userId).orElse(null)
+                : null;
         if (user == null) {
             // a valid token for an account that has since been deleted
             throw new AuthenticationCredentialsNotFoundException("Authentication is required");
