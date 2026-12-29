@@ -13,7 +13,7 @@ CareerCrack is a full-stack web application for practicing and sharing coding in
 
 - Frontend: React, Vite, JavaScript
 - Backend: Java, Spring Boot, Maven
-- Database: (project contains SQL schema under `server/db.sql`) — PostgreSQL recommended for local deployment
+- Database: PostgreSQL; the migration scripts in `server/src/main/resources/db/migration` build the schema
 
 ## Local development
 
