@@ -48,6 +48,19 @@ class UploadSizeTest extends ApiTest {
         assertThat(answer.body()).contains("The uploaded file is too large");
     }
 
+    @Test
+    void aSpreadsheetCanBeImported() throws Exception {
+        Account user = register();
+        ByteArrayOutputStream form = new ByteArrayOutputStream();
+        part(form, "name=\"file\"; filename=\"applications.csv\"",
+                "Company,Role title\nAcme,Engineer\n".getBytes(StandardCharsets.US_ASCII));
+
+        HttpResponse<String> answer = send(user, "/api/imports", form);
+
+        assertThat(answer.statusCode()).isEqualTo(201);
+        assertThat((Integer) JsonPath.read(answer.body(), "$.importedRows")).isEqualTo(1);
+    }
+
     private HttpRequest.Builder request(Account user, String path) {
         return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Authorization", user.bearer());
@@ -63,9 +76,14 @@ class UploadSizeTest extends ApiTest {
         part(form, "name=\"file\"; filename=\"resume.pdf\"", content);
         part(form, "name=\"docType\"", "RESUME".getBytes(StandardCharsets.US_ASCII));
         part(form, "name=\"name\"", "Resume".getBytes(StandardCharsets.US_ASCII));
-        form.write(("--" + BOUNDARY + "--\r\n").getBytes(StandardCharsets.US_ASCII));
 
-        HttpRequest post = request(user, "/api/documents")
+        return send(user, "/api/documents", form);
+    }
+
+    private HttpResponse<String> send(Account user, String path, ByteArrayOutputStream form)
+            throws IOException, InterruptedException {
+        form.write(("--" + BOUNDARY + "--\r\n").getBytes(StandardCharsets.US_ASCII));
+        HttpRequest post = request(user, path)
                 .header("Content-Type", "multipart/form-data; boundary=" + BOUNDARY)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(form.toByteArray()))
                 .build();

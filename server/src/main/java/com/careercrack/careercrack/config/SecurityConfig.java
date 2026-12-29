@@ -18,6 +18,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.io.IOException;
@@ -46,6 +47,10 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
+                    // a file is only taken from somebody who is logged in, even where no login is needed otherwise:
+                    // the server would read all of it and store it before turning the request away
+                    .requestMatchers(request -> StringUtils.startsWithIgnoreCase(request.getContentType(), "multipart/"))
+                    .authenticated()
                     .requestMatchers("/api/auth/login", "/api/auth/register",
                             "/internal/reminders/run",
                             "/actuator/health", "/actuator/health/**",
