@@ -51,6 +51,8 @@ public class XlsxImportReader implements ImportReader {
     private static final int MAX_KEPT_CHARACTERS = 12 * 1024 * 1024;
     // for elements, attributes and namespaces together; a spreadsheet uses a few hundred
     private static final int MAX_DIFFERENT_NAMES = 2_000;
+    // real files have ten or twenty namespaces in scope at once
+    private static final int MAX_NAMESPACES_IN_SCOPE = 200;
     // part names are short, and a number format in Excel has at most 255 characters
     private static final int MAX_TARGET_LENGTH = 1_000;
     private static final int MAX_FORMAT_LENGTH = 255;
@@ -86,6 +88,11 @@ public class XlsxImportReader implements ImportReader {
         // not java.util.zip, which cannot read some files that spreadsheet libraries write
         try (ZipArchiveInputStream zip = new ZipArchiveInputStream(in)) {
             for (ZipArchiveEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                // the only two ways an .xlsx packs its parts. Some old ones keep the processor busy for a long time
+                // and give nothing out, which the size limit below cannot see
+                if (entry.getMethod() != ZipArchiveEntry.STORED && entry.getMethod() != ZipArchiveEntry.DEFLATED) {
+                    throw new BadRequestException(UNREADABLE);
+                }
                 byte[] content = zip.readNBytes(room + 1);
                 room -= content.length;
                 if (room < 0) {
@@ -144,11 +151,13 @@ public class XlsxImportReader implements ImportReader {
 
     /**
      * The parser remembers every different name it meets, so a part made of endless new ones would fill the memory
-     * however little of it is kept here. This stops long before that. How deep elements go, how many attributes one has
-     * and how long a name is are limited by the JDK's own defaults.
+     * however little of it is kept here. This stops long before that. It also limits how many namespaces are in scope,
+     * because some JDKs search all of them for every element. How deep elements go, how many attributes one has and
+     * how long a name is are limited by the JDK's own defaults.
      */
     private static final class NameLimit extends XMLFilterImpl {
         private final Set<String> names = new HashSet<>();
+        private int namespacesInScope;
 
         private NameLimit(XMLReader parser) {
             super(parser);
@@ -167,7 +176,16 @@ public class XlsxImportReader implements ImportReader {
         public void startPrefixMapping(String prefix, String uri) throws SAXException {
             meet(prefix);
             meet(uri);
+            if (++namespacesInScope > MAX_NAMESPACES_IN_SCOPE) {
+                throw new BadRequestException(UNREADABLE);
+            }
             super.startPrefixMapping(prefix, uri);
+        }
+
+        @Override
+        public void endPrefixMapping(String prefix) throws SAXException {
+            namespacesInScope--;
+            super.endPrefixMapping(prefix);
         }
 
         @Override

@@ -3,6 +3,10 @@ package com.careercrack.careercrack.services;
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.exceptions.BadRequestException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipMethod;
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FormulaError;
@@ -25,6 +29,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -501,6 +506,51 @@ class XlsxImportReaderTest {
         }
         byte[] bytes = withPart("xl/styles.xml",
                 "<styleSheet xmlns=\"" + MAIN + "\"><numFmts>" + formats + "</numFmts></styleSheet>");
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    @Test
+    void partsPackedInAWayExcelDoesNotUseAreRefused() throws IOException {
+        // some of the old ways keep a processor busy for a long time and give nothing out, so no size limit sees it
+        byte[] plain = file(sheet -> row(sheet, 0, "Company", "Role title"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(plain));
+             ZipArchiveOutputStream zip = new ZipArchiveOutputStream(out)) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                byte[] content = in.readAllBytes();
+                ByteArrayOutputStream packed = new ByteArrayOutputStream();
+                try (BZip2CompressorOutputStream bzip2 = new BZip2CompressorOutputStream(packed)) {
+                    bzip2.write(content);
+                }
+                CRC32 checksum = new CRC32();
+                checksum.update(content);
+                ZipArchiveEntry part = new ZipArchiveEntry(entry.getName());
+                part.setMethod(ZipMethod.BZIP2.getCode());
+                part.setSize(content.length);
+                part.setCompressedSize(packed.size());
+                part.setCrc(checksum.getValue());
+                zip.addRawArchiveEntry(part, new ByteArrayInputStream(packed.toByteArray()));
+            }
+        }
+
+        assertThatThrownBy(() -> read(out.toByteArray()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    @Test
+    void hundredsOfNamespacesAtOnceAreRefused() throws IOException {
+        // some versions of the parser search every namespace in scope for every element
+        StringBuilder outer = new StringBuilder("<a");
+        StringBuilder inner = new StringBuilder("<a");
+        for (int i = 0; i < 150; i++) {
+            outer.append(" xmlns:p").append(i).append("=\"u\"");
+            inner.append(" xmlns:q").append(i).append("=\"u\"");
+        }
+        byte[] bytes = withSheet(HEADER + outer + ">" + inner + "/></a>");
 
         assertThatThrownBy(() -> read(bytes))
                 .isInstanceOf(BadRequestException.class)
