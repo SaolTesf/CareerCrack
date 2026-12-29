@@ -221,7 +221,8 @@ public class ApplicationImportService {
 
     // ---- reading the file ----
 
-    private ParsedImport parse(MultipartFile file, ImportFormat format) {
+    // one file at a time: reading a large one takes a good part of the memory, and uploads can arrive together
+    private synchronized ParsedImport parse(MultipartFile file, ImportFormat format) {
         ImportReader reader = format == ImportFormat.CSV ? csvReader : xlsxReader;
         try (InputStream in = file.getInputStream()) {
             return reader.read(in, properties.getMaxRows());

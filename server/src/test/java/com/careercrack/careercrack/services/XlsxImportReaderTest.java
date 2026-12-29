@@ -17,10 +17,15 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Consumer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -304,5 +309,94 @@ class XlsxImportReaderTest {
         assertThatThrownBy(() -> read(notExcel))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    // ---- files made to exhaust the server ----
+
+    @Test
+    void aSmallFileThatUnpacksToAHugeSheetIsRefused() throws IOException {
+        // mostly one letter, with just enough variety to get past the library's own check for zip bombs
+        Random random = new Random(1);
+        StringBuilder text = new StringBuilder();
+        while (text.length() < 25_000_000) {
+            text.append(Long.toHexString(random.nextLong())).append("A".repeat(200));
+        }
+        byte[] bytes = withSheet(HEADER + "<row r=\"2\">" + inline("A2", "Acme") + inline("B2", text) + "</row>");
+
+        assertThat(bytes.length).isLessThan(2_000_000);
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The Excel file is too large when unpacked. Split it into smaller files.");
+    }
+
+    @Test
+    void textSharedByManyCellsCannotFillTheMemory() throws IOException {
+        String longest = "x".repeat(32_767);
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title");
+            for (int r = 1; r <= 1000; r++) {
+                row(sheet, r, "Acme", longest);
+            }
+        });
+
+        assertThat(bytes.length).isLessThan(100_000);
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The Excel file is too large when unpacked. Split it into smaller files.");
+    }
+
+    @Test
+    void stopsReadingAtTheRowLimit() throws IOException {
+        StringBuilder rows = new StringBuilder(HEADER);
+        for (int r = 2; r <= 4; r++) {
+            rows.append("<row r=\"").append(r).append("\">").append(inline("A" + r, "Acme")).append("</row>");
+        }
+        // anything after the limit is not looked at, not even to see whether it is well formed
+        byte[] bytes = withSheet(rows + "<broken");
+
+        assertThatThrownBy(() -> reader.read(new ByteArrayInputStream(bytes), 2))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("The file has more than 2 rows. Split it into smaller files.");
+    }
+
+    @Test
+    void aSheetThatDeclaresItsOwnEntitiesIsRefused() throws IOException {
+        byte[] bytes = withXml("<?xml version=\"1.0\"?><!DOCTYPE worksheet [<!ENTITY secret SYSTEM \"file:///etc/hosts\">]>"
+                + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+                + HEADER + "<row r=\"2\">" + inline("A2", "&secret;") + inline("B2", "Engineer") + "</row>"
+                + "</sheetData></worksheet>");
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    private static final String HEADER = "<row r=\"1\">" + inline("A1", "Company") + inline("B1", "Role title") + "</row>";
+
+    private static String inline(String cell, CharSequence text) {
+        return "<c r=\"" + cell + "\" t=\"inlineStr\"><is><t>" + text + "</t></is></c>";
+    }
+
+    private static byte[] withSheet(String rows) throws IOException {
+        return withXml("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+                + rows + "</sheetData></worksheet>");
+    }
+
+    // a real workbook whose first sheet is replaced by the given XML, which no spreadsheet program would write
+    private static byte[] withXml(String sheetXml) throws IOException {
+        byte[] original = file(sheet -> row(sheet, 0, "Company", "Role title"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(original));
+             ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                zip.putNextEntry(new ZipEntry(entry.getName()));
+                if (entry.getName().equals("xl/worksheets/sheet1.xml")) {
+                    zip.write(sheetXml.getBytes(StandardCharsets.UTF_8));
+                } else {
+                    in.transferTo(zip);
+                }
+            }
+        }
+        return out.toByteArray();
     }
 }
