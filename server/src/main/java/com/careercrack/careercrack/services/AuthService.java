@@ -50,15 +50,21 @@ public class AuthService {
         User user = emailService.isEmail(identifier)
                 ? userRepository.getUserByEmail(identifier)
                 : userRepository.getUserByUsername(identifier);
-        String bucket = loginBucket(identifier);
+        String typed = loginBucket(identifier);
         // before the password is checked, which is the expensive part
-        rateLimiter.attempt(bucket, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+        rateLimiter.attempt(typed, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+        // an account has a count of its own too, or its name and its email address would each allow that many
+        String account = user == null ? null : "login:user:" + user.getId();
+        if (account != null) {
+            rateLimiter.attempt(account, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+        }
         if(user == null || !passwordEncoder.matches(password, user.getHashedPassword())) {
             // never the typed text, which may be somebody's password
             log.warn("Failed login for user {}", user == null ? "unknown" : user.getId());
             throw new InvalidCredentialsException("Username/Email or password was incorrect");
         }
-        rateLimiter.reset(bucket);
+        rateLimiter.reset(typed);
+        rateLimiter.reset(account);
         // the version comes from the same read as the password, so a login with a password that is being replaced
         // gets a token that is already out of date
         return new AuthController.AuthResponse(token(user), userMapper.toDto(user));

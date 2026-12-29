@@ -64,7 +64,10 @@ public abstract class ApiTest {
     }
 
     protected Account register(String username) throws Exception {
-        String email = username + "@test.example";
+        return register(username, username + "@test.example");
+    }
+
+    protected Account register(String username, String email) throws Exception {
         String body = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
                         {"firstName":"Test","lastName":"User","username":"%s","email":"%s","plainPassword":"%s"}
                         """.formatted(username, email, PASSWORD)))
