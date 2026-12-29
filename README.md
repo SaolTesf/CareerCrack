@@ -19,7 +19,7 @@ CareerCrack is a full-stack web application for practicing and sharing coding in
 
 Prerequisites:
 
-- Java 17+ (or the version used by the project)
+- Java 25
 - Maven (or use the included `mvnw` wrapper)
 - Node.js 16+ and npm or Yarn
 - PostgreSQL (or another supported RDBMS if configured)
