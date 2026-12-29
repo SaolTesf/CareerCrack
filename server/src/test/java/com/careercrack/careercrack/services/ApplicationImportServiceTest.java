@@ -2,20 +2,62 @@ package com.careercrack.careercrack.services;
 
 import com.careercrack.careercrack.config.ImportProperties;
 import com.careercrack.careercrack.exceptions.BadRequestException;
+import com.careercrack.careercrack.mappers.ImportJobMapper;
+import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.User;
+import com.careercrack.careercrack.repositories.ImportJobRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ApplicationImportServiceTest {
+
+    @Test
+    void aSecondFileWaitsUntilTheRowsOfTheFirstAreSaved() throws Exception {
+        // the rows of a large file stay in memory until they are saved, so reading is not the only part to queue
+        CsvImportReader reader = mock(CsvImportReader.class);
+        AtomicInteger running = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        when(reader.read(any(), anyInt())).thenAnswer(call -> {
+            most.accumulateAndGet(running.incrementAndGet(), Math::max);
+            return new ParsedImport(List.of(), List.of());
+        });
+        ImportJobRepository jobs = mock(ImportJobRepository.class);
+        when(jobs.save(any())).thenAnswer(returnsFirstArg());
+        when(jobs.findById(any())).thenReturn(Optional.of(new ImportJob()));
+        when(jobs.saveAndFlush(any())).thenAnswer(call -> {
+            Thread.sleep(200);
+            running.decrementAndGet();
+            return call.getArgument(0);
+        });
+        CurrentUserService currentUser = mock(CurrentUserService.class);
+        when(currentUser.getCurrentUser()).thenReturn(new User());
+        ApplicationImportService service = new ApplicationImportService(jobs, null, null, null, reader, null, null,
+                mock(ImportJobMapper.class), new ImportProperties(), currentUser, mock(PlatformTransactionManager.class));
+        MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
+
+        var uploads = new ArrayList<Thread>();
+        for (int i = 0; i < 3; i++) {
+            uploads.add(Thread.ofPlatform().start(() -> service.importFile(file, true)));
+        }
+        for (Thread upload : uploads) {
+            upload.join();
+        }
+
+        assertThat(most.get()).isEqualTo(1);
+    }
 
     @Test
     void filesAreReadOneAtATimeSoTogetherTheyCannotFillTheMemory() throws Exception {

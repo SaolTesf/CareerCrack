@@ -94,8 +94,11 @@ public class ApplicationImportService {
      * Reads the file and saves every good row. A file that cannot be read at all (wrong type, missing columns,
      * too many rows) is refused with a 400 and leaves no trace. Otherwise the result is the finished ImportJob,
      * whose report lists the rows that failed or were skipped as duplicates.
+     * <p>
+     * One import runs at a time: the rows of a large file take a good part of the memory until the last one is saved,
+     * and uploads can arrive together.
      */
-    public ImportJobResponse importFile(MultipartFile file, boolean skipDuplicates) {
+    public synchronized ImportJobResponse importFile(MultipartFile file, boolean skipDuplicates) {
         User user = currentUserService.getCurrentUser();
         String fileName = cleanFileName(file.getOriginalFilename());
         ImportFormat format = formatOf(fileName);
@@ -221,8 +224,7 @@ public class ApplicationImportService {
 
     // ---- reading the file ----
 
-    // one file at a time: reading a large one takes a good part of the memory, and uploads can arrive together
-    private synchronized ParsedImport parse(MultipartFile file, ImportFormat format) {
+    private ParsedImport parse(MultipartFile file, ImportFormat format) {
         ImportReader reader = format == ImportFormat.CSV ? csvReader : xlsxReader;
         try (InputStream in = file.getInputStream()) {
             return reader.read(in, properties.getMaxRows());
