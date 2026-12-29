@@ -302,15 +302,22 @@ public class ApplicationImportService {
 
     // keeps the first lines and says how many were left out
     private static final class Report {
+        // the report is saved and sent with the list of imports, and its lines quote the file
+        private static final int MAX_LINE_CHARACTERS = 1_000;
+        private static final int MAX_CHARACTERS = 20_000;
+
         private final List<String> lines = new ArrayList<>();
+        private int characters;
         private int left;
 
         void add(String line) {
-            if (lines.size() < MAX_REPORT_LINES) {
-                lines.add(line);
-            } else {
+            if (lines.size() >= MAX_REPORT_LINES || characters >= MAX_CHARACTERS) {
                 left++;
+                return;
             }
+            String kept = line.length() > MAX_LINE_CHARACTERS ? line.substring(0, MAX_LINE_CHARACTERS) + "..." : line;
+            lines.add(kept);
+            characters += kept.length();
         }
 
         String text() {

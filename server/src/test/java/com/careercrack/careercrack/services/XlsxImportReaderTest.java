@@ -18,17 +18,20 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /** How an ordinary Excel file is read. */
 class XlsxImportReaderTest {
@@ -371,6 +374,54 @@ class XlsxImportReaderTest {
                 .hasMessageStartingWith("The Excel file could not be read");
     }
 
+    @Test
+    void aSharedTextInsideAnotherIsRefused() throws IOException {
+        // every closing tag would keep one more copy of the text, so a tiny file could hold gigabytes
+        byte[] bytes = withPart("xl/sharedStrings.xml", "<sst xmlns=\"" + MAIN + "\">"
+                + "<si>".repeat(3) + "<t>Company</t>" + "</si>".repeat(3) + "<si><t>Role title</t></si></sst>");
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    @Test
+    void aFileOfEndlesslyDifferentNamesIsRefused() throws IOException {
+        // the parser remembers each new name, and millions of them do not fit in memory
+        StringBuilder names = new StringBuilder(HEADER);
+        for (int i = 0; i < 5_000; i++) {
+            names.append("<e").append(i).append("/>");
+        }
+        byte[] bytes = withSheet(names.toString());
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    @Test
+    void checkingALongNumberFormatForEveryStyleTakesNoTime() throws IOException {
+        byte[] bytes = withPart("xl/styles.xml", "<styleSheet xmlns=\"" + MAIN + "\"><numFmts>"
+                + "<numFmt numFmtId=\"164\" formatCode=\"" + "0".repeat(1_000_000) + "\"/></numFmts><cellXfs>"
+                + "<xf numFmtId=\"164\"/>".repeat(10_000) + "</cellXfs></styleSheet>");
+
+        // half a minute or more when each style checks the whole text again
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThat(read(bytes).rows()).isEmpty());
+    }
+
+    @Test
+    void aLinkToAPartWithAnEndlessNameIsRefused() throws IOException {
+        // working out where such a link leads takes hours when it is a few million characters long
+        byte[] bytes = withPart(file(sheet -> row(sheet, 0, "Company", "Role title")), "xl/_rels/workbook.xml.rels",
+                rels -> rels.replace("worksheets/sheet1.xml", "a/".repeat(2_000) + "../".repeat(2_000) + "worksheets/sheet1.xml"));
+
+        assertThatThrownBy(() -> read(bytes))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageStartingWith("The Excel file could not be read");
+    }
+
+    private static final String MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
     private static final String HEADER = "<row r=\"1\">" + inline("A1", "Company") + inline("B1", "Role title") + "</row>";
 
     private static String inline(String cell, CharSequence text) {
@@ -384,19 +435,30 @@ class XlsxImportReaderTest {
 
     // a real workbook whose first sheet is replaced by the given XML, which no spreadsheet program would write
     private static byte[] withXml(String sheetXml) throws IOException {
-        byte[] original = file(sheet -> row(sheet, 0, "Company", "Role title"));
+        return withPart("xl/worksheets/sheet1.xml", sheetXml);
+    }
+
+    private static byte[] withPart(String part, String xml) throws IOException {
+        return withPart(file(sheet -> row(sheet, 0, "Company", "Role title")), part, original -> xml);
+    }
+
+    private static byte[] withPart(byte[] workbook, String part, UnaryOperator<String> change) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(original));
+        boolean found = false;
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(workbook));
              ZipOutputStream zip = new ZipOutputStream(out)) {
             for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
                 zip.putNextEntry(new ZipEntry(entry.getName()));
-                if (entry.getName().equals("xl/worksheets/sheet1.xml")) {
-                    zip.write(sheetXml.getBytes(StandardCharsets.UTF_8));
+                if (entry.getName().equals(part)) {
+                    found = true;
+                    zip.write(change.apply(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                            .getBytes(StandardCharsets.UTF_8));
                 } else {
                     in.transferTo(zip);
                 }
             }
         }
+        assertThat(found).as("the workbook has the part %s", part).isTrue();
         return out.toByteArray();
     }
 }

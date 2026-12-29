@@ -16,6 +16,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.XMLReader;
 import org.xml.sax.helpers.DefaultHandler;
+import org.xml.sax.helpers.XMLFilterImpl;
 
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
@@ -48,6 +49,11 @@ public class XlsxImportReader implements ImportReader {
     private static final int MAX_UNPACKED_BYTES = 20 * 1024 * 1024;
     // many cells can point at one shared text, so the text that is kept is limited as well
     private static final int MAX_KEPT_CHARACTERS = 12 * 1024 * 1024;
+    // for elements, attributes and namespaces together; a spreadsheet uses a few hundred
+    private static final int MAX_DIFFERENT_NAMES = 2_000;
+    // part names are short, and a number format in Excel has at most 255 characters
+    private static final int MAX_TARGET_LENGTH = 1_000;
+    private static final int MAX_FORMAT_LENGTH = 255;
 
     private static final String TOO_LARGE = "The Excel file is too large when unpacked. Split it into smaller files.";
     private static final String UNREADABLE = "The Excel file could not be read. Save it as .xlsx (Excel Workbook) and try again.";
@@ -121,10 +127,52 @@ public class XlsxImportReader implements ImportReader {
             throw new BadRequestException(UNREADABLE);
         }
         // POI's parser settings: no document type declarations and nothing loaded from outside the file
-        XMLReader parser = XMLHelper.newXMLReader();
+        XMLReader safe = XMLHelper.newXMLReader();
+        XMLReader parser = new NameLimit(safe);
+        parser.setEntityResolver(safe.getEntityResolver());
         parser.setContentHandler(handler);
         parser.setErrorHandler(handler);
         parser.parse(new InputSource(new ByteArrayInputStream(content)));
+    }
+
+    /**
+     * The parser remembers every different name it meets, so a part made of endless new ones would fill the memory
+     * however little of it is kept here. This stops long before that.
+     */
+    private static final class NameLimit extends XMLFilterImpl {
+        private final Set<String> names = new HashSet<>();
+
+        private NameLimit(XMLReader parser) {
+            super(parser);
+        }
+
+        @Override
+        public void startElement(String uri, String name, String qName, Attributes attributes) throws SAXException {
+            meet(qName);
+            for (int i = 0; i < attributes.getLength(); i++) {
+                meet(attributes.getQName(i));
+            }
+            super.startElement(uri, name, qName, attributes);
+        }
+
+        @Override
+        public void startPrefixMapping(String prefix, String uri) throws SAXException {
+            meet(prefix);
+            meet(uri);
+            super.startPrefixMapping(prefix, uri);
+        }
+
+        @Override
+        public void processingInstruction(String target, String data) throws SAXException {
+            meet(target);
+            super.processingInstruction(target, data);
+        }
+
+        private void meet(String name) {
+            if (names.add(name) && names.size() > MAX_DIFFERENT_NAMES) {
+                throw new BadRequestException(UNREADABLE);
+            }
+        }
     }
 
     // the parts another part points to; the file "" stands for the archive itself
@@ -148,8 +196,13 @@ public class XlsxImportReader implements ImportReader {
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
             if (name.equals("Relationship") && !"External".equals(attributes.getValue("TargetMode"))) {
+                String target = attributes.getValue("Target");
+                // working out where a very long one leads takes time that grows with the square of its length
+                if (target.length() > MAX_TARGET_LENGTH) {
+                    throw new BadRequestException(UNREADABLE);
+                }
                 // a target is relative to the folder of the part it belongs to
-                String part = URI.create("/" + source).resolve(attributes.getValue("Target")).getPath().substring(1);
+                String part = URI.create("/" + source).resolve(target).getPath().substring(1);
                 partsById.put(attributes.getValue("Id"), part);
                 partsByType.putIfAbsent(attributes.getValue("Type"), part);
             }
@@ -195,13 +248,21 @@ public class XlsxImportReader implements ImportReader {
     private static final class SharedStringList extends DefaultHandler {
         private final List<String> strings = new ArrayList<>();
         private final StringBuilder content = new StringBuilder();
+        private boolean inEntry;
         private boolean collecting;
         private boolean phonetic;
 
         @Override
         public void startElement(String uri, String name, String qName, Attributes attributes) {
             switch (name) {
-                case "si" -> content.setLength(0);
+                case "si" -> {
+                    // no spreadsheet puts one entry inside another, and every closing tag would keep one more copy
+                    if (inEntry) {
+                        throw new BadRequestException(UNREADABLE);
+                    }
+                    inEntry = true;
+                    content.setLength(0);
+                }
                 // how a Japanese name is pronounced, which is not part of the text
                 case "rPh" -> phonetic = true;
                 case "t" -> collecting = !phonetic;
@@ -222,7 +283,10 @@ public class XlsxImportReader implements ImportReader {
             switch (name) {
                 case "t" -> collecting = false;
                 case "rPh" -> phonetic = false;
-                case "si" -> strings.add(content.toString());
+                case "si" -> {
+                    inEntry = false;
+                    strings.add(content.toString());
+                }
                 default -> {
                 }
             }
@@ -233,6 +297,7 @@ public class XlsxImportReader implements ImportReader {
     private static final class DateStyles extends DefaultHandler {
         private final Set<Integer> dates = new HashSet<>();
         private final Map<Integer, String> ownFormats = new HashMap<>();
+        private final Map<Integer, Boolean> checked = new HashMap<>();
         private boolean inCellStyles;
         private int position;
 
@@ -243,13 +308,17 @@ public class XlsxImportReader implements ImportReader {
             } else if (name.equals("cellXfs")) {
                 inCellStyles = true;
             } else if (inCellStyles && name.equals("xf")) {
-                int format = number(attributes, "numFmtId");
-                String code = ownFormats.containsKey(format) ? ownFormats.get(format) : BuiltinFormats.getBuiltinFormat(format);
-                if (DateUtil.isADateFormat(format, code)) {
+                // many styles use one format, and checking it reads all of it, so each is checked once
+                if (checked.computeIfAbsent(number(attributes, "numFmtId"), this::showsADate)) {
                     dates.add(position);
                 }
                 position++;
             }
+        }
+
+        private boolean showsADate(int format) {
+            String code = ownFormats.containsKey(format) ? ownFormats.get(format) : BuiltinFormats.getBuiltinFormat(format);
+            return (code == null || code.length() <= MAX_FORMAT_LENGTH) && DateUtil.isADateFormat(format, code);
         }
 
         @Override
