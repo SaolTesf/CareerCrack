@@ -4,6 +4,8 @@ import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.exceptions.GlobalExceptionHandler;
+import com.careercrack.careercrack.services.CurrentUserService;
+import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -34,7 +36,8 @@ class UserControllerTest {
         userService = mock(UserService.class);
         validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new UserController(userService))
+        mockMvc = MockMvcBuilders.standaloneSetup(
+                        new UserController(userService, mock(RateLimiter.class), mock(CurrentUserService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();

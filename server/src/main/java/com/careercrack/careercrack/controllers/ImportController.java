@@ -6,6 +6,8 @@ import com.careercrack.careercrack.dtos.PageResponse;
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.services.ApplicationExportService;
 import com.careercrack.careercrack.services.ApplicationImportService;
+import com.careercrack.careercrack.services.CurrentUserService;
+import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.utils.SpreadsheetFiles;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ContentDisposition;
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Duration;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/imports")
@@ -29,10 +33,15 @@ public class ImportController {
 
     private final ApplicationImportService importService;
     private final ApplicationExportService exportService;
+    private final RateLimiter rateLimiter;
+    private final CurrentUserService currentUserService;
 
-    public ImportController(ApplicationImportService importService, ApplicationExportService exportService) {
+    public ImportController(ApplicationImportService importService, ApplicationExportService exportService,
+                            RateLimiter rateLimiter, CurrentUserService currentUserService) {
         this.importService = importService;
         this.exportService = exportService;
+        this.rateLimiter = rateLimiter;
+        this.currentUserService = currentUserService;
     }
 
     // GET /api/imports/template?format=csv or xlsx: the right headers and one example row
@@ -50,6 +59,7 @@ public class ImportController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ImportJobResponse> upload(@RequestParam("file") MultipartFile file,
                                                     @RequestParam(defaultValue = "true") boolean skipDuplicates) {
+        rateLimiter.attempt("import:" + currentUserService.getCurrentUserId(), 20, Duration.ofHours(1));
         log.info("Importing a file, skipDuplicates={}", skipDuplicates);
         return ResponseEntity.status(HttpStatus.CREATED).body(importService.importFile(file, skipDuplicates));
     }

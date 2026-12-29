@@ -5,12 +5,15 @@ import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.TokenResponse;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
+import com.careercrack.careercrack.services.CurrentUserService;
+import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
+import java.time.Duration;
 import java.util.Optional;
 
 @Slf4j
@@ -18,9 +21,13 @@ import java.util.Optional;
 @RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
-    
-    public UserController(UserService userService) {
+    private final RateLimiter rateLimiter;
+    private final CurrentUserService currentUserService;
+
+    public UserController(UserService userService, RateLimiter rateLimiter, CurrentUserService currentUserService) {
         this.userService = userService;
+        this.rateLimiter = rateLimiter;
+        this.currentUserService = currentUserService;
     }
 
     @GetMapping("/{id}")
@@ -54,6 +61,8 @@ public class UserController {
 
     @PutMapping("/me/password")
     public ResponseEntity<TokenResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        // it checks a password, so guessing with a stolen token has to be slow too
+        rateLimiter.attempt("password:" + currentUserService.getCurrentUserId(), 10, Duration.ofMinutes(15));
         return ResponseEntity.ok(new TokenResponse(userService.changePassword(request)));
     }
 
