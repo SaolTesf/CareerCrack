@@ -106,9 +106,13 @@ it("moves a card at once and then shows what the server saved", async () => {
 
   move("Backend Engineer", "INTERVIEWING");
 
+  // the answer is held back, so the card has moved before the server replied
   expect(
-    within(stage("Interviewing")).getByText("Backend Engineer"),
+    await within(stage("Interviewing")).findByText("Backend Engineer"),
   ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(api.sent("PATCH /applications/1/status")).toHaveLength(1),
+  );
   expect(api.sent("PATCH /applications/1/status")[0].body).toEqual({
     status: "INTERVIEWING",
   });
@@ -167,12 +171,15 @@ it("saves the new place of a card dragged onto another", async () => {
     dataTransfer,
   });
 
+  await waitFor(() =>
+    expect(api.sent("PATCH /applications/1/status")).toHaveLength(1),
+  );
   expect(api.sent("PATCH /applications/1/status")[0].body).toEqual({
     status: "INTERVIEWING",
     sortOrder: 0,
   });
   expect(
-    within(stage("Interviewing")).getByText("Backend Engineer"),
+    await within(stage("Interviewing")).findByText("Backend Engineer"),
   ).toBeInTheDocument();
 });
 

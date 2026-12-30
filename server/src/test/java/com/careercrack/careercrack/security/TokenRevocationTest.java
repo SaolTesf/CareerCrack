@@ -1,12 +1,14 @@
 package com.careercrack.careercrack.security;
 
 import com.careercrack.careercrack.models.User;
+import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.support.ApiTest;
 import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -25,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TokenRevocationTest extends ApiTest {
 
     private static final String NEW_PASSWORD = "an-even-better-battery";
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Value("${jwt.secret}")
     private String secret;
