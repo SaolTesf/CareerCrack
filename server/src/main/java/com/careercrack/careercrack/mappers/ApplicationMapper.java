@@ -8,15 +8,22 @@ import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.utils.Text;
+import java.util.Comparator;
+import java.util.Locale;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-import java.util.Comparator;
-import java.util.Locale;
-
-@Mapper(config = CentralMapperConfig.class, uses = {CompanyMapper.class, ContactMapper.class, StatusHistoryMapper.class, EventMapper.class, DocumentMapper.class})
+@Mapper(
+        config = CentralMapperConfig.class,
+        uses = {
+            CompanyMapper.class,
+            ContactMapper.class,
+            StatusHistoryMapper.class,
+            EventMapper.class,
+            DocumentMapper.class
+        })
 public interface ApplicationMapper {
 
     // list rows and Kanban cards

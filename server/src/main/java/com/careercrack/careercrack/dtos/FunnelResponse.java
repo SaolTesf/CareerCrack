@@ -21,7 +21,8 @@ public class FunnelResponse {
     // offers / applied
     private final Double offerRate;
 
-    public static FunnelResponse of(long total, long applied, long interviewed, long offers, long rejected, long withdrawn) {
+    public static FunnelResponse of(
+            long total, long applied, long interviewed, long offers, long rejected, long withdrawn) {
         Double interviewRate = applied == 0 ? null : (double) interviewed / applied;
         Double offerRate = applied == 0 ? null : (double) offers / applied;
         return new FunnelResponse(total, applied, interviewed, offers, rejected, withdrawn, interviewRate, offerRate);

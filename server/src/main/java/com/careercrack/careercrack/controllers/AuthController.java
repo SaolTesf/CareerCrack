@@ -3,7 +3,6 @@ package com.careercrack.careercrack.controllers;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.services.AuthService;
 import com.careercrack.careercrack.validation.PasswordRules;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 
 @RestController
 @RequestMapping("/api/auth")
@@ -89,8 +87,11 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request); // throws an error that will be caught so no need for null check here
-        logger.info("User {} created successfully. Initiating Login", response.getUser().getUsername());
+        AuthResponse response =
+                authService.register(request); // throws an error that will be caught so no need for null check here
+        logger.info(
+                "User {} created successfully. Initiating Login",
+                response.getUser().getUsername());
         return ResponseEntity.ok(response);
     }
 
@@ -100,5 +101,4 @@ public class AuthController {
         authService.logout();
         return ResponseEntity.noContent().build();
     }
-
 }

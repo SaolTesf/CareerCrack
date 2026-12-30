@@ -1,28 +1,5 @@
 package com.careercrack.careercrack.security;
 
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
-import com.careercrack.careercrack.services.RateLimiter;
-import com.careercrack.careercrack.support.ApiTest;
-import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.web.servlet.ResultActions;
-import tools.jackson.databind.ObjectMapper;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,6 +16,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.careercrack.careercrack.models.User;
+import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.services.RateLimiter;
+import com.careercrack.careercrack.support.ApiTest;
+import com.jayway.jsonpath.JsonPath;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.ObjectMapper;
 
 /** Who a login name or an email address belongs to, and that nobody can take a second spelling of it. */
 class LoginIdentityTest extends ApiTest {
@@ -78,9 +77,11 @@ class LoginIdentityTest extends ApiTest {
         Account user = register(name, name + "@test.io");
 
         login(name.toUpperCase(Locale.ROOT), PASSWORD)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(user.id()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(user.id()));
         login(user.email().toUpperCase(Locale.ROOT), PASSWORD)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(user.id()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(user.id()));
     }
 
     @Test
@@ -89,8 +90,10 @@ class LoginIdentityTest extends ApiTest {
         Account user = register(name, "Mixed." + name + "@Test.Example");
 
         assertThat(storedEmail(user)).isEqualTo("mixed." + name + "@test.example");
-        mockMvc.perform(put("/api/users/{id}", user.id()).header(HttpHeaders.AUTHORIZATION, user.bearer())
-                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+        mockMvc.perform(put("/api/users/{id}", user.id())
+                        .header(HttpHeaders.AUTHORIZATION, user.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
                                 "firstName", "Test", "lastName", "User", "email", "Other." + name + "@Test.Example"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("other." + name + "@test.example"));
@@ -152,7 +155,8 @@ class LoginIdentityTest extends ApiTest {
 
         login(old.getUsername(), PASSWORD).andExpect(status().isOk());
         login(old.getUsername().toLowerCase(Locale.ROOT), PASSWORD)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(old.getId()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(old.getId()));
     }
 
     @Test
@@ -161,7 +165,8 @@ class LoginIdentityTest extends ApiTest {
         save(owner.email(), uniqueName() + "@test.example");
 
         login(owner.email(), PASSWORD)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(owner.id()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(owner.id()));
     }
 
     @Test
@@ -214,7 +219,8 @@ class LoginIdentityTest extends ApiTest {
         changeEmail(stranger.id(), stranger.bearer(), old.getUsername()).andExpect(status().isConflict());
 
         login(old.getUsername(), PASSWORD)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(old.getId()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(old.getId()));
     }
 
     @Test
@@ -224,7 +230,8 @@ class LoginIdentityTest extends ApiTest {
         String body = login(name, PASSWORD).andReturn().getResponse().getContentAsString();
 
         changeEmail(old.getId(), "Bearer " + JsonPath.read(body, "$.token"), name)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(name));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(name));
     }
 
     @Test
@@ -253,15 +260,26 @@ class LoginIdentityTest extends ApiTest {
     }
 
     private ResultActions registration(String username, String email) throws Exception {
-        return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("firstName", "Test", "lastName", "User",
-                        "username", username, "email", email, "plainPassword", PASSWORD))));
+        return mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of(
+                        "firstName",
+                        "Test",
+                        "lastName",
+                        "User",
+                        "username",
+                        username,
+                        "email",
+                        email,
+                        "plainPassword",
+                        PASSWORD))));
     }
 
     private ResultActions changeEmail(Long id, String bearer, String email) throws Exception {
-        return mockMvc.perform(put("/api/users/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer)
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
-                        "firstName", "Test", "lastName", "User", "email", email))));
+        return mockMvc.perform(put("/api/users/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("firstName", "Test", "lastName", "User", "email", email))));
     }
 
     private User save(String username, String email) {

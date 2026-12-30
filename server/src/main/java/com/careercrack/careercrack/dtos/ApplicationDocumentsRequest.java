@@ -2,11 +2,10 @@ package com.careercrack.careercrack.dtos;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.Set;
 
 /** The full list of document versions attached to an application. Anything not listed is detached. */
 @Getter

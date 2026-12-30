@@ -34,7 +34,9 @@ public class ContactRequest {
     private String phone;
 
     @Size(max = 2048, message = "LinkedIn URL must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "LinkedIn URL must start with http:// or https://")
     private String linkedinUrl;
 

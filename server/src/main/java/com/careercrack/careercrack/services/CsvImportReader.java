@@ -4,11 +4,6 @@ import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.utils.SpreadsheetText;
 import com.careercrack.careercrack.utils.Text;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
-import org.springframework.stereotype.Component;
-
 import java.io.BufferedReader;
 import java.io.FilterReader;
 import java.io.IOException;
@@ -21,6 +16,10 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+import org.springframework.stereotype.Component;
 
 /**
  * Reads a CSV file in UTF-8. Excel's "CSV UTF-8" starts with a byte order mark, which is skipped, and some
@@ -41,7 +40,8 @@ public class CsvImportReader implements ImportReader {
             reader.reset();
         }
         char delimiter = detectDelimiter(reader);
-        CSVFormat format = CSVFormat.DEFAULT.builder()
+        CSVFormat format = CSVFormat.DEFAULT
+                .builder()
                 .setDelimiter(delimiter)
                 .setIgnoreEmptyLines(true)
                 .setIgnoreSurroundingSpaces(true)
@@ -75,7 +75,8 @@ public class CsvImportReader implements ImportReader {
                     continue;
                 }
                 if (rows.size() >= maxRows) {
-                    throw new BadRequestException("The file has more than " + maxRows + " rows. Split it into smaller files.");
+                    throw new BadRequestException(
+                            "The file has more than " + maxRows + " rows. Split it into smaller files.");
                 }
                 rows.add(row);
             }

@@ -1,5 +1,12 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.CompanyRequest;
 import com.careercrack.careercrack.dtos.CompanyResponse;
 import com.careercrack.careercrack.exceptions.BadRequestException;
@@ -11,6 +18,8 @@ import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.CompanyRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,24 +30,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CompanyServiceTest {
 
     @Mock
     private CompanyRepository companyRepository;
+
     @Mock
     private JobApplicationRepository jobApplicationRepository;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -53,8 +54,11 @@ class CompanyServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         when(companyRepository.save(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(companyRepository.saveAndFlush(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new CompanyService(companyRepository, jobApplicationRepository,
-                Mappers.getMapper(CompanyMapper.class), currentUserService);
+        service = new CompanyService(
+                companyRepository,
+                jobApplicationRepository,
+                Mappers.getMapper(CompanyMapper.class),
+                currentUserService);
     }
 
     private static CompanyRequest request(String name) {
@@ -100,8 +104,7 @@ class CompanyServiceTest {
 
     @Test
     void createRefusesABlankName() {
-        assertThatThrownBy(() -> service.create(request("   ")))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.create(request("   "))).isInstanceOf(BadRequestException.class);
     }
 
     // ---- update ----
@@ -125,8 +128,7 @@ class CompanyServiceTest {
         when(companyRepository.findByIdAndUser_Id(5L, 7L)).thenReturn(Optional.of(company(5L, "Acme")));
         when(companyRepository.findForUserByName(7L, "Globex")).thenReturn(Optional.of(company(9L, "Globex")));
 
-        assertThatThrownBy(() -> service.update(5L, request("Globex")))
-                .isInstanceOf(DuplicateResourceException.class);
+        assertThatThrownBy(() -> service.update(5L, request("Globex"))).isInstanceOf(DuplicateResourceException.class);
         verify(companyRepository, never()).saveAndFlush(any(Company.class));
     }
 
@@ -166,8 +168,7 @@ class CompanyServiceTest {
 
     @Test
     void listRefusesAFieldThatIsNotSortable() {
-        assertThatThrownBy(() -> service.list(0, 20, "hashedPassword", true))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.list(0, 20, "hashedPassword", true)).isInstanceOf(BadRequestException.class);
     }
 
     // ---- delete ----

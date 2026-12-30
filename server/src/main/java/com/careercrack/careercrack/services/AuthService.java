@@ -3,12 +3,18 @@ package com.careercrack.careercrack.services;
 import com.careercrack.careercrack.config.UserDetailsServiceImpl;
 import com.careercrack.careercrack.controllers.AuthController;
 import com.careercrack.careercrack.dtos.UserResponse;
+import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.exceptions.InvalidCredentialsException;
+import com.careercrack.careercrack.mappers.UserMapper;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
-import com.careercrack.careercrack.exceptions.DuplicateResourceException;
-import com.careercrack.careercrack.mappers.UserMapper;
 import com.careercrack.careercrack.utils.Text;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,13 +23,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
-import java.util.HexFormat;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -41,10 +40,16 @@ public class AuthService {
     private final CurrentUserService currentUserService;
     private final RateLimiter rateLimiter;
 
-    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService,
-                       AuthenticationManager authenticationManager, UserDetailsServiceImpl userDetailsService,
-                       UserMapper userMapper, JwtService jwtService, CurrentUserService currentUserService,
-                       RateLimiter rateLimiter) {
+    public AuthService(
+            UserRepository userRepository,
+            BCryptPasswordEncoder passwordEncoder,
+            UserService userService,
+            AuthenticationManager authenticationManager,
+            UserDetailsServiceImpl userDetailsService,
+            UserMapper userMapper,
+            JwtService jwtService,
+            CurrentUserService currentUserService,
+            RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userService = userService;
@@ -71,12 +76,14 @@ public class AuthService {
         User user;
         try {
             // Spring's check hashes a password even for a name it does not know
-            Authentication login = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(identifier, password));
+            Authentication login =
+                    authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(identifier, password));
             user = ((UserDetailsServiceImpl.Account) login.getPrincipal()).user();
         } catch (BadCredentialsException e) {
             // never the typed text, which may be somebody's password
-            log.warn("Failed login for user {}", known.map(found -> found.getId().toString()).orElse("unknown"));
+            log.warn(
+                    "Failed login for user {}",
+                    known.map(found -> found.getId().toString()).orElse("unknown"));
             throw new InvalidCredentialsException("Username/Email or password was incorrect");
         }
         rateLimiter.reset(typed);

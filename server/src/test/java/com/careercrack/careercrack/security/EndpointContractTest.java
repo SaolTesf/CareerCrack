@@ -1,17 +1,12 @@
 package com.careercrack.careercrack.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.careercrack.careercrack.support.ApiTest;
 import jakarta.persistence.Entity;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.ParameterizedType;
@@ -22,11 +17,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class EndpointContractTest extends ApiTest {
 
@@ -59,7 +58,9 @@ class EndpointContractTest extends ApiTest {
                     }
                     String path = pattern.replaceAll("\\{[^}]+}", "1");
                     int answer = mockMvc.perform(request(HttpMethod.valueOf(method.name()), path))
-                            .andReturn().getResponse().getStatus();
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
                     checked++;
                     if (answer != 401) {
                         open.add(endpoint + " -> " + answer);
@@ -98,7 +99,9 @@ class EndpointContractTest extends ApiTest {
                                 {"id":%d,"firstName":"Taken","lastName":"Over","username":"%s","email":"%s",
                                  "hashedPassword":"%s"}
                                 """.formatted(victim.id(), victim.username(), victim.email(), attackerHash)))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
 
         assertThat(answer).isBetween(400, 499);
         login(victim.username(), PASSWORD).andExpect(status().isOk());
@@ -140,7 +143,8 @@ class EndpointContractTest extends ApiTest {
             return false;
         }
         for (Field field : clazz.getDeclaredFields()) {
-            if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) && exposesEntity(field.getGenericType(), seen)) {
+            if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                    && exposesEntity(field.getGenericType(), seen)) {
                 return true;
             }
         }

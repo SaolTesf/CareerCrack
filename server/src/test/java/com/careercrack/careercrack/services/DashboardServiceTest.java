@@ -1,5 +1,12 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
 import com.careercrack.careercrack.dtos.DashboardResponse;
 import com.careercrack.careercrack.dtos.EventResponse;
@@ -13,6 +20,13 @@ import com.careercrack.careercrack.models.ApplicationEvent;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,21 +36,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Pageable;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -48,12 +47,16 @@ class DashboardServiceTest {
 
     @Mock
     private JobApplicationRepository applicationRepository;
+
     @Mock
     private ApplicationEventRepository eventRepository;
+
     @Mock
     private ApplicationMapper applicationMapper;
+
     @Mock
     private EventMapper eventMapper;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -81,12 +84,17 @@ class DashboardServiceTest {
     // ---- helpers ----
 
     private DashboardService serviceAt(Instant now) {
-        return new DashboardService(applicationRepository, eventRepository, applicationMapper, eventMapper,
-                currentUserService, Clock.fixed(now, ZoneOffset.UTC));
+        return new DashboardService(
+                applicationRepository,
+                eventRepository,
+                applicationMapper,
+                eventMapper,
+                currentUserService,
+                Clock.fixed(now, ZoneOffset.UTC));
     }
 
-    private static JobApplicationRepository.FunnelRow funnelRow(long total, long applied, long interviewed,
-                                                                long offers, long rejected, long withdrawn) {
+    private static JobApplicationRepository.FunnelRow funnelRow(
+            long total, long applied, long interviewed, long offers, long rejected, long withdrawn) {
         JobApplicationRepository.FunnelRow row = mock(JobApplicationRepository.FunnelRow.class);
         when(row.getTotal()).thenReturn(total);
         when(row.getApplied()).thenReturn(applied);
@@ -118,7 +126,10 @@ class DashboardServiceTest {
     }
 
     private static WeeklyCountResponse week(List<WeeklyCountResponse> weeks, LocalDate weekStart) {
-        return weeks.stream().filter(w -> w.getWeekStart().equals(weekStart)).findFirst().orElseThrow();
+        return weeks.stream()
+                .filter(w -> w.getWeekStart().equals(weekStart))
+                .findFirst()
+                .orElseThrow();
     }
 
     // ---- funnel ----
@@ -155,8 +166,8 @@ class DashboardServiceTest {
 
     @Test
     void countsPerStageListEverySixStagesInOrderWithZerosFilledIn() {
-        List<JobApplicationRepository.StatusCount> statusCounts = List.of(
-                statusCount(ApplicationStatus.APPLIED, 2), statusCount(ApplicationStatus.REJECTED, 1));
+        List<JobApplicationRepository.StatusCount> statusCounts =
+                List.of(statusCount(ApplicationStatus.APPLIED, 2), statusCount(ApplicationStatus.REJECTED, 1));
 
         when(applicationRepository.getStatusCounts(7L)).thenReturn(statusCounts);
 
@@ -170,11 +181,13 @@ class DashboardServiceTest {
 
     @Test
     void appliedPerWeekCoversTheLast12WeeksOldestFirstWithZerosAndIgnoresTheFuture() {
-        when(applicationRepository.findAppliedDatesSince(7L, FIRST_WEEK)).thenReturn(List.of(
-                LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 18),   // this week
-                LocalDate.of(2026, 11, 10),                                // last week
-                LocalDate.of(2026, 9, 1),                                  // the first of the 12 weeks
-                LocalDate.of(2026, 12, 1)));                               // in the future: not counted
+        when(applicationRepository.findAppliedDatesSince(7L, FIRST_WEEK))
+                .thenReturn(List.of(
+                        LocalDate.of(2026, 11, 16),
+                        LocalDate.of(2026, 11, 18), // this week
+                        LocalDate.of(2026, 11, 10), // last week
+                        LocalDate.of(2026, 9, 1), // the first of the 12 weeks
+                        LocalDate.of(2026, 12, 1))); // in the future: not counted
 
         List<WeeklyCountResponse> weeks = service.get().getAppliedPerWeek();
 
@@ -184,13 +197,14 @@ class DashboardServiceTest {
         assertThat(week(weeks, LocalDate.of(2026, 8, 31)).getCount()).isEqualTo(1);
         assertThat(week(weeks, LocalDate.of(2026, 11, 9)).getCount()).isEqualTo(1);
         assertThat(week(weeks, LocalDate.of(2026, 11, 16)).getCount()).isEqualTo(2);
-        assertThat(weeks.stream().mapToLong(WeeklyCountResponse::getCount).sum()).isEqualTo(4);
+        assertThat(weeks.stream().mapToLong(WeeklyCountResponse::getCount).sum())
+                .isEqualTo(4);
         verify(applicationRepository).findAppliedDatesSince(7L, FIRST_WEEK);
     }
 
     @Test
     void aWeekStartsOnMondayEvenWhenTodayIsASunday() {
-        service = serviceAt(Instant.parse("2026-11-22T23:30:00Z"));   // a Sunday
+        service = serviceAt(Instant.parse("2026-11-22T23:30:00Z")); // a Sunday
 
         List<WeeklyCountResponse> weeks = service.get().getAppliedPerWeek();
 
@@ -212,7 +226,8 @@ class DashboardServiceTest {
 
     @Test
     void overdueEventsAreTheLatestTenThatAreBeforeNow() {
-        when(eventRepository.findOverdue(eq(7L), eq(NOW), any(Pageable.class))).thenReturn(List.of(event(3L, "Follow up")));
+        when(eventRepository.findOverdue(eq(7L), eq(NOW), any(Pageable.class)))
+                .thenReturn(List.of(event(3L, "Follow up")));
 
         List<EventResponse> overdue = service.get().getOverdueEvents();
 
@@ -230,7 +245,9 @@ class DashboardServiceTest {
 
         DashboardResponse dashboard = service.get();
 
-        assertThat(dashboard.getRecentApplications()).extracting(ApplicationSummaryResponse::getId).containsExactly(9L, 4L);
+        assertThat(dashboard.getRecentApplications())
+                .extracting(ApplicationSummaryResponse::getId)
+                .containsExactly(9L, 4L);
     }
 
     @Test

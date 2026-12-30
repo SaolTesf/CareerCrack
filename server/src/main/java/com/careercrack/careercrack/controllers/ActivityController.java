@@ -31,11 +31,12 @@ public class ActivityController {
 
     // sortBy: occurredAt (default, newest first), createdAt, title, activityType or selfRating
     @GetMapping
-    public ResponseEntity<PageResponse<ActivityResponse>> list(@PathVariable Long applicationId,
-                                                               @RequestParam(defaultValue = "0") int page,
-                                                               @RequestParam(defaultValue = "20") int size,
-                                                               @RequestParam(defaultValue = "occurredAt") String sortBy,
-                                                               @RequestParam(defaultValue = "false") boolean ascending) {
+    public ResponseEntity<PageResponse<ActivityResponse>> list(
+            @PathVariable Long applicationId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "occurredAt") String sortBy,
+            @RequestParam(defaultValue = "false") boolean ascending) {
         return ResponseEntity.ok(activityService.list(applicationId, page, size, sortBy, ascending));
     }
 
@@ -45,14 +46,17 @@ public class ActivityController {
     }
 
     @PostMapping
-    public ResponseEntity<ActivityResponse> create(@PathVariable Long applicationId, @Valid @RequestBody ActivityRequest request) {
+    public ResponseEntity<ActivityResponse> create(
+            @PathVariable Long applicationId, @Valid @RequestBody ActivityRequest request) {
         log.info("Creating activity for application {}", applicationId);
         return ResponseEntity.status(HttpStatus.CREATED).body(activityService.create(applicationId, request));
     }
 
     @PutMapping("/{activityId}")
-    public ResponseEntity<ActivityResponse> update(@PathVariable Long applicationId, @PathVariable Long activityId,
-                                                   @Valid @RequestBody ActivityRequest request) {
+    public ResponseEntity<ActivityResponse> update(
+            @PathVariable Long applicationId,
+            @PathVariable Long activityId,
+            @Valid @RequestBody ActivityRequest request) {
         log.info("Updating activity {} of application {}", activityId, applicationId);
         return ResponseEntity.ok(activityService.update(applicationId, activityId, request));
     }

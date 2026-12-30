@@ -21,8 +21,10 @@ public class LoggingReminderSender implements ReminderSender {
 
     @Override
     public void send(ReminderMessage message) {
-        log.info("Reminder ready for {} (no mail server is set up, so it was only logged): {}",
-                maskEmail(message.toEmail()), message.subject());
+        log.info(
+                "Reminder ready for {} (no mail server is set up, so it was only logged): {}",
+                maskEmail(message.toEmail()),
+                message.subject());
         log.debug("Reminder text:\n{}", message.body());
     }
 

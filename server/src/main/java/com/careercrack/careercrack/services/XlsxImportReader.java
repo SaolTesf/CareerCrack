@@ -4,21 +4,6 @@ import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.utils.SpreadsheetText;
 import com.careercrack.careercrack.utils.Text;
-import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
-import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
-import org.apache.poi.ss.SpreadsheetVersion;
-import org.apache.poi.ss.usermodel.BuiltinFormats;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.util.XMLHelper;
-import org.springframework.stereotype.Component;
-import org.xml.sax.Attributes;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
-import org.xml.sax.XMLReader;
-import org.xml.sax.helpers.DefaultHandler;
-import org.xml.sax.helpers.XMLFilterImpl;
-
-import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,6 +19,20 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.xml.parsers.ParserConfigurationException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.poi.ss.SpreadsheetVersion;
+import org.apache.poi.ss.usermodel.BuiltinFormats;
+import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.util.XMLHelper;
+import org.springframework.stereotype.Component;
+import org.xml.sax.Attributes;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.helpers.DefaultHandler;
+import org.xml.sax.helpers.XMLFilterImpl;
 
 /**
  * Reads the first sheet of an .xlsx file, one row at a time. Dates are read as real dates and numbers as plain numbers,
@@ -63,7 +62,8 @@ public class XlsxImportReader implements ImportReader {
 
     private static final String TOO_LARGE = "The Excel file is too large when unpacked. "
             + "Remove pictures and sheets you do not need, or split it into smaller files.";
-    private static final String UNREADABLE = "The Excel file could not be read. Save it as .xlsx (Excel Workbook) and try again.";
+    private static final String UNREADABLE =
+            "The Excel file could not be read. Save it as .xlsx (Excel Workbook) and try again.";
 
     private static final String MAIN_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static final String LINKS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -81,7 +81,8 @@ public class XlsxImportReader implements ImportReader {
         }
     }
 
-    // every part of the archive by its name. Counts what actually comes out, because the sizes written inside can say anything
+    // every part of the archive by its name. Counts what actually comes out, because the sizes written inside can say
+    // anything
     private static Map<String, byte[]> unpack(InputStream in) throws IOException {
         Map<String, byte[]> parts = new HashMap<>();
         int room = MAX_UNPACKED_BYTES;
@@ -303,8 +304,7 @@ public class XlsxImportReader implements ImportReader {
                 // how a Japanese name is pronounced, which is not part of the text
                 case "rPh" -> phonetic = true;
                 case "t" -> collecting = !phonetic;
-                default -> {
-                }
+                default -> {}
             }
         }
 
@@ -327,8 +327,7 @@ public class XlsxImportReader implements ImportReader {
                     inEntry = false;
                     strings.add(content.toString());
                 }
-                default -> {
-                }
+                default -> {}
             }
         }
     }
@@ -363,7 +362,8 @@ public class XlsxImportReader implements ImportReader {
         }
 
         private boolean showsADate(int format) {
-            String code = ownFormats.containsKey(format) ? ownFormats.get(format) : BuiltinFormats.getBuiltinFormat(format);
+            String code =
+                    ownFormats.containsKey(format) ? ownFormats.get(format) : BuiltinFormats.getBuiltinFormat(format);
             return (code == null || code.length() <= MAX_FORMAT_LENGTH) && DateUtil.isADateFormat(format, code);
         }
 
@@ -462,8 +462,7 @@ public class XlsxImportReader implements ImportReader {
                     collecting = !phonetic;
                     hasContent = hasContent || collecting;
                 }
-                default -> {
-                }
+                default -> {}
             }
         }
 
@@ -494,8 +493,7 @@ public class XlsxImportReader implements ImportReader {
                         readRow();
                     }
                 }
-                default -> {
-                }
+                default -> {}
             }
         }
 
@@ -534,8 +532,10 @@ public class XlsxImportReader implements ImportReader {
             if (!text.contains("_x")) {
                 return text;
             }
-            return ESCAPED_CHARACTER.matcher(text).replaceAll(found ->
-                    Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(found.group(1), 16))));
+            return ESCAPED_CHARACTER
+                    .matcher(text)
+                    .replaceAll(found ->
+                            Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(found.group(1), 16))));
         }
 
         private String numberText(double value) {
@@ -568,7 +568,8 @@ public class XlsxImportReader implements ImportReader {
                 return;
             }
             if (rows.size() >= maxRows) {
-                throw new BadRequestException("The file has more than " + maxRows + " rows. Split it into smaller files.");
+                throw new BadRequestException(
+                        "The file has more than " + maxRows + " rows. Split it into smaller files.");
             }
             rows.add(row);
         }

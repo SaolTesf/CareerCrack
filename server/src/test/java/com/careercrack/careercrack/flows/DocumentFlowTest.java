@@ -1,12 +1,5 @@
 package com.careercrack.careercrack.flows;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -18,6 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Upload, versions, attaching to an application, download headers, refused files and the limit of ten. */
 class DocumentFlowTest extends FlowTest {
@@ -42,7 +41,8 @@ class DocumentFlowTest extends FlowTest {
         assertThat(FlowTest.<List<String>>read(all, "$[*].name"))
                 .containsExactlyInAnyOrder("Backend resume", "Backend resume", "A letter");
         // newest version first
-        assertThat(FlowTest.<List<Integer>>read(all, "$[?(@.name == 'Backend resume')].version")).containsExactly(2, 1);
+        assertThat(FlowTest.<List<Integer>>read(all, "$[?(@.name == 'Backend resume')].version"))
+                .containsExactly(2, 1);
         assertThat(FlowTest.<List<String>>read(fetch(user, "/api/documents?type=COVER_LETTER"), "$[*].name"))
                 .containsExactly("A letter");
     }
@@ -52,15 +52,20 @@ class DocumentFlowTest extends FlowTest {
         Account user = register();
         byte[] file = pdf("Ada Lovelace");
         // a path sent with the name is dropped
-        long document = number(body(upload(user, "C:\\temp\\Ada résumé.pdf", file, "RESUME", "Resume")
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fileName").value("Ada résumé.pdf"))
-                .andExpect(jsonPath("$.fileSize").value(file.length))), "$.id");
+        long document = number(
+                body(upload(user, "C:\\temp\\Ada résumé.pdf", file, "RESUME", "Resume")
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.fileName").value("Ada résumé.pdf"))
+                        .andExpect(jsonPath("$.fileSize").value(file.length))),
+                "$.id");
 
         send(user, get("/api/documents/{id}/download", document))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, allOf(startsWith("attachment;"),
-                        containsString("filename*=UTF-8''Ada%20r%C3%A9sum%C3%A9.pdf"))))
+                .andExpect(header().string(
+                                HttpHeaders.CONTENT_DISPOSITION,
+                                allOf(
+                                        startsWith("attachment;"),
+                                        containsString("filename*=UTF-8''Ada%20r%C3%A9sum%C3%A9.pdf"))))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, max-age=0, must-revalidate"))
                 .andExpect(content().contentType("application/pdf"))
@@ -77,7 +82,8 @@ class DocumentFlowTest extends FlowTest {
 
         attach(user, application, resume + "," + otherResume)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("An application can have at most one resume and one cover letter"));
+                .andExpect(
+                        jsonPath("$.message").value("An application can have at most one resume and one cover letter"));
         String attached = body(attach(user, application, resume + "," + letter).andExpect(status().isOk()));
         // the resume comes first
         assertThat(FlowTest.<List<String>>read(attached, "$[*].name")).containsExactly("Resume", "Letter");
@@ -86,8 +92,8 @@ class DocumentFlowTest extends FlowTest {
 
         send(user, delete("/api/documents/{id}", resume))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value(
-                        "This document is attached to an application. Remove it from the application first."));
+                .andExpect(jsonPath("$.message")
+                        .value("This document is attached to an application. Remove it from the application first."));
         attach(user, application, "").andExpect(status().isOk());
         send(user, delete("/api/documents/{id}", resume)).andExpect(status().isNoContent());
         send(user, get("/api/documents/{id}", resume)).andExpect(status().isNotFound());
@@ -157,8 +163,7 @@ class DocumentFlowTest extends FlowTest {
                 .andExpect(jsonPath("$.version").value(1));
     }
 
-    private ResultActions attach(Account user, long application, String ids)
-            throws Exception {
+    private ResultActions attach(Account user, long application, String ids) throws Exception {
         return sendJson(user, put("/api/applications/{id}/documents", application), "{\"documentIds\":[" + ids + "]}");
     }
 }

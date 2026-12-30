@@ -22,13 +22,6 @@ import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.PageRequests;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +32,12 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Imports applications from a CSV or Excel file.
@@ -69,17 +68,18 @@ public class ApplicationImportService {
     // fair, so that whoever has waited longest goes next
     private final ReentrantLock turn = new ReentrantLock(true);
 
-    public ApplicationImportService(ImportJobRepository importJobRepository,
-                                    JobApplicationRepository applicationRepository,
-                                    CompanyRepository companyRepository,
-                                    ApplicationService applicationService,
-                                    CsvImportReader csvReader,
-                                    XlsxImportReader xlsxReader,
-                                    Validator validator,
-                                    ImportJobMapper importJobMapper,
-                                    ImportProperties properties,
-                                    CurrentUserService currentUserService,
-                                    PlatformTransactionManager transactionManager) {
+    public ApplicationImportService(
+            ImportJobRepository importJobRepository,
+            JobApplicationRepository applicationRepository,
+            CompanyRepository companyRepository,
+            ApplicationService applicationService,
+            CsvImportReader csvReader,
+            XlsxImportReader xlsxReader,
+            Validator validator,
+            ImportJobMapper importJobMapper,
+            ImportProperties properties,
+            CurrentUserService currentUserService,
+            PlatformTransactionManager transactionManager) {
         this.importJobRepository = importJobRepository;
         this.applicationRepository = applicationRepository;
         this.companyRepository = companyRepository;
@@ -131,8 +131,8 @@ public class ApplicationImportService {
         throw new ServerBusyException("Another import is still running. Try again in a minute.");
     }
 
-    private ImportJobResponse run(User user, String fileName, ImportFormat format, ParsedImport parsed,
-                                  boolean skipDuplicates) {
+    private ImportJobResponse run(
+            User user, String fileName, ImportFormat format, ParsedImport parsed, boolean skipDuplicates) {
         ImportJob job = transactions.execute(status -> {
             ImportJob created = new ImportJob();
             created.setUser(user);
@@ -155,7 +155,8 @@ public class ApplicationImportService {
     }
 
     // saves one row in its own transaction; whatever goes wrong with it is recorded and the import carries on
-    private void saveRow(Long userId, ImportJob job, ApplicationImportRow row, boolean skipDuplicates, Tally tally, Report report) {
+    private void saveRow(
+            Long userId, ImportJob job, ApplicationImportRow row, boolean skipDuplicates, Tally tally, Report report) {
         try {
             RowResult result = transactions.execute(status -> importRow(userId, job, row, skipDuplicates));
             switch (result.outcome()) {
@@ -185,7 +186,10 @@ public class ApplicationImportService {
         ApplicationRequest request = converted.request();
         List<String> problems = new ArrayList<>(converted.problems());
         // the same rules as the form: required fields, lengths, salary range, currency code, link format
-        problems.addAll(validator.validate(request).stream().map(ConstraintViolation::getMessage).sorted().toList());
+        problems.addAll(validator.validate(request).stream()
+                .map(ConstraintViolation::getMessage)
+                .sorted()
+                .toList());
         if (!problems.isEmpty()) {
             return new RowResult(Outcome.FAILED, String.join("; ", problems));
         }
@@ -198,7 +202,8 @@ public class ApplicationImportService {
 
     // the same company, role title and applied date; a company that does not exist yet cannot have a duplicate
     private boolean isDuplicate(Long userId, ApplicationRequest request) {
-        return companyRepository.findForUserByName(userId, request.getCompanyName().strip())
+        return companyRepository
+                .findForUserByName(userId, request.getCompanyName().strip())
                 .map(company -> applicationRepository.existsByUser_IdAndCompany_IdAndRoleTitleIgnoreCaseAndAppliedDate(
                         userId, company.getId(), request.getRoleTitle().strip(), request.getAppliedDate()))
                 .orElse(false);
@@ -206,7 +211,8 @@ public class ApplicationImportService {
 
     private ImportJobResponse finish(Long jobId, Tally tally, Report report) {
         return transactions.execute(status -> {
-            ImportJob job = importJobRepository.findById(jobId)
+            ImportJob job = importJobRepository
+                    .findById(jobId)
                     .orElseThrow(() -> new ResourceNotFoundException("Import not found"));
             job.setImportedRows(tally.imported);
             job.setFailedRows(tally.failed);
@@ -225,7 +231,8 @@ public class ApplicationImportService {
     public PageResponse<ImportJobResponse> list(int page, int size) {
         Long userId = currentUserService.getCurrentUserId();
         return PageResponse.from(importJobRepository
-                .findAllByUser_IdOrderByCreatedAtDesc(userId, PageRequests.of(page, size, "createdAt", false, SORT_FIELDS))
+                .findAllByUser_IdOrderByCreatedAtDesc(
+                        userId, PageRequests.of(page, size, "createdAt", false, SORT_FIELDS))
                 .map(importJobMapper::toResponse));
     }
 
@@ -261,15 +268,19 @@ public class ApplicationImportService {
     // The extension says what the user thinks the file is; the first bytes say what it is.
     private void checkContent(MultipartFile file, ImportFormat format) {
         byte[] header;
-        try (InputStream raw = file.getInputStream(); BufferedInputStream in = new BufferedInputStream(raw)) {
+        try (InputStream raw = file.getInputStream();
+                BufferedInputStream in = new BufferedInputStream(raw)) {
             header = in.readNBytes(DocumentFileType.HEADER_BYTES);
         } catch (IOException e) {
             throw new StorageException("Could not read the uploaded file", e);
         }
         // an .xlsx is a ZIP file, which DocumentFileType calls DOCX because a ZIP is all its first bytes can tell
-        boolean isZip = DocumentFileType.detect(header).filter(type -> type == DocumentFileType.DOCX).isPresent();
+        boolean isZip = DocumentFileType.detect(header)
+                .filter(type -> type == DocumentFileType.DOCX)
+                .isPresent();
         if (format == ImportFormat.XLSX && !isZip) {
-            throw new BadRequestException("This is not an Excel (.xlsx) file. In Excel, use Save As and choose Excel Workbook.");
+            throw new BadRequestException(
+                    "This is not an Excel (.xlsx) file. In Excel, use Save As and choose Excel Workbook.");
         }
         if (format == ImportFormat.CSV && (DocumentFileType.detect(header).isPresent() || containsNul(header))) {
             throw new BadRequestException("This looks like a binary file, not a CSV text file");
@@ -310,16 +321,20 @@ public class ApplicationImportService {
     }
 
     private ImportJob getOwned(Long userId, Long id) {
-        return importJobRepository.findByIdAndUser_Id(id, userId)
+        return importJobRepository
+                .findByIdAndUser_Id(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Import not found"));
     }
 
     // ---- small helpers for one import run ----
 
-    private enum Outcome {IMPORTED, SKIPPED, FAILED}
-
-    private record RowResult(Outcome outcome, String message) {
+    private enum Outcome {
+        IMPORTED,
+        SKIPPED,
+        FAILED
     }
+
+    private record RowResult(Outcome outcome, String message) {}
 
     private static final class Tally {
         private int imported;

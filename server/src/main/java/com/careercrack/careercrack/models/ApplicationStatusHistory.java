@@ -3,11 +3,10 @@ package com.careercrack.careercrack.models;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 /** One row each time an application changes stage. The dashboard counts conversions from these rows. */
 @Entity
@@ -41,7 +40,8 @@ public class ApplicationStatusHistory {
     @Column(name = "changed_at", nullable = false, updatable = false)
     private Instant changedAt = Instant.now();
 
-    public ApplicationStatusHistory(JobApplication application, ApplicationStatus fromStatus, ApplicationStatus toStatus) {
+    public ApplicationStatusHistory(
+            JobApplication application, ApplicationStatus fromStatus, ApplicationStatus toStatus) {
         this.application = application;
         this.fromStatus = fromStatus;
         this.toStatus = toStatus;

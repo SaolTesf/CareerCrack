@@ -1,9 +1,9 @@
 package com.careercrack.careercrack.services;
 
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+
+import org.junit.jupiter.api.Test;
 
 class LoggingReminderSenderTest {
 
@@ -16,7 +16,8 @@ class LoggingReminderSenderTest {
 
     @Test
     void sendingOnlyLogsAndNeverThrows() {
-        assertThatCode(() -> sender.send(new ReminderMessage("saol@example.com", "Reminder: Interview at Acme", "Body")))
+        assertThatCode(() ->
+                        sender.send(new ReminderMessage("saol@example.com", "Reminder: Interview at Acme", "Body")))
                 .doesNotThrowAnyException();
     }
 

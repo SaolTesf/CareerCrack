@@ -6,5 +6,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /** Turns on @Scheduled methods. Harmless if you already have @EnableScheduling somewhere else. */
 @Configuration
 @EnableScheduling
-public class SchedulingConfig {
-}
+public class SchedulingConfig {}

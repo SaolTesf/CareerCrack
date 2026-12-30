@@ -1,5 +1,13 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.ContactRequest;
 import com.careercrack.careercrack.dtos.ContactResponse;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
@@ -8,6 +16,7 @@ import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ContactRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,24 +27,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ContactServiceTest {
 
     @Mock
     private ContactRepository contactRepository;
+
     @Mock
     private CompanyService companyService;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -50,8 +51,8 @@ class ContactServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         when(contactRepository.save(any(Contact.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(contactRepository.saveAndFlush(any(Contact.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new ContactService(contactRepository, Mappers.getMapper(ContactMapper.class),
-                companyService, currentUserService);
+        service = new ContactService(
+                contactRepository, Mappers.getMapper(ContactMapper.class), companyService, currentUserService);
     }
 
     private static ContactRequest request(Long companyId, String name) {
@@ -98,8 +99,7 @@ class ContactServiceTest {
     void createRefusesACompanyThatIsNotTheirs() {
         when(companyService.getOwnedEntity(7L, 3L)).thenThrow(new ResourceNotFoundException("Company not found"));
 
-        assertThatThrownBy(() -> service.create(request(3L, "Dana Lee")))
-                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.create(request(3L, "Dana Lee"))).isInstanceOf(ResourceNotFoundException.class);
         verify(contactRepository, never()).save(any(Contact.class));
     }
 

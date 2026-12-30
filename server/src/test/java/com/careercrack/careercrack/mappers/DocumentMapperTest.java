@@ -1,15 +1,14 @@
 package com.careercrack.careercrack.mappers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.enums.DocumentType;
 import com.careercrack.careercrack.models.Document;
-import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
-
 import java.lang.reflect.Field;
 import java.time.Instant;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 class DocumentMapperTest {
 
@@ -42,6 +41,8 @@ class DocumentMapperTest {
 
     @Test
     void theResponseCanNeverCarryTheStorageKey() {
-        assertThat(DocumentResponse.class.getDeclaredFields()).extracting(Field::getName).doesNotContain("storageKey");
+        assertThat(DocumentResponse.class.getDeclaredFields())
+                .extracting(Field::getName)
+                .doesNotContain("storageKey");
     }
 }

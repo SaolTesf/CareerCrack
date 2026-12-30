@@ -18,7 +18,8 @@ public interface ActivityMapper {
     ActivityResponse toResponse(ApplicationActivity activity);
 
     // The application and the linked event are set by the service, after checking they belong together.
-    // activityType and occurredAt can arrive as null: the service fills the defaults on create and keeps the old values on edit.
+    // activityType and occurredAt can arrive as null: the service fills the defaults on create and keeps the old values
+    // on edit.
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "application", ignore = true)
     @Mapping(target = "event", ignore = true)

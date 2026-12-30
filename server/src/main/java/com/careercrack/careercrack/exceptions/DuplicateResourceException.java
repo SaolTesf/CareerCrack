@@ -6,6 +6,7 @@ import java.util.Map;
 public class DuplicateResourceException extends RuntimeException {
     @Serial
     private static final long serialVersionUID = 1L;
+
     private final Map<String, String> fieldErrors;
 
     public DuplicateResourceException(String message) {

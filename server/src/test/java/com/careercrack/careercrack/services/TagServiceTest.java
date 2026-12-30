@@ -1,23 +1,5 @@
 package com.careercrack.careercrack.services;
 
-import com.careercrack.careercrack.dtos.TagResponse;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.mappers.TagMapper;
-import com.careercrack.careercrack.models.Tag;
-import com.careercrack.careercrack.repositories.TagRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,12 +8,30 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.dtos.TagResponse;
+import com.careercrack.careercrack.exceptions.BadRequestException;
+import com.careercrack.careercrack.mappers.TagMapper;
+import com.careercrack.careercrack.models.Tag;
+import com.careercrack.careercrack.repositories.TagRepository;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class TagServiceTest {
 
     @Mock
     private TagRepository tagRepository;
+
     @Mock
     private TagMapper tagMapper;
 
@@ -148,7 +148,9 @@ class TagServiceTest {
 
         List<String> twentyOne = new ArrayList<>(twenty);
         twentyOne.add("tag20");
-        assertThatThrownBy(() -> service.resolve(twentyOne)).isInstanceOf(BadRequestException.class).hasMessageContaining("20");
+        assertThatThrownBy(() -> service.resolve(twentyOne))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("20");
     }
 
     @Test

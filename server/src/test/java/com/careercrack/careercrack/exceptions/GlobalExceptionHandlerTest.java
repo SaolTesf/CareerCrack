@@ -1,8 +1,11 @@
 package com.careercrack.careercrack.exceptions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.sql.SQLException;
 import org.hibernate.PropertyValueException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
@@ -16,10 +19,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
-
-import java.sql.SQLException;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class GlobalExceptionHandlerTest {
 
@@ -57,7 +56,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"users_email_lower_key, Email is already in use", "users_username_lower_key, Username is already taken"})
+    @CsvSource({"users_email_lower_key, Email is already in use", "users_username_lower_key, Username is already taken"
+    })
     void namesWhatWasTakenWhenOnlyTheCapitalsDiffer(String index, String message) {
         ResponseEntity<ErrorResponse> response = handle("23505", index, "POST");
 

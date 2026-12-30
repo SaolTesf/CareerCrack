@@ -6,14 +6,6 @@ import com.careercrack.careercrack.models.ApplicationEvent;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -22,6 +14,13 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Sends the reminders that are due. It looks at every user, so it takes no user id and never uses the login.
@@ -38,8 +37,9 @@ import java.util.Locale;
 public class ReminderService {
 
     // times in the emails are UTC until users have a time zone setting
-    private static final DateTimeFormatter WHEN =
-            DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy 'at' HH:mm 'UTC'", Locale.ENGLISH).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern(
+                    "EEEE, MMM d, yyyy 'at' HH:mm 'UTC'", Locale.ENGLISH)
+            .withZone(ZoneOffset.UTC);
 
     private final ApplicationEventRepository eventRepository;
     private final ReminderProperties properties;
@@ -48,19 +48,21 @@ public class ReminderService {
     private final Clock clock;
 
     @Autowired
-    public ReminderService(ApplicationEventRepository eventRepository,
-                           ReminderProperties properties,
-                           List<ReminderSender> senders,
-                           PlatformTransactionManager transactionManager) {
+    public ReminderService(
+            ApplicationEventRepository eventRepository,
+            ReminderProperties properties,
+            List<ReminderSender> senders,
+            PlatformTransactionManager transactionManager) {
         this(eventRepository, properties, senders, transactionManager, Clock.systemUTC());
     }
 
     // for tests: a fixed clock
-    ReminderService(ApplicationEventRepository eventRepository,
-                    ReminderProperties properties,
-                    List<ReminderSender> senders,
-                    PlatformTransactionManager transactionManager,
-                    Clock clock) {
+    ReminderService(
+            ApplicationEventRepository eventRepository,
+            ReminderProperties properties,
+            List<ReminderSender> senders,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.eventRepository = eventRepository;
         this.properties = properties;
         this.senders = senders;
@@ -78,7 +80,9 @@ public class ReminderService {
         if (due == null || due.isEmpty()) {
             return 0;
         }
-        ReminderSender sender = senders.stream().filter(ReminderSender::isAvailable).findFirst()
+        ReminderSender sender = senders.stream()
+                .filter(ReminderSender::isAvailable)
+                .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No reminder sender is available"));
 
         int sent = 0;
@@ -110,8 +114,8 @@ public class ReminderService {
     // claim, send, and give the claim back if the send fails
     private boolean deliver(ReminderSender sender, DueReminder reminder) {
         Instant claimedAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        Integer claimed = transactions.execute(status ->
-                eventRepository.claimReminder(reminder.eventId(), reminder.remindAt(), claimedAt));
+        Integer claimed = transactions.execute(
+                status -> eventRepository.claimReminder(reminder.eventId(), reminder.remindAt(), claimedAt));
         if (claimed == null || claimed == 0) {
             // another copy sent it, or it was ticked off or rescheduled since we looked
             return false;
@@ -120,11 +124,18 @@ public class ReminderService {
             sender.send(reminder.message());
             return true;
         } catch (RuntimeException e) {
-            log.warn("The reminder for event {} could not be sent, it will be tried again: {}", reminder.eventId(), e.getMessage());
+            log.warn(
+                    "The reminder for event {} could not be sent, it will be tried again: {}",
+                    reminder.eventId(),
+                    e.getMessage());
             try {
-                transactions.executeWithoutResult(status -> eventRepository.releaseReminder(reminder.eventId(), claimedAt));
+                transactions.executeWithoutResult(
+                        status -> eventRepository.releaseReminder(reminder.eventId(), claimedAt));
             } catch (RuntimeException releaseFailure) {
-                log.error("Could not give back the claim on event {}; its reminder may be lost", reminder.eventId(), releaseFailure);
+                log.error(
+                        "Could not give back the claim on event {}; its reminder may be lost",
+                        reminder.eventId(),
+                        releaseFailure);
             }
             return false;
         }
@@ -178,6 +189,5 @@ public class ReminderService {
     }
 
     // everything the send needs, read while the data was loaded
-    private record DueReminder(Long eventId, Instant remindAt, ReminderMessage message) {
-    }
+    private record DueReminder(Long eventId, Instant remindAt, ReminderMessage message) {}
 }

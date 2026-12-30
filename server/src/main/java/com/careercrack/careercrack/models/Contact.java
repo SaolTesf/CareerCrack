@@ -6,13 +6,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-
-import java.time.Instant;
 
 /** A recruiter, hiring manager or interviewer at a company. */
 @Entity
@@ -56,7 +55,9 @@ public class Contact {
     private String phone;
 
     @Size(max = 2048, message = "LinkedIn URL must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "LinkedIn URL must start with http:// or https://")
     @Column(name = "linkedin_url", columnDefinition = "TEXT")
     private String linkedinUrl;

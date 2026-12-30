@@ -1,5 +1,14 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.EventRequest;
 import com.careercrack.careercrack.dtos.EventResponse;
 import com.careercrack.careercrack.enums.EventType;
@@ -11,6 +20,10 @@ import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,20 +33,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -45,8 +44,10 @@ class ApplicationEventServiceTest {
 
     @Mock
     private ApplicationEventRepository eventRepository;
+
     @Mock
     private JobApplicationRepository applicationRepository;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -67,10 +68,11 @@ class ApplicationEventServiceTest {
         when(applicationRepository.findByIdAndUser_Id(5L, 7L)).thenReturn(Optional.of(application));
         when(applicationRepository.existsByIdAndUser_Id(5L, 7L)).thenReturn(true);
         when(eventRepository.save(any(ApplicationEvent.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(eventRepository.saveAndFlush(any(ApplicationEvent.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(eventRepository.saveAndFlush(any(ApplicationEvent.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service = new ApplicationEventService(eventRepository, applicationRepository,
-                Mappers.getMapper(EventMapper.class), currentUserService);
+        service = new ApplicationEventService(
+                eventRepository, applicationRepository, Mappers.getMapper(EventMapper.class), currentUserService);
     }
 
     // ---- helpers ----
@@ -94,7 +96,8 @@ class ApplicationEventServiceTest {
         event.setRemindAt(REMIND_AT);
         event.setReminderSentAt(SENT_AT);
         event.setCompleted(true);
-        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 5L, 7L)).thenReturn(Optional.of(event));
+        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 5L, 7L))
+                .thenReturn(Optional.of(event));
         when(eventRepository.findByIdAndApplication_User_Id(11L, 7L)).thenReturn(Optional.of(event));
         return event;
     }
@@ -176,7 +179,8 @@ class ApplicationEventServiceTest {
     @Test
     void updateRefusesAnEventThatIsNotOnThatApplication() {
         existingEvent();
-        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 6L, 7L)).thenReturn(Optional.empty());
+        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 6L, 7L))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.update(6L, 11L, request())).isInstanceOf(ResourceNotFoundException.class);
         verify(eventRepository, never()).saveAndFlush(any(ApplicationEvent.class));
@@ -216,7 +220,8 @@ class ApplicationEventServiceTest {
 
     @Test
     void deleteRefusesAnEventThatIsNotOnThatApplication() {
-        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 6L, 7L)).thenReturn(Optional.empty());
+        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(11L, 6L, 7L))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.delete(6L, 11L)).isInstanceOf(ResourceNotFoundException.class);
         verify(eventRepository, never()).delete(any(ApplicationEvent.class));
@@ -229,7 +234,9 @@ class ApplicationEventServiceTest {
         ApplicationEvent event = existingEvent();
         when(eventRepository.findAllForApplication(5L, 7L)).thenReturn(List.of(event));
 
-        assertThat(service.listForApplication(5L)).extracting(EventResponse::getTitle).containsExactly("Technical interview");
+        assertThat(service.listForApplication(5L))
+                .extracting(EventResponse::getTitle)
+                .containsExactly("Technical interview");
     }
 
     @Test
@@ -245,7 +252,8 @@ class ApplicationEventServiceTest {
     @Test
     void calendarWithNoDatesShowsTheNext30DaysIncludingFinishedEvents() {
         ApplicationEvent event = existingEvent();
-        when(eventRepository.findInRange(anyLong(), any(Instant.class), any(Instant.class))).thenReturn(List.of(event));
+        when(eventRepository.findInRange(anyLong(), any(Instant.class), any(Instant.class)))
+                .thenReturn(List.of(event));
 
         List<EventResponse> events = service.calendar(null, null, true);
 
@@ -274,6 +282,7 @@ class ApplicationEventServiceTest {
 
     @Test
     void calendarAllowsAWindowOfExactly366Days() {
-        assertThat(service.calendar(INTERVIEW_AT, INTERVIEW_AT.plus(Duration.ofDays(366)), true)).isEmpty();
+        assertThat(service.calendar(INTERVIEW_AT, INTERVIEW_AT.plus(Duration.ofDays(366)), true))
+                .isEmpty();
     }
 }

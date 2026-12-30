@@ -1,11 +1,10 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.careercrack.careercrack.config.StorageProperties;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,9 +13,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LocalFileStorageServiceTest {
 
@@ -93,8 +92,16 @@ class LocalFileStorageServiceTest {
 
     @Test
     void keysThatCouldPointOutsideTheFolderAreRefused() {
-        List<String> badKeys = java.util.Arrays.asList("../secret", "..", "a/b", "..\\secret", "", "not-a-key",
-                "11111111-1111-1111-1111-11111111111", "/etc/passwd", null);
+        List<String> badKeys = java.util.Arrays.asList(
+                "../secret",
+                "..",
+                "a/b",
+                "..\\secret",
+                "",
+                "not-a-key",
+                "11111111-1111-1111-1111-11111111111",
+                "/etc/passwd",
+                null);
         for (String key : badKeys) {
             assertThatThrownBy(() -> storage.open(key)).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> storage.delete(key)).isInstanceOf(IllegalArgumentException.class);

@@ -3,12 +3,11 @@ package com.careercrack.careercrack.dtos;
 import com.careercrack.careercrack.enums.Category;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.List;
 
 /**
  * Every field is optional. A field that is left out (null) is not changed.

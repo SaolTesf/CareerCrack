@@ -1,7 +1,16 @@
 package com.careercrack.careercrack.flows;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.careercrack.careercrack.support.ApiTest;
 import com.jayway.jsonpath.JsonPath;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.AfterAll;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -11,16 +20,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.util.FileSystemUtils;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Whole flows as the website drives them: only HTTP requests and JSON answers, against a real database. They name
@@ -109,21 +108,26 @@ abstract class FlowTest extends ApiTest {
 
     protected ResultActions upload(Account user, String fileName, byte[] content, String docType, String name)
             throws Exception {
-        return send(user, multipart("/api/documents")
-                .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
-                .param("docType", docType)
-                .param("name", name));
+        return send(
+                user,
+                multipart("/api/documents")
+                        .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
+                        .param("docType", docType)
+                        .param("name", name));
     }
 
     protected long uploadDocument(Account user, String docType, String name) throws Exception {
-        return number(body(upload(user, name + ".pdf", pdf(name), docType, name).andExpect(status().isCreated())), "$.id");
+        return number(
+                body(upload(user, name + ".pdf", pdf(name), docType, name).andExpect(status().isCreated())), "$.id");
     }
 
     protected ResultActions importFile(Account user, String fileName, byte[] content, boolean skipDuplicates)
             throws Exception {
-        return send(user, multipart("/api/imports")
-                .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
-                .param("skipDuplicates", String.valueOf(skipDuplicates)));
+        return send(
+                user,
+                multipart("/api/imports")
+                        .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
+                        .param("skipDuplicates", String.valueOf(skipDuplicates)));
     }
 
     protected String importCsv(Account user, String csv) throws Exception {
@@ -133,6 +137,8 @@ abstract class FlowTest extends ApiTest {
 
     // categories come with the database, and no endpoint lists them
     protected long categoryId() {
-        return jdbc.sql("SELECT min(id) FROM careercrack.problem_categories").query(Long.class).single();
+        return jdbc.sql("SELECT min(id) FROM careercrack.problem_categories")
+                .query(Long.class)
+                .single();
     }
 }

@@ -1,13 +1,5 @@
 package com.careercrack.careercrack.services;
 
-import com.careercrack.careercrack.config.StorageProperties;
-import com.google.cloud.storage.BlobInfo;
-import com.google.cloud.storage.Storage;
-import org.junit.jupiter.api.Test;
-
-import java.io.ByteArrayInputStream;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,6 +7,13 @@ import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+
+import com.careercrack.careercrack.config.StorageProperties;
+import com.google.cloud.storage.BlobInfo;
+import com.google.cloud.storage.Storage;
+import java.io.ByteArrayInputStream;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class GcsFileStorageServiceTest {
 
@@ -24,7 +23,7 @@ class GcsFileStorageServiceTest {
         StorageProperties properties = new StorageProperties();
         properties.setBucket("careercrack-documents");
         GcsFileStorageService service = new GcsFileStorageService(properties, storage);
-        ByteArrayInputStream content = new ByteArrayInputStream(new byte[]{1, 2, 3});
+        ByteArrayInputStream content = new ByteArrayInputStream(new byte[] {1, 2, 3});
 
         String key = service.store(content);
 

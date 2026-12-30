@@ -7,6 +7,8 @@ import com.careercrack.careercrack.services.BackupService;
 import com.careercrack.careercrack.services.CurrentUserService;
 import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.utils.SpreadsheetFiles;
+import java.time.Duration;
+import java.time.LocalDate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -16,9 +18,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Duration;
-import java.time.LocalDate;
 
 @Slf4j
 @RestController
@@ -30,8 +29,11 @@ public class ExportController {
     private final RateLimiter rateLimiter;
     private final CurrentUserService currentUserService;
 
-    public ExportController(ApplicationExportService exportService, BackupService backupService,
-                            RateLimiter rateLimiter, CurrentUserService currentUserService) {
+    public ExportController(
+            ApplicationExportService exportService,
+            BackupService backupService,
+            RateLimiter rateLimiter,
+            CurrentUserService currentUserService) {
         this.exportService = exportService;
         this.backupService = backupService;
         this.rateLimiter = rateLimiter;
@@ -45,7 +47,10 @@ public class ExportController {
         countDownload();
         log.info("Exporting applications as {}", fileFormat);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, attachment("careercrack-applications-" + LocalDate.now() + "." + SpreadsheetFiles.extension(fileFormat)))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        attachment("careercrack-applications-" + LocalDate.now() + "."
+                                + SpreadsheetFiles.extension(fileFormat)))
                 .contentType(MediaType.parseMediaType(SpreadsheetFiles.contentType(fileFormat)))
                 .body(exportService.export(fileFormat));
     }

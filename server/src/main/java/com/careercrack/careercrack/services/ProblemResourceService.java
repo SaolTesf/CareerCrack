@@ -2,11 +2,11 @@ package com.careercrack.careercrack.services;
 
 import com.careercrack.careercrack.dtos.CreateProblemResourceRequest;
 import com.careercrack.careercrack.dtos.ProblemResourceResponse;
+import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ProblemResourceMapper;
 import com.careercrack.careercrack.models.ProblemResource;
-import com.careercrack.careercrack.repositories.ProblemResourceRepository;
 import com.careercrack.careercrack.repositories.ProblemRepository;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
+import com.careercrack.careercrack.repositories.ProblemResourceRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +17,11 @@ public class ProblemResourceService {
     private final ProblemRepository problemRepository;
     private final CurrentUserService currentUserService;
 
-    public ProblemResourceService(ProblemResourceRepository problemResourceRepository,
-                                  ProblemResourceMapper problemResourceMapper,
-                                  ProblemRepository problemRepository,
-                                  CurrentUserService currentUserService) {
+    public ProblemResourceService(
+            ProblemResourceRepository problemResourceRepository,
+            ProblemResourceMapper problemResourceMapper,
+            ProblemRepository problemRepository,
+            CurrentUserService currentUserService) {
         this.problemResourceRepository = problemResourceRepository;
         this.problemResourceMapper = problemResourceMapper;
         this.problemRepository = problemRepository;
@@ -42,5 +43,4 @@ public class ProblemResourceService {
         ProblemResource savedProblemResource = problemResourceRepository.save(newProblemResource);
         return problemResourceMapper.toDto(savedProblemResource);
     }
-
 }

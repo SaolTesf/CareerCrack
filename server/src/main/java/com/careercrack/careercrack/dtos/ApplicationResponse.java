@@ -1,11 +1,10 @@
 package com.careercrack.careercrack.dtos;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The detail page: everything in the summary plus the long text and the related records.

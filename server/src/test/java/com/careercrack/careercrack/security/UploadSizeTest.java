@@ -1,11 +1,9 @@
 package com.careercrack.careercrack.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.careercrack.careercrack.support.ApiTest;
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -13,8 +11,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 
 /** Upload sizes are only checked by a started server, so this sends real requests to one. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -52,7 +51,9 @@ class UploadSizeTest extends ApiTest {
     void aSpreadsheetCanBeImported() throws Exception {
         Account user = register();
         ByteArrayOutputStream form = new ByteArrayOutputStream();
-        part(form, "name=\"file\"; filename=\"applications.csv\"",
+        part(
+                form,
+                "name=\"file\"; filename=\"applications.csv\"",
                 "Company,Role title\nAcme,Engineer\n".getBytes(StandardCharsets.US_ASCII));
 
         HttpResponse<String> answer = send(user, "/api/imports", form);

@@ -6,12 +6,11 @@ import com.careercrack.careercrack.validation.ValidCrossFields;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
-import java.util.Map;
 
 /** Body for creating (POST) and editing (PUT) a follow-up, interview, assessment or deadline. */
 @Getter

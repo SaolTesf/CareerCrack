@@ -1,6 +1,8 @@
 package com.careercrack.careercrack.controllers;
 
 import com.careercrack.careercrack.services.ReminderService;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -8,9 +10,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 @RestController
 @RequestMapping("/internal/reminders")
@@ -22,8 +21,7 @@ public class ReminderTriggerController {
     private final String schedulerToken;
 
     public ReminderTriggerController(
-            ReminderService reminderService,
-            @Value("${app.reminders.scheduler-token:}") String schedulerToken) {
+            ReminderService reminderService, @Value("${app.reminders.scheduler-token:}") String schedulerToken) {
         this.reminderService = reminderService;
         this.schedulerToken = schedulerToken;
     }
@@ -42,7 +40,6 @@ public class ReminderTriggerController {
             return false;
         }
         return MessageDigest.isEqual(
-                schedulerToken.getBytes(StandardCharsets.UTF_8),
-                suppliedToken.getBytes(StandardCharsets.UTF_8));
+                schedulerToken.getBytes(StandardCharsets.UTF_8), suppliedToken.getBytes(StandardCharsets.UTF_8));
     }
 }

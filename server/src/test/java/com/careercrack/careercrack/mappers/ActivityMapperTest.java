@@ -1,17 +1,16 @@
 package com.careercrack.careercrack.mappers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.careercrack.careercrack.dtos.ActivityRequest;
 import com.careercrack.careercrack.dtos.ActivityResponse;
 import com.careercrack.careercrack.enums.ActivityType;
 import com.careercrack.careercrack.models.ApplicationActivity;
 import com.careercrack.careercrack.models.ApplicationEvent;
 import com.careercrack.careercrack.models.JobApplication;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-
-import java.time.Instant;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class ActivityMapperTest {
 

@@ -1,6 +1,5 @@
 package com.careercrack.careercrack.models;
 
-
 import com.careercrack.careercrack.enums.Category;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;

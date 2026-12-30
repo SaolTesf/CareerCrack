@@ -1,11 +1,10 @@
 package com.careercrack.careercrack.config;
 
+import java.time.Duration;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
 
 /** Settings for importing applications, read from application.properties (app.import.*). Optional. */
 @Getter

@@ -2,11 +2,10 @@ package com.careercrack.careercrack.dtos;
 
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.enums.ImportStatus;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 @Getter
 @Setter

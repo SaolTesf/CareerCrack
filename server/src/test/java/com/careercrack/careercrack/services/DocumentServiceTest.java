@@ -1,5 +1,14 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.config.StorageProperties;
 import com.careercrack.careercrack.dtos.ApplicationDocumentsRequest;
 import com.careercrack.careercrack.dtos.DocumentResponse;
@@ -15,6 +24,13 @@ import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.DocumentRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,38 +43,26 @@ import org.mockito.quality.Strictness;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class DocumentServiceTest {
 
     private static final byte[] PDF = "%PDF-1.7\n1 0 obj".getBytes(StandardCharsets.US_ASCII);
-    private static final byte[] DOC = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1, 0, 0};
+    private static final byte[] DOC = {
+        (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1, 0, 0
+    };
     private static final byte[] ZIP = {'P', 'K', 3, 4, 0, 0, 0, 0};
     private static final byte[] PROGRAM = {'M', 'Z', (byte) 0x90, 0, 3, 0, 0, 0};
 
     @Mock
     private DocumentRepository documentRepository;
+
     @Mock
     private JobApplicationRepository applicationRepository;
+
     @Mock
     private FileStorageService storage;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -76,8 +80,13 @@ class DocumentServiceTest {
         when(documentRepository.saveAndFlush(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         properties = new StorageProperties();
-        service = new DocumentService(documentRepository, applicationRepository, storage,
-                Mappers.getMapper(DocumentMapper.class), properties, currentUserService);
+        service = new DocumentService(
+                documentRepository,
+                applicationRepository,
+                storage,
+                Mappers.getMapper(DocumentMapper.class),
+                properties,
+                currentUserService);
     }
 
     // ---- helpers ----
@@ -86,7 +95,8 @@ class DocumentServiceTest {
         return upload(fileName, "application/octet-stream", content, type, name);
     }
 
-    private static DocumentUploadRequest upload(String fileName, String browserContentType, byte[] content, DocumentType type, String name) {
+    private static DocumentUploadRequest upload(
+            String fileName, String browserContentType, byte[] content, DocumentType type, String name) {
         DocumentUploadRequest request = new DocumentUploadRequest();
         request.setFile(new MockMultipartFile("file", fileName, browserContentType, content));
         request.setDocType(type);
@@ -145,7 +155,8 @@ class DocumentServiceTest {
 
     @Test
     void uploadingUnderAnExistingNameMakesTheNextVersion() {
-        when(documentRepository.findMaxVersion(7L, DocumentType.RESUME, "Backend resume")).thenReturn(2);
+        when(documentRepository.findMaxVersion(7L, DocumentType.RESUME, "Backend resume"))
+                .thenReturn(2);
 
         service.upload(upload("resume.pdf", PDF, DocumentType.RESUME, "Backend resume"));
 
@@ -216,7 +227,8 @@ class DocumentServiceTest {
 
     @Test
     void uploadRemovesTheStoredFileWhenTheDatabaseRefusesTheRow() {
-        when(documentRepository.saveAndFlush(any(Document.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(documentRepository.saveAndFlush(any(Document.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThatThrownBy(() -> service.upload(upload("resume.pdf", PDF, DocumentType.RESUME, "Backend resume")))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -243,7 +255,9 @@ class DocumentServiceTest {
     @Test
     void updateRefusesANameWhereTheSameVersionAlreadyExists() {
         owned(document(11L, DocumentType.RESUME, "Resume", 2));
-        when(documentRepository.existsByUser_IdAndDocTypeAndNameAndVersion(7L, DocumentType.RESUME, "Backend resume", 2)).thenReturn(true);
+        when(documentRepository.existsByUser_IdAndDocTypeAndNameAndVersion(
+                        7L, DocumentType.RESUME, "Backend resume", 2))
+                .thenReturn(true);
         UpdateDocumentRequest request = new UpdateDocumentRequest();
         request.setName("Backend resume");
 
@@ -261,7 +275,8 @@ class DocumentServiceTest {
         service.update(11L, request);
 
         verify(documentRepository, never())
-                .existsByUser_IdAndDocTypeAndNameAndVersion(anyLong(), any(DocumentType.class), any(String.class), any(Integer.class));
+                .existsByUser_IdAndDocTypeAndNameAndVersion(
+                        anyLong(), any(DocumentType.class), any(String.class), any(Integer.class));
     }
 
     @Test
@@ -338,7 +353,9 @@ class DocumentServiceTest {
     @Test
     void listWithoutATypeReturnsEverything() {
         when(documentRepository.findAllByUser_IdOrderByDocTypeAscNameAscVersionDesc(7L))
-                .thenReturn(List.of(document(11L, DocumentType.RESUME, "Resume", 2), document(12L, DocumentType.COVER_LETTER, "Letter", 1)));
+                .thenReturn(List.of(
+                        document(11L, DocumentType.RESUME, "Resume", 2),
+                        document(12L, DocumentType.COVER_LETTER, "Letter", 1)));
 
         assertThat(service.list(null)).extracting(DocumentResponse::getName).containsExactly("Resume", "Letter");
     }
@@ -348,7 +365,9 @@ class DocumentServiceTest {
         when(documentRepository.findAllByUser_IdAndDocTypeOrderByNameAscVersionDesc(7L, DocumentType.RESUME))
                 .thenReturn(List.of(document(11L, DocumentType.RESUME, "Resume", 2)));
 
-        assertThat(service.list(DocumentType.RESUME)).extracting(DocumentResponse::getName).containsExactly("Resume");
+        assertThat(service.list(DocumentType.RESUME))
+                .extracting(DocumentResponse::getName)
+                .containsExactly("Resume");
         verify(documentRepository, never()).findAllByUser_IdOrderByDocTypeAscNameAscVersionDesc(anyLong());
     }
 
@@ -385,7 +404,8 @@ class DocumentServiceTest {
         when(documentRepository.findAllByIdInAndUser_Id(Set.of(11L, 12L), 7L))
                 .thenReturn(List.of(document(11L, DocumentType.RESUME, "Backend resume", 3)));
 
-        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(11L, 12L))).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(11L, 12L)))
+                .isInstanceOf(ResourceNotFoundException.class);
 
         assertThat(application.getDocuments()).containsExactly(old);
         verify(applicationRepository, never()).saveAndFlush(any(JobApplication.class));
@@ -394,20 +414,26 @@ class DocumentServiceTest {
     @Test
     void attachingRefusesTwoResumes() {
         application();
-        when(documentRepository.findAllByIdInAndUser_Id(Set.of(11L, 13L), 7L)).thenReturn(List.of(
-                document(11L, DocumentType.RESUME, "Backend resume", 3), document(13L, DocumentType.RESUME, "Backend resume", 2)));
+        when(documentRepository.findAllByIdInAndUser_Id(Set.of(11L, 13L), 7L))
+                .thenReturn(List.of(
+                        document(11L, DocumentType.RESUME, "Backend resume", 3),
+                        document(13L, DocumentType.RESUME, "Backend resume", 2)));
 
-        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(11L, 13L))).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(11L, 13L)))
+                .isInstanceOf(BadRequestException.class);
         verify(applicationRepository, never()).saveAndFlush(any(JobApplication.class));
     }
 
     @Test
     void attachingRefusesTwoCoverLetters() {
         application();
-        when(documentRepository.findAllByIdInAndUser_Id(Set.of(12L, 14L), 7L)).thenReturn(List.of(
-                document(12L, DocumentType.COVER_LETTER, "Acme letter", 1), document(14L, DocumentType.COVER_LETTER, "Other letter", 1)));
+        when(documentRepository.findAllByIdInAndUser_Id(Set.of(12L, 14L), 7L))
+                .thenReturn(List.of(
+                        document(12L, DocumentType.COVER_LETTER, "Acme letter", 1),
+                        document(14L, DocumentType.COVER_LETTER, "Other letter", 1)));
 
-        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(12L, 14L))).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.setApplicationDocuments(5L, ids(12L, 14L)))
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
@@ -426,6 +452,7 @@ class DocumentServiceTest {
     void attachingRefusesSomeoneElsesApplication() {
         when(applicationRepository.findWithDetailsByIdAndUser_Id(6L, 7L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.setApplicationDocuments(6L, ids(11L))).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.setApplicationDocuments(6L, ids(11L)))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

@@ -1,10 +1,9 @@
 package com.careercrack.careercrack.dtos;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.data.domain.Page;
-
-import java.util.List;
 
 /**
  * A page of results with only the fields a client uses (Spring's own Page also sends pageable and sort objects).
@@ -23,7 +22,13 @@ public class PageResponse<T> {
     private final boolean last;
 
     public static <T> PageResponse<T> from(Page<T> page) {
-        return new PageResponse<>(page.getContent(), page.getNumber(), page.getSize(),
-                page.getTotalElements(), page.getTotalPages(), page.isFirst(), page.isLast());
+        return new PageResponse<>(
+                page.getContent(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast());
     }
 }

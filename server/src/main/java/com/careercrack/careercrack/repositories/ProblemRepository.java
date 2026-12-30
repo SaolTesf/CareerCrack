@@ -1,12 +1,11 @@
 package com.careercrack.careercrack.repositories;
 
 import com.careercrack.careercrack.models.Problem;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.Optional;
 
 public interface ProblemRepository extends JpaRepository<Problem, Long> {
 
@@ -30,5 +29,4 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
 
     // for checks that only need a yes or no, such as adding a resource to a problem
     boolean existsByIdAndUser_Id(Long id, Long userId);
-
 }

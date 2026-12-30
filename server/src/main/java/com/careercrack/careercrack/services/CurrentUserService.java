@@ -24,7 +24,9 @@ public class CurrentUserService {
     /** The logged-in user. Call it inside a @Transactional method if you will use the entity afterwards. */
     public User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
             throw new AuthenticationCredentialsNotFoundException("Authentication is required");
         }
         // the principal is the id that JwtAuthFilter took from the token

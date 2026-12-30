@@ -5,7 +5,6 @@ import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.enums.WorkMode;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -24,8 +23,7 @@ import java.util.function.Function;
  */
 final class ImportRowConverter {
 
-    record Converted(ApplicationRequest request, List<String> problems) {
-    }
+    record Converted(ApplicationRequest request, List<String> problems) {}
 
     // The US order (month first) is used for dates with slashes, because "03/04/2026" cannot be told apart otherwise.
     // STRICT stops "2026-02-30" from quietly becoming the 28th.
@@ -38,8 +36,7 @@ final class ImportRowConverter {
 
     private static final int MAX_NUMBER_LENGTH = 30;
 
-    private ImportRowConverter() {
-    }
+    private ImportRowConverter() {}
 
     private static DateTimeFormatter strict(String pattern) {
         return DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH).withResolverStyle(ResolverStyle.STRICT);
@@ -86,8 +83,10 @@ final class ImportRowConverter {
             case "OFFERRECEIVED", "OFFER" -> ApplicationStatus.OFFER_RECEIVED;
             case "REJECTED", "REJECTION" -> ApplicationStatus.REJECTED;
             case "WITHDRAWN" -> ApplicationStatus.WITHDRAWN;
-            default -> throw new IllegalArgumentException("'" + text
-                    + "' is not a stage. Use Bookmarked, Applied, Interviewing, Offer Received, Rejected or Withdrawn");
+            default ->
+                throw new IllegalArgumentException(
+                        "'" + text
+                                + "' is not a stage. Use Bookmarked, Applied, Interviewing, Offer Received, Rejected or Withdrawn");
         };
     }
 
@@ -96,7 +95,8 @@ final class ImportRowConverter {
             case "REMOTE", "WFH", "WORKFROMHOME" -> WorkMode.REMOTE;
             case "HYBRID" -> WorkMode.HYBRID;
             case "ONSITE", "OFFICE", "INOFFICE", "INPERSON" -> WorkMode.ONSITE;
-            default -> throw new IllegalArgumentException("'" + text + "' is not a work mode. Use Remote, Hybrid or On-site");
+            default ->
+                throw new IllegalArgumentException("'" + text + "' is not a work mode. Use Remote, Hybrid or On-site");
         };
     }
 
@@ -104,7 +104,8 @@ final class ImportRowConverter {
         return switch (lettersOnly(text)) {
             case "YEARLY", "ANNUAL", "ANNUALLY", "YEAR", "PERYEAR" -> SalaryPeriod.YEARLY;
             case "HOURLY", "HOUR", "PERHOUR" -> SalaryPeriod.HOURLY;
-            default -> throw new IllegalArgumentException("'" + text + "' is not a salary period. Use Yearly or Hourly");
+            default ->
+                throw new IllegalArgumentException("'" + text + "' is not a salary period. Use Yearly or Hourly");
         };
     }
 

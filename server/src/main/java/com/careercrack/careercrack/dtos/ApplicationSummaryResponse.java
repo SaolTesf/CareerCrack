@@ -3,13 +3,12 @@ package com.careercrack.careercrack.dtos;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.enums.WorkMode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /** What the list view and the Kanban cards need. The long fields and related records are in ApplicationResponse. */
 @Getter

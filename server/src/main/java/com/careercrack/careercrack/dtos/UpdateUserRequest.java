@@ -18,6 +18,4 @@ public record UpdateUserRequest(
         @NotBlank(message = "Email is required")
         @Email(message = "Please provide a valid email address")
         @Size(max = 255, message = "Email must be at most 255 characters")
-        String email
-) {
-}
+        String email) {}

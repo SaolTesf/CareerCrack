@@ -1,8 +1,5 @@
 package com.careercrack.careercrack.exceptions;
 
-import org.hibernate.JDBCException;
-import org.hibernate.exception.ConstraintViolationException;
-
 import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,6 +8,8 @@ import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import org.hibernate.JDBCException;
+import org.hibernate.exception.ConstraintViolationException;
 
 public final class SqlExceptionUtils {
     private SqlExceptionUtils() {}
@@ -46,7 +45,8 @@ public final class SqlExceptionUtils {
         SQLException fallback = null;
         for (Throwable cause : causes) {
             if (cause instanceof SQLException sqlException) {
-                if (sqlException.getSQLState() != null && !sqlException.getSQLState().isBlank()) {
+                if (sqlException.getSQLState() != null
+                        && !sqlException.getSQLState().isBlank()) {
                     return sqlException;
                 }
                 if (fallback == null) {

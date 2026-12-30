@@ -1,15 +1,14 @@
 package com.careercrack.careercrack.exceptions;
 
-import org.hibernate.exception.ConstraintViolationException;
-import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
-
-import java.sql.SQLException;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.sql.SQLException;
+import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 class SqlExceptionUtilsTest {
 
@@ -73,8 +72,7 @@ class SqlExceptionUtilsTest {
                 new ConstraintViolationException("named", new SQLException("err", "23505"), "users_email_key");
         SQLException blankSql = new SQLException("err", "23505");
         blankSql.initCause(named);
-        ConstraintViolationException blank =
-                new ConstraintViolationException("blank", blankSql, "   ");
+        ConstraintViolationException blank = new ConstraintViolationException("blank", blankSql, "   ");
 
         List<Throwable> causes = SqlExceptionUtils.causesOf(blank);
 

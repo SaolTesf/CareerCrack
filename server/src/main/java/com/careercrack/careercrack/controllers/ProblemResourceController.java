@@ -23,8 +23,10 @@ public class ProblemResourceController {
     }
 
     @PostMapping
-    public ResponseEntity<ProblemResourceResponse> createProblemResource(@Valid @RequestBody CreateProblemResourceRequest createProblemResourceRequest) {
-        ProblemResourceResponse problemResourceResponse = problemResourceService.createProblemResource(createProblemResourceRequest);
+    public ResponseEntity<ProblemResourceResponse> createProblemResource(
+            @Valid @RequestBody CreateProblemResourceRequest createProblemResourceRequest) {
+        ProblemResourceResponse problemResourceResponse =
+                problemResourceService.createProblemResource(createProblemResourceRequest);
         log.info("Created problem resource for problem with ID {}", problemResourceResponse.getProblemId());
         return new ResponseEntity<>(problemResourceResponse, HttpStatus.CREATED);
     }

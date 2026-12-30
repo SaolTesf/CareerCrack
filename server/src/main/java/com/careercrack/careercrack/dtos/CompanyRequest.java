@@ -18,7 +18,9 @@ public class CompanyRequest {
     private String name;
 
     @Size(max = 2048, message = "Website must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "Website must start with http:// or https://")
     private String website;
 

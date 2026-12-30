@@ -1,12 +1,11 @@
 package com.careercrack.careercrack.services;
 
-import org.junit.jupiter.api.Test;
-
-import java.time.Duration;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
 
 class ImportRowConverterTest {
 
@@ -23,8 +22,9 @@ class ImportRowConverterTest {
         String digits = "9".repeat(2_000_000);
 
         // converting it takes about a minute, and ten times as long a number would take over an hour
-        assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
-                assertThatThrownBy(() -> ImportRowConverter.money(digits))
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(5),
+                () -> assertThatThrownBy(() -> ImportRowConverter.money(digits))
                         .isInstanceOf(IllegalArgumentException.class)
                         .hasMessage("the number is too long to be a salary"));
     }
