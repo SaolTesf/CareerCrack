@@ -54,6 +54,14 @@ test("the deploy job installs from lock files before it logs in to Google", () =
   );
 });
 
+test("production is deployed without restoring a cache", () => {
+  // other jobs fill the caches, so nothing that ships is made from one
+  assert.doesNotMatch(
+    job("deploy.yml", "deploy"),
+    /^\s+cache(-dependency-path)?:|actions\/cache/m,
+  );
+});
+
 test("the Firebase tool has an exact version and a complete lock file", () => {
   const manifest = JSON.parse(read(".github/firebase-tools/package.json"));
   const version = manifest.devDependencies["firebase-tools"];
