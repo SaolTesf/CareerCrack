@@ -100,8 +100,8 @@ npm run build
 
 ## Formatting and linting
 
-Pull requests are checked for formatting, lint errors, known problems in the website's packages and a Docker image
-that builds.
+Pull requests are checked for formatting, lint errors, known problems in the website's packages, a Docker image
+that builds, and a deploy tool that installs, starts and has no serious known problems.
 
 - Java: `cd server && ./mvnw spotless:apply` formats the code, and `./mvnw spotless:check` only checks it.
 - Website: `cd client && npm run format` formats the code, and `npm run format:check`, `npm run lint` and `npm audit`
