@@ -1,8 +1,10 @@
 package com.careercrack.careercrack.security;
 
 import com.careercrack.careercrack.models.User;
+import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.support.ApiTest;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,6 +51,9 @@ class LoginIdentityTest extends ApiTest {
 
     @Autowired
     private ObjectMapper json;
+
+    @Autowired
+    private UserRepository userRepository;
 
     // accounts written straight to the database, as if they were there before the rules
     private final List<Long> savedUsers = new ArrayList<>();
@@ -182,6 +188,66 @@ class LoginIdentityTest extends ApiTest {
         login("nobody-" + uniqueName(), password).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void aLoginNameLongerThanAnyAccountCanHaveIsRefusedUnread() throws Exception {
+        login("x".repeat(250) + "@test.example", PASSWORD).andExpect(status().isBadRequest());
+
+        verify(rateLimiter, never()).attempt(anyString(), anyInt(), any());
+    }
+
+    @Test
+    void theLongestAddressThereIsRoomForStillLogsIn() throws Exception {
+        String name = uniqueName();
+        String email = name + "a".repeat(64 - name.length()) + "@" + ("b".repeat(63) + ".").repeat(2) + "c".repeat(62);
+        assertThat(email).hasSize(255);
+        register(name, email);
+
+        login(email, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void anOlderUsernameCannotBecomeSomebodyElsesAddress() throws Exception {
+        User old = save("sam@" + uniqueName(), uniqueName() + "@test.example");
+        Account stranger = register();
+
+        registration(uniqueName(), old.getUsername().toUpperCase(Locale.ROOT)).andExpect(status().isConflict());
+        changeEmail(stranger.id(), stranger.bearer(), old.getUsername()).andExpect(status().isConflict());
+
+        login(old.getUsername(), PASSWORD)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(old.getId()));
+    }
+
+    @Test
+    void itsOwnerMayStillUseSuchAUsernameAsTheirAddress() throws Exception {
+        String name = "sam@" + uniqueName();
+        User old = save(name, uniqueName() + "@test.example");
+        String body = login(name, PASSWORD).andReturn().getResponse().getContentAsString();
+
+        changeEmail(old.getId(), "Bearer " + JsonPath.read(body, "$.token"), name)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(name));
+    }
+
+    @Test
+    void anAddressWithLettersThatJavaLowerCasesItsOwnWayStillLogsIn() throws Exception {
+        // PostgreSQL makes a plain i of a dotted capital one, and the usual small sigma of one that ends a word
+        Account user = register(uniqueName(), "İpek.ΟΔΟΣ@" + uniqueName() + ".example");
+        login(user.email(), PASSWORD).andExpect(status().isOk());
+
+        String changed = "İkinci.ΟΔΟΣ@" + uniqueName() + ".example";
+        changeEmail(user.id(), user.bearer(), changed).andExpect(status().isOk());
+        login(changed, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void aDottedCapitalDoesNotStartANewCountForTheSameName() throws Exception {
+        String name = "missing-" + uniqueName();
+        for (int attempt = 0; attempt < 10; attempt++) {
+            login(name, "wrong-password").andExpect(status().isUnauthorized());
+        }
+
+        login(name.replace("missing", "mİssing"), "wrong-password").andExpect(status().isTooManyRequests());
+    }
+
     private String storedEmail(Account user) {
         return userRepository.findById(user.id()).orElseThrow().getEmail();
     }
@@ -190,6 +256,12 @@ class LoginIdentityTest extends ApiTest {
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("firstName", "Test", "lastName", "User",
                         "username", username, "email", email, "plainPassword", PASSWORD))));
+    }
+
+    private ResultActions changeEmail(Long id, String bearer, String email) throws Exception {
+        return mockMvc.perform(put("/api/users/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                        "firstName", "Test", "lastName", "User", "email", email))));
     }
 
     private User save(String username, String email) {

@@ -34,6 +34,8 @@ public class AuthController {
     @Setter
     public static class LoginRequest {
         @NotBlank(message = "Username or email is required")
+        // no account has a longer one, and whatever is sent here is looked up
+        @Size(max = 255, message = "Username or email is too long")
         private String identifier;
 
         @NotBlank(message = "Password is required")

@@ -10,6 +10,7 @@ import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.exceptions.SqlExceptionUtils;
 import com.careercrack.careercrack.validation.PasswordRules;
+import com.careercrack.careercrack.utils.Text;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -73,9 +73,9 @@ public class UserService {
         requireSelf(id);
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String email = Text.lowerCase(request.email().trim());
         if (!existingUser.getEmail().equalsIgnoreCase(email)
-                && userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+                && (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id) || isAnotherUsersName(email, id))) {
             throw emailConflict();
         }
 
@@ -133,6 +133,12 @@ public class UserService {
         if (!id.equals(currentUserService.getCurrentUserId())) {
             throw new ResourceNotFoundException("User not found");
         }
+    }
+
+    // an older username may look like an address, and an address always means its owner
+    private boolean isAnotherUsersName(String email, Long id) {
+        User named = userRepository.getUserByUsername(email);
+        return named != null && !named.getId().equals(id);
     }
 
     private DuplicateResourceException emailConflict() {
