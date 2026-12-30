@@ -7,7 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 /**
  * History rows are written through JobApplication.changeStatus(), never directly.
- * This repository only reads them: one application's timeline, and stage changes for the dashboard.
+ * This repository only reads them, for one application's timeline.
  */
 public interface ApplicationStatusHistoryRepository extends JpaRepository<ApplicationStatusHistory, Long> {
 

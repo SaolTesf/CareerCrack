@@ -226,7 +226,6 @@ public class DocumentService {
                 .count();
     }
 
-    // Only the last part of the name is kept: a script can send a path such as ..\..\evil.pdf.
     // The file goes only after the database delete has committed. If the delete is rolled back, the file stays.
     private void deleteFileAfterCommit(String storageKey) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

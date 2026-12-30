@@ -6,9 +6,9 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
 
 /**
- * Shared settings for the new mappers: use it with @Mapper(config = CentralMapperConfig.class).
+ * Shared settings for all mappers: use it with @Mapper(config = CentralMapperConfig.class).
  * A target field that no mapping fills (and that is not marked ignore) is a compile error, not a silent null,
- * so adding a field to a DTO or entity without mapping it stops the build. Existing mappers are not affected.
+ * so adding a field to a DTO or entity without mapping it stops the build.
  */
 @MapperConfig(
         componentModel = MappingConstants.ComponentModel.SPRING,
