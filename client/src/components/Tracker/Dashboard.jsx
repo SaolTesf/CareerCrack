@@ -14,6 +14,38 @@ import "./tracker.css";
 const errorText = (error) =>
   error?.message || "Something went wrong. Please try again.";
 
+function EventList({ title, events = [], overdue = false, onComplete }) {
+  return (
+    <section className={`db-list ${overdue ? "overdue" : ""}`}>
+      <h2>{title}</h2>
+      {!events.length ? (
+        <EmptyState title={overdue ? "Nothing overdue" : "Nothing scheduled"} />
+      ) : (
+        events.map((event) => (
+          <div className="db-event" key={event.id}>
+            <label>
+              <input
+                type="checkbox"
+                checked={event.completed}
+                onChange={(e) => onComplete(event, e.target.checked)}
+              />
+            </label>
+            <div>
+              <Link to={`/applications/${event.applicationId}`}>
+                <strong>{event.title}</strong>
+              </Link>
+              <small>
+                {event.companyName} · {event.roleTitle}
+              </small>
+              <small>{formatInstant(event.eventAt)}</small>
+            </div>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -90,35 +122,6 @@ export default function Dashboard() {
   const maxStatus = Math.max(
     1,
     ...(data.byStatus || []).map((item) => item.count || 0),
-  );
-  const EventList = ({ title, events = [], overdue = false }) => (
-    <section className={`db-list ${overdue ? "overdue" : ""}`}>
-      <h2>{title}</h2>
-      {!events.length ? (
-        <EmptyState title={overdue ? "Nothing overdue" : "Nothing scheduled"} />
-      ) : (
-        events.map((event) => (
-          <div className="db-event" key={event.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={event.completed}
-                onChange={(e) => complete(event, e.target.checked)}
-              />
-            </label>
-            <div>
-              <Link to={`/applications/${event.applicationId}`}>
-                <strong>{event.title}</strong>
-              </Link>
-              <small>
-                {event.companyName} · {event.roleTitle}
-              </small>
-              <small>{formatInstant(event.eventAt)}</small>
-            </div>
-          </div>
-        ))
-      )}
-    </section>
   );
   return (
     <main className="db-page tr-page">
@@ -222,8 +225,14 @@ export default function Dashboard() {
         <EventList
           title="Upcoming · next 14 days"
           events={data.upcomingEvents}
+          onComplete={complete}
         />
-        <EventList title="Overdue" events={data.overdueEvents} overdue />
+        <EventList
+          title="Overdue"
+          events={data.overdueEvents}
+          overdue
+          onComplete={complete}
+        />
       </section>
       <section className="db-panel db-recent">
         <div className="tr-section-head">
