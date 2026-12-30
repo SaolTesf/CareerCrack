@@ -19,16 +19,18 @@ public class JwtService {
 
     private static final String VERSION_CLAIM = "ver";
 
-    @Value("${jwt.secret}")
-    private String SECRET_KEY;
+    private final String secretKey;
+    private final long expirationMillis;
 
-    @Value("${jwt.expiration}")
-    private Long JWT_EXPIRATION;
+    public JwtService(@Value("${jwt.secret}") String secretKey, @Value("${jwt.expiration}") long expirationMillis) {
+        this.secretKey = secretKey;
+        this.expirationMillis = expirationMillis;
+    }
 
     public record TokenClaims(Long userId, int tokenVersion) {}
 
     private SecretKey getSignKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -37,7 +39,7 @@ public class JwtService {
                 .subject(String.valueOf(userId))
                 .claim(VERSION_CLAIM, tokenVersion)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION))
+                .expiration(new Date(System.currentTimeMillis() + expirationMillis))
                 .signWith(getSignKey(), Jwts.SIG.HS256)
                 .compact();
     }
