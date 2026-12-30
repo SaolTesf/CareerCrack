@@ -79,7 +79,9 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(2));
   expect(api.sent("GET /companies")[1].query.ascending).toBe("false");
 
-  userEvent.click(screen.getByRole("columnheader", { name: /^Industry/ }));
+  userEvent.click(
+    await screen.findByRole("columnheader", { name: /^Industry/ }),
+  );
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(3));
   expect(api.sent("GET /companies")[2].query).toMatchObject({
     sortBy: "industry",
@@ -87,7 +89,9 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   });
 
   // the website column does not sort
-  userEvent.click(screen.getByRole("columnheader", { name: /^Website/ }));
+  userEvent.click(
+    await screen.findByRole("columnheader", { name: /^Website/ }),
+  );
   expect(api.sent("GET /companies")).toHaveLength(3);
 });
 

@@ -1,0 +1,49 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLastData } from "../../shared/useLastData";
+import type { ListParams } from "../../shared/useListParams";
+import { companyKeys } from "../companies/queries";
+import { contactService, type ContactBody } from "./api";
+
+export const contactKeys = {
+  lists: ["contacts", "list"] as const,
+  list: (params: ListParams) => [...contactKeys.lists, params] as const,
+};
+
+export const useContacts = (params: ListParams) => {
+  const query = useQuery({
+    queryKey: contactKeys.list(params),
+    queryFn: () => contactService.list(params),
+  });
+  return {
+    page: useLastData(query.data),
+    loading: query.isFetching,
+    failure: query.error,
+  };
+};
+
+// contacts show on their own page and in a company's details: what is on screen is read again
+const useReloadContacts = () => {
+  const queryClient = useQueryClient();
+  // not waited for: the form closes as soon as the contact is saved
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: contactKeys.lists });
+    void queryClient.invalidateQueries({ queryKey: companyKeys.contacts });
+  };
+};
+
+export const useSaveContact = () => {
+  const reload = useReloadContacts();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: number; body: ContactBody }) =>
+      id ? contactService.update(id, body) : contactService.create(body),
+    onSuccess: reload,
+  });
+};
+
+export const useDeleteContact = () => {
+  const reload = useReloadContacts();
+  return useMutation({
+    mutationFn: (id: number) => contactService.remove(id),
+    onSuccess: reload,
+  });
+};

@@ -49,6 +49,16 @@ it("lists the contacts with their company, and links only web profiles", async (
   expect(within(row("Lee")).queryByRole("link")).not.toBeInTheDocument();
 });
 
+// the server names each contact's company, so there is nothing to look up
+it("asks nothing more for each contact", async () => {
+  fakeApi({
+    "GET /contacts": page([{ ...dana, companyName: null }]),
+  });
+  openApp("/contacts");
+
+  expect(await screen.findByRole("cell", { name: "Dana" })).toBeInTheDocument();
+});
+
 it("sorts by a column, and the other way when it is chosen again", async () => {
   const api = fakeApi(list);
   openApp("/contacts");

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { activityService } from "./activityService";
 import { applicationService } from "./applicationService";
-import { companyService } from "../companies/companyService";
-import { contactService } from "../contacts/contactService";
+import { companyService } from "../companies/api";
+import { contactService } from "../contacts/api";
 import { documentService } from "../documents/documentService";
 import { eventService } from "../calendar/eventService";
 import {

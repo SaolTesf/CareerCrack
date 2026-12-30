@@ -1,46 +1,50 @@
-import { useEffect, useRef, useState } from "react";
-import { companyService } from "./companyService";
+import { useState } from "react";
+import { useDebouncedValue } from "../../shared/useDebouncedValue";
+import { useLastData } from "../../shared/useLastData";
+import type { Company } from "./api";
+import { useCompanySearch } from "./queries";
 
 export const CompanyPicker = ({
   value = {},
   onChange,
   error,
   id = "company-picker",
+}: {
+  value?: {
+    companyId?: number | string | null;
+    companyName?: string | null;
+  };
+  onChange?: (picked: {
+    companyId: number | null;
+    companyName: string;
+  }) => void;
+  error?: string;
+  id?: string;
 }) => {
   const [query, setQuery] = useState(value.companyName || "");
-  const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
-  const requestId = useRef(0);
-  const selectedName = value.companyId ? value.companyName || "" : "";
 
-  useEffect(() => {
-    setQuery(selectedName || value.companyName || "");
-  }, [value.companyId, value.companyName]);
+  // when what the form holds changes, the box shows it
+  const [held, setHeld] = useState(value);
+  if (
+    held.companyId !== value.companyId ||
+    held.companyName !== value.companyName
+  ) {
+    setHeld(value);
+    setQuery(value.companyName || "");
+  }
 
-  useEffect(() => {
-    const text = query.trim();
-    if (!text && !open) return undefined;
-    const thisRequest = ++requestId.current;
-    const timer = setTimeout(() => {
-      companyService
-        .search(text)
-        .then((items) => {
-          if (requestId.current === thisRequest)
-            setResults(Array.isArray(items) ? items : []);
-        })
-        .catch(() => {
-          if (requestId.current === thisRequest) setResults([]);
-        });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query, open]);
+  const text = useDebouncedValue(query.trim(), 250);
+  const search = useCompanySearch(text, !!text || open);
+  // the last answer stays up while the next search is on its way
+  const results = useLastData(search.data) ?? [];
 
-  const type = (text) => {
+  const type = (text: string) => {
     setQuery(text);
     setOpen(true);
     onChange?.({ companyId: null, companyName: text });
   };
-  const pick = (company) => {
+  const pick = (company: Company) => {
     setQuery(company.name);
     setOpen(false);
     onChange?.({ companyId: company.id, companyName: company.name });
