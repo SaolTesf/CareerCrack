@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
 /**
  * Delivers a reminder. The reminder job uses the first sender (by @Order) that says it is available,

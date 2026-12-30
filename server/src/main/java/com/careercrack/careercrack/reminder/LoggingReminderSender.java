@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;

@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
-import com.careercrack.careercrack.config.ReminderProperties;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.annotation.Order;
 import org.springframework.mail.SimpleMailMessage;

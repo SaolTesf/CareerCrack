@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.dashboard.dto;
 
 import java.time.LocalDate;
 import lombok.AllArgsConstructor;

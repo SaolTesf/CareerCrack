@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.dashboard.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,10 +1,9 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
 import com.careercrack.careercrack.application.ApplicationEvent;
 import com.careercrack.careercrack.application.ApplicationEventRepository;
 import com.careercrack.careercrack.application.EventType;
 import com.careercrack.careercrack.application.JobApplication;
-import com.careercrack.careercrack.config.ReminderProperties;
 import com.careercrack.careercrack.user.User;
 import java.time.Clock;
 import java.time.Instant;

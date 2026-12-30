@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +15,6 @@ import com.careercrack.careercrack.application.ApplicationEventRepository;
 import com.careercrack.careercrack.application.EventType;
 import com.careercrack.careercrack.application.JobApplication;
 import com.careercrack.careercrack.company.Company;
-import com.careercrack.careercrack.config.ReminderProperties;
 import com.careercrack.careercrack.user.User;
 import java.time.Clock;
 import java.time.Duration;

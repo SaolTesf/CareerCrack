@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.reminder;
 
-import com.careercrack.careercrack.services.ReminderService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import org.springframework.beans.factory.annotation.Value;

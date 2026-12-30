@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
-import com.careercrack.careercrack.config.ReminderProperties;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

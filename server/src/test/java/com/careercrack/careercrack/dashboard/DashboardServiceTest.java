@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.dashboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,10 +17,10 @@ import com.careercrack.careercrack.application.JobApplicationRepository;
 import com.careercrack.careercrack.application.dto.ApplicationSummaryResponse;
 import com.careercrack.careercrack.application.dto.EventResponse;
 import com.careercrack.careercrack.auth.CurrentUserService;
-import com.careercrack.careercrack.dtos.DashboardResponse;
-import com.careercrack.careercrack.dtos.FunnelResponse;
-import com.careercrack.careercrack.dtos.StatusCountResponse;
-import com.careercrack.careercrack.dtos.WeeklyCountResponse;
+import com.careercrack.careercrack.dashboard.dto.DashboardResponse;
+import com.careercrack.careercrack.dashboard.dto.FunnelResponse;
+import com.careercrack.careercrack.dashboard.dto.StatusCountResponse;
+import com.careercrack.careercrack.dashboard.dto.WeeklyCountResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

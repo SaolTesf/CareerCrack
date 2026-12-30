@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.dashboard.dto;
 
 import com.careercrack.careercrack.application.dto.ApplicationSummaryResponse;
 import com.careercrack.careercrack.application.dto.EventResponse;

@@ -1,7 +1,6 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.dashboard;
 
-import com.careercrack.careercrack.dtos.DashboardResponse;
-import com.careercrack.careercrack.services.DashboardService;
+import com.careercrack.careercrack.dashboard.dto.DashboardResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

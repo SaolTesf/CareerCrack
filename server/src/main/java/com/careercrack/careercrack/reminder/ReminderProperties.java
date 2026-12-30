@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.reminder;
 
 import java.time.Duration;
 import lombok.Getter;

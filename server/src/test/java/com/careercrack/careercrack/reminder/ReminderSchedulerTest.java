@@ -1,11 +1,10 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.reminder;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.careercrack.careercrack.config.ReminderProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
