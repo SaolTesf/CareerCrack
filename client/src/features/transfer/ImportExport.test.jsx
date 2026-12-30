@@ -148,3 +148,151 @@ it("downloads the applications and a backup", async () => {
     format: "csv",
   });
 });
+
+const rows = (count, row) => `Company,Role title\n${row.repeat(count)}`;
+
+it("counts a line break inside quotes as part of its row", async () => {
+  const api = fakeApi({
+    "GET /imports": page([]),
+    "POST /imports": reply(201, job),
+  });
+  openApp("/import-export");
+  await screen.findByText("No imports yet");
+
+  // 601 rows on 1201 lines
+  choose(file(rows(600, 'Acme,"A ""great""\nrole"\n')));
+  importFile();
+
+  await waitFor(() => expect(api.sent("POST /imports")).toHaveLength(1));
+});
+
+it.each([
+  ["no file is chosen", null, "Choose a CSV or XLSX file."],
+  [
+    "the file is over 10 MB",
+    new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.xlsx"),
+    "The file is too large (limit 10 MB).",
+  ],
+])("sends nothing when %s", async (_, chosen, message) => {
+  const api = fakeApi({ "GET /imports": page([]) });
+  openApp("/import-export");
+  await screen.findByText("No imports yet");
+
+  if (chosen) choose(chosen);
+  importFile();
+
+  expect(screen.getByText(message)).toBeInTheDocument();
+  expect(api.sent("POST /imports")).toHaveLength(0);
+});
+
+it("imports duplicates too when told to", async () => {
+  const api = fakeApi({
+    "GET /imports": page([]),
+    "POST /imports": reply(201, job),
+  });
+  openApp("/import-export");
+  await screen.findByText("No imports yet");
+
+  choose(file("Company,Role title\nAcme,Engineer\n"));
+  userEvent.click(screen.getByRole("checkbox", { name: "Skip duplicates" }));
+  importFile();
+
+  await waitFor(() => expect(api.sent("POST /imports")).toHaveLength(1));
+  expect(api.sent("POST /imports")[0].body.get("skipDuplicates")).toBe("false");
+});
+
+it.each([
+  [
+    "next to the field",
+    {
+      message: "One or more fields are invalid",
+      fieldErrors: { file: "The header row is missing" },
+    },
+    "The header row is missing",
+  ],
+  ["above the page", { message: "Not a spreadsheet" }, "Not a spreadsheet"],
+])("says %s why a file was refused", async (_, body, message) => {
+  fakeApi({ "GET /imports": page([]), "POST /imports": reply(400, body) });
+  openApp("/import-export");
+  await screen.findByText("No imports yet");
+
+  choose(file("Company,Role title\nAcme,Engineer\n"));
+  importFile();
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Import complete" }),
+  ).not.toBeInTheDocument();
+});
+
+it.each([
+  ["the history", "GET /imports", null],
+  ["a report", "GET /imports/3", "View report"],
+  ["a template", "GET /imports/template", "CSV template"],
+  ["an export", "GET /export/applications", "Download applications (CSV)"],
+])("says when %s cannot be had", async (_, route, button) => {
+  fakeApi({
+    "GET /imports": page([job]),
+    [route]: reply(500, { message: "Down" }),
+  });
+  openApp("/import-export");
+
+  if (button)
+    userEvent.click(await screen.findByRole("button", { name: button }));
+
+  expect(await screen.findByText("Down")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("says when an import cannot be undone", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  fakeApi({
+    "GET /imports": page([job]),
+    "DELETE /imports/3": reply(500, { message: "Down" }),
+  });
+  openApp("/import-export");
+  userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  userEvent.click(screen.getByRole("button", { name: "Confirm?" }));
+
+  expect(await screen.findByText("Down")).toBeInTheDocument();
+  expect(screen.queryByText(/^Undo complete/)).not.toBeInTheDocument();
+});
+
+it("asks for the next page of the history", async () => {
+  const api = fakeApi({
+    "GET /imports": {
+      content: [job],
+      number: 0,
+      size: 20,
+      totalElements: 25,
+      totalPages: 2,
+      first: true,
+      last: false,
+    },
+  });
+  openApp("/import-export");
+  await screen.findByText("25 results");
+
+  userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+  await waitFor(() => expect(api.sent("GET /imports")).toHaveLength(2));
+  expect(api.sent("GET /imports")[1].query).toEqual({ page: "1", size: "20" });
+});
+
+it("downloads a template in the chosen format", async () => {
+  const saved = captureDownloads();
+  const api = fakeApi({
+    "GET /imports": page([]),
+    "GET /imports/template": download("template.xlsx"),
+  });
+  openApp("/import-export");
+
+  userEvent.click(
+    await screen.findByRole("button", { name: "Excel template" }),
+  );
+
+  await waitFor(() => expect(saved).toEqual(["template.xlsx"]));
+  expect(api.sent("GET /imports/template")[0].query).toEqual({
+    format: "xlsx",
+  });
+});
