@@ -24,13 +24,14 @@ export const ProfileSection = ({ user, updateUser, onNotify }) => {
   const requestId = useRef(0);
   const emailCheckId = useRef(0);
 
+  const userId = user?.id;
   const load = useCallback(async () => {
     const requestIdAtStart = ++requestId.current;
     setLoading(true);
     setLoadError("");
     try {
-      if (!user?.id) throw new Error("Your profile could not be identified.");
-      const profile = await userService.getById(user.id);
+      if (!userId) throw new Error("Your profile could not be identified.");
+      const profile = await userService.getById(userId);
       if (requestId.current !== requestIdAtStart) return;
       const next = {
         firstName: profile?.firstName || "",
@@ -46,7 +47,7 @@ export const ProfileSection = ({ user, updateUser, onNotify }) => {
     } finally {
       if (requestId.current === requestIdAtStart) setLoading(false);
     }
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     load();
