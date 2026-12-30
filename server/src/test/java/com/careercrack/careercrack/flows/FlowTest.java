@@ -130,4 +130,9 @@ abstract class FlowTest extends ApiTest {
         return body(importFile(user, "applications.csv", csv.getBytes(StandardCharsets.UTF_8), true)
                 .andExpect(status().isCreated()));
     }
+
+    // categories come with the database, and no endpoint lists them
+    protected long categoryId() {
+        return jdbc.sql("SELECT min(id) FROM careercrack.problem_categories").query(Long.class).single();
+    }
 }

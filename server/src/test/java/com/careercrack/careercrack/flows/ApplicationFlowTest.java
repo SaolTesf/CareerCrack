@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,11 +46,29 @@ class ApplicationFlowTest extends FlowTest {
         long interviewing = createApplication(user,
                 "{\"companyName\":\"Acme\",\"roleTitle\":\"C\",\"status\":\"INTERVIEWING\",\"appliedDate\":\"2026-01-02\"}");
         long rejected = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"D\",\"status\":\"REJECTED\"}");
+        // every stage that means it has been sent, not only the first of them
+        List<Long> further = new ArrayList<>();
+        for (String stage : List.of("INTERVIEWING", "OFFER_RECEIVED")) {
+            further.add(createApplication(user,
+                    "{\"companyName\":\"Acme\",\"roleTitle\":\"E\",\"status\":\"%s\"}".formatted(stage)));
+            long moved = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"F\"}");
+            move(user, moved, stage, null);
+            further.add(moved);
+            long edited = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"G\"}");
+            sendJson(user, put("/api/applications/{id}", edited), """
+                    {"companyId":%d,"roleTitle":"G","status":"%s"}
+                    """.formatted(number(fetch(user, "/api/applications/" + edited), "$.companyId"), stage))
+                    .andExpect(status().isOk());
+            further.add(edited);
+        }
 
         assertThat(appliedDate(user, bookmarked)).isNull();
         assertThat(LocalDate.parse(appliedDate(user, applied))).isBetween(before, LocalDate.now());
         assertThat(appliedDate(user, interviewing)).isEqualTo("2026-01-02");
         assertThat(appliedDate(user, rejected)).isNull();
+        for (long application : further) {
+            assertThat(LocalDate.parse(appliedDate(user, application))).isBetween(before, LocalDate.now());
+        }
     }
 
     @Test
@@ -113,7 +132,12 @@ class ApplicationFlowTest extends FlowTest {
         assertThat(roles(user, "search=front")).containsExactly("Frontend");
         assertThat(roles(user, "search=austin")).containsExactly("Data");
         assertThat(roles(user, "search=alpha")).containsExactlyInAnyOrder("Frontend", "Data");
-        assertThat(roles(user, "search=%25")).isEmpty();
+        // what would be wildcards in the database are searched for as typed
+        for (String wildcard : List.of("%", "_")) {
+            String found = body(send(user, get("/api/applications").param("search", wildcard))
+                    .andExpect(status().isOk()));
+            assertThat(FlowTest.<List<String>>read(found, "$.content[*].roleTitle")).as(wildcard).isEmpty();
+        }
         assertThat(roles(user, "companyId=" + alpha)).containsExactlyInAnyOrder("Frontend", "Data");
         assertThat(roles(user, "appliedFrom=2026-02-01")).containsExactly("Data");
         assertThat(roles(user, "appliedTo=2026-02-01")).containsExactly("Backend");

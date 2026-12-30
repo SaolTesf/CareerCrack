@@ -71,9 +71,9 @@ class DocumentFlowTest extends FlowTest {
     void anAttachedVersionCannotBeDeletedAndAnApplicationTakesOneResumeAndOneLetter() throws Exception {
         Account user = register();
         long application = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"Engineer\"}");
+        long letter = uploadDocument(user, "COVER_LETTER", "Letter");
         long resume = uploadDocument(user, "RESUME", "Resume");
         long otherResume = uploadDocument(user, "RESUME", "Other resume");
-        long letter = uploadDocument(user, "COVER_LETTER", "Letter");
 
         attach(user, application, resume + "," + otherResume)
                 .andExpect(status().isBadRequest())
@@ -82,7 +82,7 @@ class DocumentFlowTest extends FlowTest {
         // the resume comes first
         assertThat(FlowTest.<List<String>>read(attached, "$[*].name")).containsExactly("Resume", "Letter");
         assertThat(FlowTest.<List<String>>read(fetch(user, "/api/applications/" + application), "$.documents[*].name"))
-                .containsExactlyInAnyOrder("Resume", "Letter");
+                .containsExactly("Resume", "Letter");
 
         send(user, delete("/api/documents/{id}", resume))
                 .andExpect(status().isConflict())

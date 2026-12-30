@@ -1,9 +1,7 @@
 package com.careercrack.careercrack.flows;
 
-import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -20,15 +18,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * One user has data of every kind, and another tries to reach it by its ids. Every request is refused, none of the
- * victim's data changes, and no list, search, export or backup of the attacker shows any of it. Custom tag names are
- * left out of the last part on purpose: today they are shared between users (see the plan, finding F12).
+ * victim's data changes, and no list, search, export or backup of the attacker shows any of it.
  */
 class OwnershipTest extends FlowTest {
 
     private static final String EVENT_AT = "2030-01-15T10:00:00Z";
-
-    @Autowired
-    private ProblemCategoryRepository categories;
 
     /** A request that uses somebody else's id, and the status that refuses it. */
     private record Attempt(String method, String path, String json, int refusal) {
@@ -199,11 +193,6 @@ class OwnershipTest extends FlowTest {
                 ("Company,Role title\n" + marker + " imported,Engineer\n").getBytes(StandardCharsets.UTF_8), true)
                 .andExpect(status().isCreated())), "$.id");
         return new Records(company, contact, application, event, note, document, problem, importJob);
-    }
-
-    // categories come with the database, and no endpoint lists them
-    private long categoryId() {
-        return categories.findAll().getFirst().getId();
     }
 
     // everything the user has, as they see it themselves

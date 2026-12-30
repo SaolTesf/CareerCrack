@@ -4,9 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -21,9 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Every time the API sends says which zone it is in, and means the right moment wherever the server runs. */
 class TimeZoneTest extends FlowTest {
-
-    @Autowired
-    private JdbcClient jdbc;
 
     private TimeZone zone;
     private Instant start;
@@ -56,8 +51,7 @@ class TimeZoneTest extends FlowTest {
         importCsv(user, "Company,Role title\nGlobex,Analyst\n");
         sendJson(user, post("/api/problems"), """
                 {"categoryId":%d,"title":"Two Sum"}
-                """.formatted(jdbc.sql("SELECT min(id) FROM careercrack.problem_categories")
-                .query(Long.class).single())).andExpect(status().isCreated());
+                """.formatted(categoryId())).andExpect(status().isCreated());
 
         assertRecent(fetch(user, "/api/companies"), "createdAt", "updatedAt");
         assertRecent(fetch(user, "/api/contacts"), "createdAt", "updatedAt");

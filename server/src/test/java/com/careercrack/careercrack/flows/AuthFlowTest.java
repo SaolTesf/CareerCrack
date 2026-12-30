@@ -1,12 +1,10 @@
 package com.careercrack.careercrack.flows;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,14 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthFlowTest extends FlowTest {
 
     private static final String NEW_PASSWORD = "an-even-better-battery";
-
-    // accounts registered through the endpoint here, not with register(), so that the whole answer can be checked
-    private final List<Long> registered = new ArrayList<>();
-
-    @AfterEach
-    void deleteRegisteredAccounts() {
-        registered.forEach(id -> userRepository.findById(id).ifPresent(userRepository::delete));
-    }
 
     @Test
     void registeringAnswersWithTheAccountAndAWorkingTokenButNoPasswordData() throws Exception {
@@ -46,7 +36,7 @@ class AuthFlowTest extends FlowTest {
                 .andExpect(jsonPath("$.user.email").value(name + "@test.example"))
                 .andExpect(jsonPath("$.user.hashedPassword").doesNotExist())
                 .andExpect(jsonPath("$.user.tokenVersion").doesNotExist()));
-        registered.add(number(answer, "$.user.id"));
+        deleteAfterwards(number(answer, "$.user.id"));
 
         mockMvc.perform(get("/api/users/{id}", number(answer, "$.user.id"))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + FlowTest.<String>read(answer, "$.token")))
