@@ -1,7 +1,6 @@
 package com.careercrack.careercrack.problem;
 
 import com.careercrack.careercrack.common.PageRequests;
-import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.problem.dto.CreateProblemRequest;
 import com.careercrack.careercrack.problem.dto.ProblemResponse;
 import com.careercrack.careercrack.problem.dto.UpdateProblemRequest;
@@ -52,12 +51,10 @@ public class ProblemController {
         return ResponseEntity.ok(problemService.getAllProblems(pageable));
     }
 
-    // Someone else's problem is a 404, exactly like one that does not exist, so ids cannot be probed
     @GetMapping("/{id}")
     public ResponseEntity<ProblemResponse> getProblemById(@PathVariable Long id) {
         log.info("Retrieving problem with id {}", id);
-        return ResponseEntity.ok(
-                problemService.findById(id).orElseThrow(() -> new ResourceNotFoundException("Problem not found")));
+        return ResponseEntity.ok(problemService.findById(id));
     }
 
     @PostMapping
@@ -78,10 +75,7 @@ public class ProblemController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProblem(@PathVariable Long id) {
-        // false means "not found or not yours": a 404, not the 400 this used to be
-        if (!problemService.deleteProblem(id)) {
-            throw new ResourceNotFoundException("Problem not found");
-        }
+        problemService.deleteProblem(id);
         log.info("Deleted Problem with ID {}", id);
         return ResponseEntity.noContent().build();
     }

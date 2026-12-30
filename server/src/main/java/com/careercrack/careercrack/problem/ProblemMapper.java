@@ -1,12 +1,13 @@
 package com.careercrack.careercrack.problem;
 
+import com.careercrack.careercrack.common.CentralMapperConfig;
 import com.careercrack.careercrack.problem.dto.ProblemResponse;
 import java.util.ArrayList;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring")
+@Mapper(config = CentralMapperConfig.class)
 public interface ProblemMapper {
 
     @Mapping(source = "user.id", target = "userId")

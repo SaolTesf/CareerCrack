@@ -10,7 +10,6 @@ import com.careercrack.careercrack.problem.dto.UpdateProblemRequest;
 import com.careercrack.careercrack.user.User;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProblemService {
-    private static final Status DEFAULT_STATUS = Status.values()[0];
+    private static final Status DEFAULT_STATUS = Status.TODO;
 
     private final ProblemRepository problemRepository;
     private final ProblemCategoryRepository problemCategoryRepository;
@@ -47,10 +46,8 @@ public class ProblemService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ProblemResponse> findById(Long id) {
-        return problemRepository
-                .findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
-                .map(problemMapper::toDto);
+    public ProblemResponse findById(Long id) {
+        return problemMapper.toDto(owned(id));
     }
 
     @Transactional
@@ -77,9 +74,7 @@ public class ProblemService {
 
     @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
-        Problem problem = problemRepository
-                .findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
+        Problem problem = owned(id);
 
         if (request.getTitle() != null) problem.setTitle(cleanTitle(request.getTitle()));
         if (request.getExternalLink() != null) problem.setExternalLink(Text.trimToNull(request.getExternalLink()));
@@ -101,17 +96,13 @@ public class ProblemService {
     }
 
     @Transactional
-    public boolean deleteProblem(Long id) {
-        Optional<Problem> problem = problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId());
-        problem.ifPresent(problemRepository::delete);
-        return problem.isPresent();
+    public void deleteProblem(Long id) {
+        problemRepository.delete(owned(id));
     }
 
     @Transactional
     public ProblemResponse deleteProblemTag(Long problemId, String tagName) {
-        Problem problem = problemRepository
-                .findByIdAndUser_Id(problemId, currentUserService.getCurrentUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
+        Problem problem = owned(problemId);
         String wanted = tagName == null ? "" : tagName.strip();
         boolean removed = problem.getTags().removeIf(tag -> tag.getName().equalsIgnoreCase(wanted));
         if (!removed) {
@@ -119,6 +110,13 @@ public class ProblemService {
         }
         problemRepository.saveAndFlush(problem);
         return problemMapper.toDto(problem);
+    }
+
+    // someone else's problem is not found, exactly like one that does not exist, so ids cannot be probed
+    private Problem owned(Long id) {
+        return problemRepository
+                .findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
     }
 
     private static String cleanTitle(String title) {

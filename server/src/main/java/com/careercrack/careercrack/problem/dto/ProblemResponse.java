@@ -1,5 +1,7 @@
 package com.careercrack.careercrack.problem.dto;
 
+import com.careercrack.careercrack.problem.Category;
+import com.careercrack.careercrack.problem.Status;
 import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -14,11 +16,11 @@ import lombok.Setter;
 public class ProblemResponse {
     private Long id;
     private Long userId;
-    private String categoryName;
+    private Category categoryName;
     private String title;
     private String externalLink;
     private String difficulty;
-    private String status;
+    private Status status;
     private String description;
     private String solution;
     private String code;

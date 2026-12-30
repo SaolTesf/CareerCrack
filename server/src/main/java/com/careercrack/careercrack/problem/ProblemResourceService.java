@@ -27,7 +27,7 @@ public class ProblemResourceService {
 
     @Transactional
     public ProblemResourceResponse createProblemResource(CreateProblemResourceRequest createProblemResourceRequest) {
-        com.careercrack.careercrack.problem.Problem problem = problemRepository
+        Problem problem = problemRepository
                 .findByIdAndUser_Id(createProblemResourceRequest.getProblemId(), currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
         ProblemResource newProblemResource = new ProblemResource();
