@@ -1,6 +1,6 @@
 // Keeps the protections of the delivery pipeline in place. Run: node --test .github/tests/pipeline.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
@@ -16,6 +16,24 @@ const job = (workflow, name) => {
   const end = lines.findIndex((line, i) => i > start && /^ {0,2}\S/.test(line));
   return lines.slice(start, end === -1 ? undefined : end).join("\n");
 };
+
+test("every action is pinned to a full commit hash", () => {
+  const uses = readdirSync(new URL(".github/workflows/", root))
+    .filter((file) => /\.ya?ml$/.test(file))
+    .flatMap((file) =>
+      [
+        ...read(`.github/workflows/${file}`).matchAll(
+          /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm,
+        ),
+      ].map(([, action]) => `${file}: ${action}`),
+    );
+  assert.notEqual(uses.length, 0);
+  // a tag can be moved to other code by whoever owns the action, a commit cannot
+  assert.deepEqual(
+    uses.filter((use) => !/: \.\/|@[0-9a-f]{40}$/.test(use)),
+    [],
+  );
+});
 
 test("the deploy job installs from lock files before it logs in to Google", () => {
   const deploy = job("deploy.yml", "deploy");
