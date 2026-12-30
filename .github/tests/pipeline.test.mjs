@@ -57,6 +57,23 @@ test("the deploy job installs from lock files before it logs in to Google", () =
   );
 });
 
+test("the site and the deploy tool are ready before anything in production changes", () => {
+  const deploy = job("deploy.yml", "deploy");
+  const before = deploy.slice(
+    0,
+    deploy.indexOf("uses: google-github-actions/auth@"),
+  );
+  assert.match(before, /run: \.\/node_modules\/\.bin\/firebase --version$/m);
+  assert.match(before, /run: test -s client\/build\/index\.html$/m);
+});
+
+test("pull requests install, start and audit the deploy tool", () => {
+  assert.match(
+    job("deploy.yml", "checks"),
+    /working-directory: \.github\/firebase-tools\n\s+run: \|\n\s+npm ci --ignore-scripts\n\s+\.\/node_modules\/\.bin\/firebase --version\n\s+npm audit --audit-level=high$/m,
+  );
+});
+
 test("production is built and deployed without restoring a cache", () => {
   // other jobs fill the caches, so nothing that ships is made from one
   for (const name of ["build-site", "deploy"]) {

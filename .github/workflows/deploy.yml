@@ -101,6 +101,13 @@ jobs:
       - name: Website package audit
         working-directory: client
         run: npm audit
+      # otherwise the first thing to run a new version of the tool would be a deploy
+      - name: Firebase tool
+        working-directory: .github/firebase-tools
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/firebase --version
+          npm audit --audit-level=high
 
   docker-image:
     if: github.event_name == 'pull_request'
@@ -161,7 +168,9 @@ jobs:
         with:
           name: site
           path: client/build
-      # stops here, before anything has changed, if the site did not arrive
+      # stops here, before anything has changed, if the tool cannot start or the site did not arrive
+      - working-directory: .github/firebase-tools
+        run: ./node_modules/.bin/firebase --version
       - run: test -s client/build/index.html
 
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
