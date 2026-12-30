@@ -8,6 +8,7 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.mappers.UserMapper;
+import com.careercrack.careercrack.utils.Text;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -22,7 +23,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
-import java.util.Locale;
 import java.util.Optional;
 
 @Slf4j
@@ -87,7 +87,8 @@ public class AuthService {
     }
 
     public AuthController.AuthResponse register(AuthController.RegisterRequest request) {
-        if (userService.existByEmail(request.getEmail())) {
+        // an older username may look like an address, and an address always means its owner, so that one is taken too
+        if (userService.existByEmail(request.getEmail()) || userService.existByUsername(request.getEmail())) {
             throw new DuplicateResourceException("Email is already in use");
         }
         if (userService.existByUsername(request.getUsername())) {
@@ -98,7 +99,7 @@ public class AuthService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail().toLowerCase(Locale.ROOT));
+        user.setEmail(Text.lowerCase(request.getEmail()));
         user.setHashedPassword(passwordEncoder.encode(request.getPlainPassword()));
         UserResponse created = userService.createUser(user);
         return new AuthController.AuthResponse(token(user), created);
@@ -114,7 +115,7 @@ public class AuthService {
     private static String loginBucket(String prefix, String identifier) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")
-                    .digest(identifier.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+                    .digest(Text.lowerCase(identifier).getBytes(StandardCharsets.UTF_8));
             return prefix + HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java platform has SHA-256", e);
