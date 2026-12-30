@@ -66,3 +66,22 @@ test("the Firebase tool has an exact version and a complete lock file", () => {
     .map(([path]) => path);
   assert.deepEqual(unverified, []);
 });
+
+test("Dependabot watches every lock file, build file and the actions", () => {
+  const watched = [
+    ...read(".github/dependabot.yml").matchAll(
+      /package-ecosystem: (\S+)\n\s+directory: (\S+)/g,
+    ),
+  ].map(([, ecosystem, directory]) => `${ecosystem} ${directory}`);
+  const wanted = [
+    "npm /client",
+    "npm /.github/firebase-tools",
+    "maven /server",
+    "docker /",
+    "github-actions /",
+  ];
+  assert.deepEqual(
+    wanted.filter((entry) => !watched.includes(entry)),
+    [],
+  );
+});
