@@ -17,6 +17,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.hibernate.exception.ConstraintViolationException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -115,15 +117,16 @@ class UserServiceTest {
         assertThat(user.getEmail()).isEqualTo("alex@example.com");
     }
 
-    @Test
-    void translatesAnEmailUniqueConstraintRaceToTheSameFieldConflict() {
+    @ParameterizedTest
+    @ValueSource(strings = {"users_email_key", "users_email_lower_key"})
+    void translatesAnEmailUniqueConstraintRaceToTheSameFieldConflict(String constraint) {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         User user = user(7L, "alex", "old@example.com", "hash");
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L)).thenReturn(false);
         SQLException sqlException = new SQLException("duplicate email", "23505");
         ConstraintViolationException constraintViolation =
-                new ConstraintViolationException("duplicate email", sqlException, "users_email_key");
+                new ConstraintViolationException("duplicate email", sqlException, constraint);
         when(userRepository.saveAndFlush(user))
                 .thenThrow(new DataIntegrityViolationException("unique", constraintViolation));
 
