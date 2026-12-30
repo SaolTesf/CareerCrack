@@ -1,5 +1,7 @@
 package com.careercrack.careercrack.models;
 
+import com.careercrack.careercrack.company.Company;
+import com.careercrack.careercrack.contact.Contact;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.enums.WorkMode;

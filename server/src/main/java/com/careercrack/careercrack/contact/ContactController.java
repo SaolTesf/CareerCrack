@@ -1,9 +1,8 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.contact;
 
 import com.careercrack.careercrack.common.PageResponse;
-import com.careercrack.careercrack.dtos.ContactRequest;
-import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.services.ContactService;
+import com.careercrack.careercrack.contact.dto.ContactRequest;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;

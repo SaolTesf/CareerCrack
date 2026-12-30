@@ -2,17 +2,19 @@ package com.careercrack.careercrack.mappers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.careercrack.careercrack.company.Company;
+import com.careercrack.careercrack.company.CompanyMapperImpl;
+import com.careercrack.careercrack.contact.Contact;
+import com.careercrack.careercrack.contact.ContactMapperImpl;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
-import com.careercrack.careercrack.dtos.ContactResponse;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.DocumentType;
 import com.careercrack.careercrack.enums.EventType;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.models.ApplicationEvent;
-import com.careercrack.careercrack.models.Company;
-import com.careercrack.careercrack.models.Contact;
 import com.careercrack.careercrack.models.Document;
 import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.JobApplication;

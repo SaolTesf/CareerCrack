@@ -1,12 +1,12 @@
 package com.careercrack.careercrack.controllers;
 
 import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import com.careercrack.careercrack.dtos.ApplicationContactsRequest;
 import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
 import com.careercrack.careercrack.dtos.BoardColumnResponse;
-import com.careercrack.careercrack.dtos.ContactResponse;
 import com.careercrack.careercrack.dtos.StatusHistoryResponse;
 import com.careercrack.careercrack.dtos.UpdateApplicationStatusRequest;
 import com.careercrack.careercrack.enums.ApplicationStatus;

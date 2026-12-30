@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.contact;
 
-import com.careercrack.careercrack.models.Contact;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

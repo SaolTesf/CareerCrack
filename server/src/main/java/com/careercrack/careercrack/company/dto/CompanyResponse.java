@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.company.dto;
 
 import java.time.Instant;
 import lombok.Getter;

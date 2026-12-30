@@ -1,5 +1,6 @@
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.contact;
 
+import com.careercrack.careercrack.company.Company;
 import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;

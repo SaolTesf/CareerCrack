@@ -1,10 +1,9 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.contact;
 
 import com.careercrack.careercrack.common.CentralMapperConfig;
 import com.careercrack.careercrack.common.Text;
-import com.careercrack.careercrack.dtos.ContactRequest;
-import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.models.Contact;
+import com.careercrack.careercrack.contact.dto.ContactRequest;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

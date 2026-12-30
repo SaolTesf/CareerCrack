@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.company;
 
-import com.careercrack.careercrack.models.Company;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;

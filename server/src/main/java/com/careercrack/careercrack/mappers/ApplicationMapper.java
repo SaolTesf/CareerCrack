@@ -2,10 +2,12 @@ package com.careercrack.careercrack.mappers;
 
 import com.careercrack.careercrack.common.CentralMapperConfig;
 import com.careercrack.careercrack.common.Text;
+import com.careercrack.careercrack.company.CompanyMapper;
+import com.careercrack.careercrack.contact.ContactMapper;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
-import com.careercrack.careercrack.dtos.ContactResponse;
 import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.models.JobApplication;

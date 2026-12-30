@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.contact;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,12 +10,10 @@ import static org.mockito.Mockito.when;
 
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
-import com.careercrack.careercrack.dtos.ContactRequest;
-import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.mappers.ContactMapper;
-import com.careercrack.careercrack.models.Company;
-import com.careercrack.careercrack.models.Contact;
-import com.careercrack.careercrack.repositories.ContactRepository;
+import com.careercrack.careercrack.company.Company;
+import com.careercrack.careercrack.company.CompanyService;
+import com.careercrack.careercrack.contact.dto.ContactRequest;
+import com.careercrack.careercrack.contact.dto.ContactResponse;
 import com.careercrack.careercrack.user.User;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;

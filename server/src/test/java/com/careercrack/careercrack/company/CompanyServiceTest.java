@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.company;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,11 +12,8 @@ import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
-import com.careercrack.careercrack.dtos.CompanyRequest;
-import com.careercrack.careercrack.dtos.CompanyResponse;
-import com.careercrack.careercrack.mappers.CompanyMapper;
-import com.careercrack.careercrack.models.Company;
-import com.careercrack.careercrack.repositories.CompanyRepository;
+import com.careercrack.careercrack.company.dto.CompanyRequest;
+import com.careercrack.careercrack.company.dto.CompanyResponse;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.user.User;
 import java.util.List;
