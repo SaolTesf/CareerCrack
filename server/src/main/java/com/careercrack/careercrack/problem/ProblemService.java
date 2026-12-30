@@ -2,6 +2,7 @@ package com.careercrack.careercrack.problem;
 
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.Text;
 import com.careercrack.careercrack.problem.dto.CreateProblemRequest;
@@ -11,7 +12,6 @@ import com.careercrack.careercrack.user.User;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,9 +40,10 @@ public class ProblemService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProblemResponse> getAllProblems(Pageable pageable) {
+    public PageResponse<ProblemResponse> getAllProblems(Pageable pageable) {
         Long userId = currentUserService.getCurrentUserId();
-        return problemRepository.findAllByUserId(userId, pageable).map(problemMapper::toDto);
+        return PageResponse.from(
+                problemRepository.findAllByUserId(userId, pageable).map(problemMapper::toDto));
     }
 
     @Transactional(readOnly = true)

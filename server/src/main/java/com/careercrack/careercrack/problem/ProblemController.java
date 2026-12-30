@@ -1,13 +1,13 @@
 package com.careercrack.careercrack.problem;
 
 import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.problem.dto.CreateProblemRequest;
 import com.careercrack.careercrack.problem.dto.ProblemResponse;
 import com.careercrack.careercrack.problem.dto.UpdateProblemRequest;
 import jakarta.validation.Valid;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +40,7 @@ public class ProblemController {
     // The logged-in user's problems only. Source for the paging:
     // https://www.geeksforgeeks.org/advance-java/pagination-and-sorting-with-spring-data-jpa/
     @GetMapping
-    public ResponseEntity<Page<ProblemResponse>> getAllProblems(
+    public ResponseEntity<PageResponse<ProblemResponse>> getAllProblems(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size,
             @RequestParam(defaultValue = "id") String sortBy,

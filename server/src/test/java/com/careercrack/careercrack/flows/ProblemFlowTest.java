@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ProblemFlowTest extends FlowTest {
@@ -85,6 +86,9 @@ class ProblemFlowTest extends FlowTest {
         assertThat(number(page, "$.totalPages")).isEqualTo(2);
         assertThat(FlowTest.<Boolean>read(page, "$.first")).isFalse();
         assertThat(FlowTest.<Boolean>read(page, "$.last")).isTrue();
+        // the same shape as every other list
+        assertThat(FlowTest.<Map<String, Object>>read(page, "$"))
+                .containsOnlyKeys("content", "number", "size", "totalElements", "totalPages", "first", "last");
     }
 
     @Test
