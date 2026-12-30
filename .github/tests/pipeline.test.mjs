@@ -74,6 +74,14 @@ test("pull requests install, start and audit the deploy tool", () => {
   );
 });
 
+test("the code scan does not leave its token on disk while it compiles", () => {
+  // that job may write security results, and compiling runs other people's code
+  assert.match(
+    job("codeql.yml", "analyze"),
+    /uses: actions\/checkout@.*\n\s+with:\n\s+persist-credentials: false$/m,
+  );
+});
+
 test("production is built and deployed without restoring a cache", () => {
   // other jobs fill the caches, so nothing that ships is made from one
   for (const name of ["build-site", "deploy"]) {
