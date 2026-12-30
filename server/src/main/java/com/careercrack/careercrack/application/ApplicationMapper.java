@@ -96,14 +96,10 @@ public interface ApplicationMapper {
         }
     }
 
-    // resumes before cover letters, then by name, newest version first
     @AfterMapping
     default void sortDocuments(@MappingTarget ApplicationResponse response) {
         if (response.getDocuments() != null) {
-            Comparator<DocumentResponse> order = Comparator.comparing(DocumentResponse::getDocType)
-                    .thenComparing(DocumentResponse::getName, String.CASE_INSENSITIVE_ORDER)
-                    .thenComparing(DocumentResponse::getVersion, Comparator.reverseOrder());
-            response.getDocuments().sort(order);
+            response.getDocuments().sort(DocumentResponse.APPLICATION_ORDER);
         }
     }
 }

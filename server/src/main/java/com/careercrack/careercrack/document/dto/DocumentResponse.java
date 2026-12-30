@@ -2,6 +2,7 @@ package com.careercrack.careercrack.document.dto;
 
 import com.careercrack.careercrack.document.DocumentType;
 import java.time.Instant;
+import java.util.Comparator;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -11,6 +12,13 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class DocumentResponse {
+
+    /** The order inside an application: resume, cover letter, other; then by name, newest version first. */
+    public static final Comparator<DocumentResponse> APPLICATION_ORDER = Comparator.comparing(
+                    DocumentResponse::getDocType)
+            .thenComparing(DocumentResponse::getName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(DocumentResponse::getVersion, Comparator.reverseOrder());
+
     private Long id;
     private DocumentType docType;
     private String name;

@@ -6,6 +6,7 @@ import com.careercrack.careercrack.application.dto.ApplicationDocumentsRequest;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
+import com.careercrack.careercrack.common.FileNames;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.common.Text;
@@ -16,7 +17,6 @@ import com.careercrack.careercrack.user.User;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -31,11 +31,6 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class DocumentService {
-
-    // resumes before cover letters, then by name, newest version first
-    private static final Comparator<Document> DOCUMENT_ORDER = Comparator.comparing(Document::getDocType)
-            .thenComparing(Document::getName, String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(Document::getVersion, Comparator.reverseOrder());
 
     private final DocumentRepository documentRepository;
     private final JobApplicationRepository applicationRepository;
@@ -61,7 +56,10 @@ public class DocumentService {
 
     // ---- read ----
 
-    /** All the user's documents, or only one type. Resumes first, then by name, newest version first. */
+    /**
+     * All the user's documents, or only one type: by the type's name (so cover letters, other, then resumes), then by
+     * name, newest version first.
+     */
     @Transactional(readOnly = true)
     public List<DocumentResponse> list(DocumentType type) {
         Long userId = currentUserService.getCurrentUserId();
@@ -106,7 +104,7 @@ public class DocumentService {
         }
 
         MultipartFile file = request.getFile();
-        String fileName = cleanFileName(file.getOriginalFilename());
+        String fileName = FileNames.clean(file.getOriginalFilename());
         DocumentFileType claimed = DocumentFileType.fromFileName(fileName)
                 .orElseThrow(() -> new BadRequestException("Only PDF, DOC and DOCX files can be uploaded"));
 
@@ -209,8 +207,8 @@ public class DocumentService {
         applicationRepository.saveAndFlush(application);
 
         return documents.stream()
-                .sorted(DOCUMENT_ORDER)
                 .map(documentMapper::toResponse)
+                .sorted(DocumentResponse.APPLICATION_ORDER)
                 .toList();
     }
 
@@ -229,16 +227,6 @@ public class DocumentService {
     }
 
     // Only the last part of the name is kept: a script can send a path such as ..\..\evil.pdf.
-    private static String cleanFileName(String original) {
-        String name = original == null ? "" : original;
-        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        name = name.replaceAll("[\\p{Cntrl}\\u2028\\u2029]+", "").strip();
-        if (name.isEmpty()) {
-            throw new BadRequestException("The file has no name");
-        }
-        return name;
-    }
-
     // The file goes only after the database delete has committed. If the delete is rolled back, the file stays.
     private void deleteFileAfterCommit(String storageKey) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

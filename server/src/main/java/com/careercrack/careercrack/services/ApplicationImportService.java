@@ -6,6 +6,7 @@ import com.careercrack.careercrack.application.dto.ApplicationRequest;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
+import com.careercrack.careercrack.common.FileNames;
 import com.careercrack.careercrack.common.PageRequests;
 import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
@@ -108,7 +109,7 @@ public class ApplicationImportService {
      */
     public ImportJobResponse importFile(MultipartFile file, boolean skipDuplicates) {
         User user = currentUserService.getCurrentUser();
-        String fileName = cleanFileName(file.getOriginalFilename());
+        String fileName = FileNames.clean(file.getOriginalFilename());
         ImportFormat format = formatOf(fileName);
         if (file.isEmpty()) {
             throw new BadRequestException("The file is empty");
@@ -311,16 +312,6 @@ public class ApplicationImportService {
             throw new BadRequestException("Old .xls files are not supported. Save the file as .xlsx or .csv.");
         }
         throw new BadRequestException("Only .csv and .xlsx files can be imported");
-    }
-
-    private static String cleanFileName(String original) {
-        String name = original == null ? "" : original;
-        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        name = name.replaceAll("[\\p{Cntrl}\\u2028\\u2029]+", "").strip();
-        if (name.isEmpty()) {
-            throw new BadRequestException("The file has no name");
-        }
-        return name;
     }
 
     private ImportJob getOwned(Long userId, Long id) {
