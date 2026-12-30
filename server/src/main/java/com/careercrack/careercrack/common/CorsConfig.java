@@ -10,13 +10,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class CorsConfig {
-    @Value("${client.urls}")
-    private String CLIENT_URLS;
+    private final String clientUrls;
+
+    public CorsConfig(@Value("${client.urls}") String clientUrls) {
+        this.clientUrls = clientUrls;
+    }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(CLIENT_URLS));
+        configuration.setAllowedOrigins(List.of(clientUrls));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
