@@ -2,6 +2,7 @@
 // The data library is set up to behave as the pages did when they loaded their data by hand.
 import {
   focusManager,
+  notifyManager,
   onlineManager,
   QueryObserver,
 } from "@tanstack/react-query";
@@ -82,4 +83,20 @@ it("keeps nothing once the page that asked for it is closed", async () => {
   await tick();
 
   expect(client.getQueryData(["list"])).toBeUndefined();
+});
+
+// the pages change what they show as soon as they are told to, not a moment later
+it("tells the page about a change as soon as it is made", async () => {
+  const client = createQueryClient();
+  const observer = open(client, async () => ["a"]);
+  await vi.waitFor(() =>
+    expect(observer.getCurrentResult().isSuccess).toBe(true),
+  );
+  const seen = vi.fn();
+  // subscribed the way the React hooks are
+  observer.subscribe(notifyManager.batchCalls(seen));
+
+  client.setQueryData(["list"], ["b"]);
+
+  expect(seen).toHaveBeenCalledWith(expect.objectContaining({ data: ["b"] }));
 });
