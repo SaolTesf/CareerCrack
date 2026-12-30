@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.PageRequests;
 import com.careercrack.careercrack.common.PageResponse;

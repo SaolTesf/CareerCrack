@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.PageRequests;
 import com.careercrack.careercrack.common.PageResponse;
@@ -20,11 +21,11 @@ import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;
 import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.JobApplication;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ApplicationStatusHistoryRepository;
 import com.careercrack.careercrack.repositories.ContactRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.repositories.JobApplicationSpecifications;
+import com.careercrack.careercrack.user.User;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.auth;
 
 import com.careercrack.careercrack.common.SecurityErrorWriter;
 import org.springframework.context.annotation.Bean;

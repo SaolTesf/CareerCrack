@@ -1,11 +1,11 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.User;
+import com.careercrack.careercrack.user.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;

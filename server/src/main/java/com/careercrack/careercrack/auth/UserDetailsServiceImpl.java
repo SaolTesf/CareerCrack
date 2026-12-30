@@ -1,7 +1,7 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.auth;
 
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.User;
+import com.careercrack.careercrack.user.UserRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

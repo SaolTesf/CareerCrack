@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.user.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Email;

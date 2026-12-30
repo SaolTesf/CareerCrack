@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
@@ -11,9 +12,9 @@ import com.careercrack.careercrack.dtos.CompanyRequest;
 import com.careercrack.careercrack.dtos.CompanyResponse;
 import com.careercrack.careercrack.mappers.CompanyMapper;
 import com.careercrack.careercrack.models.Company;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.CompanyRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import com.careercrack.careercrack.user.User;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;

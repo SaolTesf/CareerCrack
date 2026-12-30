@@ -1,7 +1,7 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.auth;
 
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.User;
+import com.careercrack.careercrack.user.UserRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;

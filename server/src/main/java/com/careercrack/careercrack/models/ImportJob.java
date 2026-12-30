@@ -2,6 +2,7 @@ package com.careercrack.careercrack.models;
 
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.enums.ImportStatus;
+import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

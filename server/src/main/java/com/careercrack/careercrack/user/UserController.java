@@ -1,13 +1,12 @@
 // UserController.java
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.user;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.auth.dto.TokenResponse;
 import com.careercrack.careercrack.common.RateLimiter;
-import com.careercrack.careercrack.dtos.ChangePasswordRequest;
-import com.careercrack.careercrack.dtos.TokenResponse;
-import com.careercrack.careercrack.dtos.UpdateUserRequest;
-import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.services.CurrentUserService;
-import com.careercrack.careercrack.services.UserService;
+import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
+import com.careercrack.careercrack.user.dto.UpdateUserRequest;
+import com.careercrack.careercrack.user.dto.UserResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Optional;

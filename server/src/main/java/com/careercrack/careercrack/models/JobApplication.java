@@ -3,6 +3,7 @@ package com.careercrack.careercrack.models;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.enums.WorkMode;
+import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;

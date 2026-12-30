@@ -8,14 +8,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ContactRequest;
 import com.careercrack.careercrack.dtos.ContactResponse;
 import com.careercrack.careercrack.mappers.ContactMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ContactRepository;
+import com.careercrack.careercrack.user.User;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

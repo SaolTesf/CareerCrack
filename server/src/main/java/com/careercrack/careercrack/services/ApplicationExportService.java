@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.models.JobApplication;

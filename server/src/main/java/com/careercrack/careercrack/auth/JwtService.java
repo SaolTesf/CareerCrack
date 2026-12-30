@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.auth;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

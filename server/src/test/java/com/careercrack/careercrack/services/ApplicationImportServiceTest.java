@@ -11,13 +11,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ServerBusyException;
 import com.careercrack.careercrack.config.ImportProperties;
 import com.careercrack.careercrack.mappers.ImportJobMapper;
 import com.careercrack.careercrack.models.ImportJob;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ImportJobRepository;
+import com.careercrack.careercrack.user.User;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,15 +1,14 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.auth;
 
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.InvalidCredentialsException;
 import com.careercrack.careercrack.common.RateLimiter;
 import com.careercrack.careercrack.common.Text;
-import com.careercrack.careercrack.config.UserDetailsServiceImpl;
-import com.careercrack.careercrack.controllers.AuthController;
-import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.mappers.UserMapper;
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.User;
+import com.careercrack.careercrack.user.UserMapper;
+import com.careercrack.careercrack.user.UserRepository;
+import com.careercrack.careercrack.user.UserService;
+import com.careercrack.careercrack.user.dto.UserResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

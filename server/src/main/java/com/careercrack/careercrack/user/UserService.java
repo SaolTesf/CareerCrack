@@ -1,17 +1,16 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.user;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.auth.JwtService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.PasswordRules;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.SqlExceptionUtils;
 import com.careercrack.careercrack.common.Text;
-import com.careercrack.careercrack.dtos.ChangePasswordRequest;
-import com.careercrack.careercrack.dtos.UpdateUserRequest;
-import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.mappers.UserMapper;
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
+import com.careercrack.careercrack.user.dto.UpdateUserRequest;
+import com.careercrack.careercrack.user.dto.UserResponse;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;

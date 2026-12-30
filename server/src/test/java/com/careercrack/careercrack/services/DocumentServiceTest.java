@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
@@ -21,9 +22,9 @@ import com.careercrack.careercrack.enums.DocumentType;
 import com.careercrack.careercrack.mappers.DocumentMapper;
 import com.careercrack.careercrack.models.Document;
 import com.careercrack.careercrack.models.JobApplication;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.DocumentRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import com.careercrack.careercrack.user.User;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

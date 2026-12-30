@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.Text;
@@ -10,9 +11,9 @@ import com.careercrack.careercrack.enums.Status;
 import com.careercrack.careercrack.mappers.ProblemMapper;
 import com.careercrack.careercrack.models.Problem;
 import com.careercrack.careercrack.models.ProblemCategory;
-import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
 import com.careercrack.careercrack.repositories.ProblemRepository;
+import com.careercrack.careercrack.user.User;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;

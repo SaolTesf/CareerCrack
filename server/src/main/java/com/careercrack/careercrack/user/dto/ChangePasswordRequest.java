@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.user.dto;
 
 import com.careercrack.careercrack.common.PasswordRules;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;

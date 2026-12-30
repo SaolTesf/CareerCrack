@@ -1,8 +1,7 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.auth;
 
 import com.careercrack.careercrack.common.SecurityErrorWriter;
-import com.careercrack.careercrack.repositories.UserRepository;
-import com.careercrack.careercrack.services.JwtService;
+import com.careercrack.careercrack.user.UserRepository;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

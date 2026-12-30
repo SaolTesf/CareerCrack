@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.user;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;

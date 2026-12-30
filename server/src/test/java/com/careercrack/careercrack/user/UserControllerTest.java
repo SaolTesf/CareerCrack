@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.user;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -10,13 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.GlobalExceptionHandler;
 import com.careercrack.careercrack.common.RateLimiter;
-import com.careercrack.careercrack.dtos.ChangePasswordRequest;
-import com.careercrack.careercrack.dtos.UpdateUserRequest;
-import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.services.CurrentUserService;
-import com.careercrack.careercrack.services.UserService;
+import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
+import com.careercrack.careercrack.user.dto.UpdateUserRequest;
+import com.careercrack.careercrack.user.dto.UserResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

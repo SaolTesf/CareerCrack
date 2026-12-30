@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,15 +8,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.auth.JwtService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
-import com.careercrack.careercrack.dtos.ChangePasswordRequest;
-import com.careercrack.careercrack.dtos.UpdateUserRequest;
-import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.mappers.UserMapper;
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
+import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
+import com.careercrack.careercrack.user.dto.UpdateUserRequest;
+import com.careercrack.careercrack.user.dto.UserResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
