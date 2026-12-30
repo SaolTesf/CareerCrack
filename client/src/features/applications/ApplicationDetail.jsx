@@ -4,7 +4,7 @@ import { activityService } from "./activityService";
 import { applicationService } from "./applicationService";
 import { companyService } from "../companies/api";
 import { contactService } from "../contacts/api";
-import { documentService } from "../documents/documentService";
+import { documentService } from "../documents/api";
 import { eventService } from "../calendar/eventService";
 import {
   ACTIVITY_TYPES,

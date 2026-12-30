@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardService } from "../dashboard/dashboardService";
-import { documentService } from "../documents/documentService";
+import { documentService } from "../documents/api";
 import { problemService } from "../problems/problemService";
 import { errorText } from "../../shared/errorText";
 
