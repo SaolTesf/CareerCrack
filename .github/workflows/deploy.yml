@@ -67,6 +67,45 @@ jobs:
           npm test
           VITE_API_KEY=/api npm run build
 
+  # Pull requests only: nothing here is needed to deploy.
+  checks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Java formatting
+        working-directory: server
+        run: ./mvnw -B spotless:check
+      - name: Install website packages
+        working-directory: client
+        run: npm ci
+      - name: Website formatting
+        working-directory: client
+        run: npm run format:check
+      - name: Website lint
+        working-directory: client
+        run: npm run lint
+      - name: Website package audit
+        working-directory: client
+        run: npm audit
+
+  docker-image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build .
+
   deploy:
     needs: [test-server, test-client]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
