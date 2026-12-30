@@ -1,5 +1,7 @@
 package com.careercrack.careercrack.auth;
 
+import com.careercrack.careercrack.auth.dto.AuthResponse;
+import com.careercrack.careercrack.auth.dto.RegisterRequest;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.InvalidCredentialsException;
 import com.careercrack.careercrack.common.RateLimiter;
@@ -61,7 +63,7 @@ public class AuthService {
         this.rateLimiter = rateLimiter;
     }
 
-    public AuthController.AuthResponse login(String identifier, String password) {
+    public AuthResponse login(String identifier, String password) {
         // only to know whose count to use, and whom to name in the log
         Optional<User> known = userDetailsService.find(identifier);
         String typed = loginBucket("login:", identifier);
@@ -90,10 +92,10 @@ public class AuthService {
         rateLimiter.reset(account);
         // the version comes from the same read as the password, so a login with a password that is being replaced
         // gets a token that is already out of date
-        return new AuthController.AuthResponse(token(user), userMapper.toDto(user));
+        return new AuthResponse(token(user), userMapper.toDto(user));
     }
 
-    public AuthController.AuthResponse register(AuthController.RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request) {
         // an older username may look like an address, and an address always means its owner, so that one is taken too
         if (userService.existByEmail(request.getEmail()) || userService.existByUsername(request.getEmail())) {
             throw new DuplicateResourceException("Email is already in use");
@@ -109,7 +111,7 @@ public class AuthService {
         user.setEmail(Text.lowerCase(request.getEmail()));
         user.setHashedPassword(passwordEncoder.encode(request.getPlainPassword()));
         UserResponse created = userService.createUser(user);
-        return new AuthController.AuthResponse(token(user), created);
+        return new AuthResponse(token(user), created);
     }
 
     /** Ends every login of the current user, on all devices. */
