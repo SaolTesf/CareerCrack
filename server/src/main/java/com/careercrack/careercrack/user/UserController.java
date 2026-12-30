@@ -1,0 +1,72 @@
+// UserController.java
+package com.careercrack.careercrack.user;
+
+import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.auth.dto.TokenResponse;
+import com.careercrack.careercrack.common.RateLimiter;
+import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
+import com.careercrack.careercrack.user.dto.UpdateUserRequest;
+import com.careercrack.careercrack.user.dto.UserResponse;
+import jakarta.validation.Valid;
+import java.time.Duration;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+    private final UserService userService;
+    private final RateLimiter rateLimiter;
+    private final CurrentUserService currentUserService;
+
+    public UserController(UserService userService, RateLimiter rateLimiter, CurrentUserService currentUserService) {
+        this.userService = userService;
+        this.rateLimiter = rateLimiter;
+        this.currentUserService = currentUserService;
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+        UserResponse user = userService.findSelfById(id);
+        log.info("Fetching user with ID: {}", id);
+        return ResponseEntity.ok(user);
+    }
+
+    @GetMapping("/email-check/{email}")
+    public ResponseEntity<Boolean> existsByEmail(@PathVariable String email) {
+        Boolean exists = userService.existByEmail(email);
+        log.info("Email existence check for {}: {}", email, exists);
+        return ResponseEntity.ok(exists);
+    }
+
+    @GetMapping("/username-check/{username}")
+    public ResponseEntity<Boolean> existByUsername(@PathVariable String username) {
+        Boolean exist = userService.existByUsername(username);
+        log.info("Username existence check for {}: {}", username, exist);
+        return ResponseEntity.ok(exist);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<UserResponse> updateUser(
+            @PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
+        UserResponse updatedUser = userService.updateProfile(id, request);
+        log.info("Updating user with ID: {}", id);
+        return ResponseEntity.ok(updatedUser);
+    }
+
+    @PutMapping("/me/password")
+    public ResponseEntity<TokenResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        // it checks a password, so guessing with a stolen token has to be slow too
+        rateLimiter.attempt("password:" + currentUserService.getCurrentUserId(), 10, Duration.ofMinutes(15));
+        return ResponseEntity.ok(new TokenResponse(userService.changePassword(request)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        log.info("Deleted user with ID: {}", id);
+        return ResponseEntity.ok().build();
+    }
+}

@@ -4,7 +4,7 @@ import { buildQuery } from "./buildQuery";
 const PAGE_SIZE = 100;
 
 // params: { page, size, sortBy, ascending } -> all optional
-// Returns a Spring Page: { content, totalPages, totalElements, number, size, ... }
+// Returns a page: { content, number, size, totalElements, totalPages, first, last }
 export const problemService = {
   getAll(params) {
     return apiClient.get(`/problems${buildQuery(params)}`);

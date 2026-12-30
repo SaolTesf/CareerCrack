@@ -17,10 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.careercrack.careercrack.models.User;
-import com.careercrack.careercrack.repositories.UserRepository;
-import com.careercrack.careercrack.services.RateLimiter;
+import com.careercrack.careercrack.common.RateLimiter;
 import com.careercrack.careercrack.support.ApiTest;
+import com.careercrack.careercrack.user.User;
+import com.careercrack.careercrack.user.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
 import java.util.List;
