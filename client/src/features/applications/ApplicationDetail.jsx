@@ -5,7 +5,7 @@ import { applicationService } from "./applicationService";
 import { companyService } from "../companies/api";
 import { contactService } from "../contacts/api";
 import { documentService } from "../documents/api";
-import { eventService } from "../calendar/eventService";
+import { eventService } from "../calendar/api";
 import {
   ACTIVITY_TYPES,
   APPLICATION_STATUSES,

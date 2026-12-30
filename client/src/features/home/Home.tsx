@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { eventService } from "../calendar/eventService";
+import type { CalendarEvent } from "../calendar/api";
+import { useCompleteEvent } from "../calendar/queries";
+import type { Dashboard } from "../dashboard/api";
 import { errorText } from "../../shared/errorText";
 import { computeProblemStats } from "../problems/problemStats";
 import {
@@ -19,9 +21,10 @@ import { RecentActivity } from "./components/RecentActivity";
 import { StatTile } from "./components/StatTile";
 import "./Home.css";
 
-const dismissedKeyFor = (userId) => `careercrack.onboardingDismissed.${userId}`;
+const dismissedKeyFor = (userId: number) =>
+  `careercrack.onboardingDismissed.${userId}`;
 
-const readDismissed = (userId) => {
+const readDismissed = (userId?: number) => {
   if (!userId) return false;
   try {
     return localStorage.getItem(dismissedKeyFor(userId)) === "true";
@@ -30,7 +33,7 @@ const readDismissed = (userId) => {
   }
 };
 
-const todayLabel = (date) =>
+const todayLabel = (date: Date) =>
   new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     month: "long",
@@ -42,19 +45,15 @@ export const Home = () => {
   const { dashboard, problems, resumes, status, reload } = useHomeData();
   const [toast, setToast] = useState("");
   const [dismissed, setDismissed] = useState(() => readDismissed(user?.id));
-  const [hiddenEvents, setHiddenEvents] = useState(() => new Set());
-  const toastTimer = useRef();
+  const completeEvent = useCompleteEvent();
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const name = user?.firstName?.trim() || user?.username?.trim() || "";
   const now = new Date();
-  const funnel = dashboard?.funnel || {};
+  const funnel: Partial<Dashboard["funnel"]> = dashboard?.funnel || {};
   const upcoming = dashboard?.upcomingEvents || [];
   const overdue = dashboard?.overdueEvents || [];
   const attention = attentionSummary(upcoming, overdue, now);
   const problemStats = useMemo(() => computeProblemStats(problems), [problems]);
-
-  useEffect(() => {
-    setDismissed(readDismissed(user?.id));
-  }, [user?.id]);
 
   useEffect(
     () => () => {
@@ -63,23 +62,16 @@ export const Home = () => {
     [],
   );
 
-  const notify = (message) => {
+  const notify = (message: string) => {
     clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current = setTimeout(() => setToast(""), 4000);
   };
 
-  const done = async (event) => {
-    setHiddenEvents((current) => new Set(current).add(event.id));
+  const done = async (event: CalendarEvent) => {
     try {
-      await eventService.setCompleted(event.id, true);
-      reload("dashboard");
+      await completeEvent(event, true);
     } catch (error) {
-      setHiddenEvents((current) => {
-        const next = new Set(current);
-        next.delete(event.id);
-        return next;
-      });
       notify(errorText(error));
     }
   };
@@ -105,12 +97,6 @@ export const Home = () => {
   });
   const showOnboarding =
     allReady && onboarding.done < onboarding.steps.length && !dismissed;
-  const filteredUpcoming = upcoming.filter(
-    (event) => !hiddenEvents.has(event.id),
-  );
-  const filteredOverdue = overdue.filter(
-    (event) => !hiddenEvents.has(event.id),
-  );
   const date = new Date();
 
   return (
@@ -123,10 +109,7 @@ export const Home = () => {
         <button
           type="button"
           className="hm-button"
-          onClick={() => {
-            setHiddenEvents(new Set());
-            reload();
-          }}
+          onClick={() => reload()}
           aria-label="Refresh Home data"
         >
           Refresh
@@ -220,8 +203,8 @@ export const Home = () => {
 
       <section className="hm-two-columns">
         <ComingUp
-          upcoming={filteredUpcoming}
-          overdue={filteredOverdue}
+          upcoming={upcoming}
+          overdue={overdue}
           status={status.dashboard}
           onRetry={() => reload("dashboard")}
           onDone={done}

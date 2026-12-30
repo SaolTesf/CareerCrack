@@ -1,13 +1,11 @@
 import { Link } from "react-router-dom";
+import { EVENT_TYPES } from "../../../shared/constants";
+import type { CalendarEvent } from "../../calendar/api";
 import { comingUp, formatEventTime } from "../homeUtils";
+import type { SourceStatus } from "../useHomeData";
 
-const EVENT_LABELS = {
-  FOLLOW_UP: "Follow-up",
-  INTERVIEW: "Interview",
-  ASSESSMENT: "Assessment",
-  OFFER_DEADLINE: "Offer deadline",
-  OTHER: "Other",
-};
+const eventName = (type: string) =>
+  EVENT_TYPES.find((item) => item.value === type)?.label || "Other";
 
 export const ComingUp = ({
   upcoming = [],
@@ -15,6 +13,12 @@ export const ComingUp = ({
   status,
   onRetry,
   onDone,
+}: {
+  upcoming?: CalendarEvent[];
+  overdue?: CalendarEvent[];
+  status?: SourceStatus;
+  onRetry: () => void;
+  onDone: (event: CalendarEvent) => void;
 }) => (
   <section
     className="hm-card hm-coming-up"
@@ -59,7 +63,7 @@ export const ComingUp = ({
                   <span className="hm-overdue-label">Overdue</span>
                 ) : null}
                 <span className="hm-event-chip">
-                  {EVENT_LABELS[event.eventType] || "Other"}
+                  {eventName(event.eventType)}
                 </span>
                 <strong>{event.title}</strong>
               </div>

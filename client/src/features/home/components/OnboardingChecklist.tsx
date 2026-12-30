@@ -1,6 +1,13 @@
 import { Link } from "react-router-dom";
+import type { onboardingSteps } from "../homeUtils";
 
-export const OnboardingChecklist = ({ progress, onDismiss }) => (
+export const OnboardingChecklist = ({
+  progress,
+  onDismiss,
+}: {
+  progress: ReturnType<typeof onboardingSteps>;
+  onDismiss: () => void;
+}) => (
   <section
     className="hm-card hm-onboarding"
     aria-labelledby="hm-onboarding-title"

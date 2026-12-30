@@ -1,11 +1,15 @@
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { ApiError, type FieldErrors } from "../../api/client";
 import { EVENT_TYPES } from "../../shared/constants";
+import { errorMessage } from "../../shared/errorText";
 import {
   dateTimeValueToInstant,
   localDateTimeValue,
   toApiBody,
 } from "../../shared/formatters";
 import { FieldError } from "../../shared/ui/Shared";
+import type { CalendarEvent, EventBody } from "./api";
 
 const presets = [
   ["NONE", "No reminder"],
@@ -16,33 +20,47 @@ const presets = [
   ["CUSTOM", "Custom"],
 ];
 
-export default function EventForm({ initial, onSave, onClose }) {
+export default function EventForm({
+  initial,
+  onSave,
+  onClose,
+}: {
+  // the event being edited, if it is not a new one
+  initial?: CalendarEvent;
+  onSave: (body: EventBody) => Promise<unknown>;
+  onClose: () => void;
+}) {
   const [form, setForm] = useState({
-    eventType: "OTHER",
-    title: "",
-    location: "",
-    completed: false,
-    notes: "",
-    ...initial,
+    eventType: initial?.eventType ?? "OTHER",
+    title: initial?.title ?? "",
+    location: initial?.location ?? "",
+    completed: initial?.completed ?? false,
+    notes: initial?.notes ?? "",
     eventAt: localDateTimeValue(initial?.eventAt),
     remindAt: localDateTimeValue(initial?.remindAt),
   });
   const [reminder, setReminder] = useState(
     initial?.remindAt ? "CUSTOM" : "NONE",
   );
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
-  const set = (key) => (event) =>
-    setForm((f) => ({ ...f, [key]: event.target.value }));
-  const submit = async (event) => {
+  const set =
+    (key: keyof typeof form) =>
+    (
+      event: ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) =>
+      setForm((f) => ({ ...f, [key]: event.target.value }));
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     const eventAt = dateTimeValueToInstant(form.eventAt);
-    let remindAt = null;
+    let remindAt: string | null = null;
     if (reminder === "AT") remindAt = eventAt;
     else if (["15", "60", "1440"].includes(reminder))
       remindAt = new Date(
-        new Date(eventAt).getTime() - Number(reminder) * 60000,
+        new Date(eventAt as string).getTime() - Number(reminder) * 60000,
       ).toISOString();
     else if (reminder === "CUSTOM")
       remindAt = dateTimeValueToInstant(form.remindAt);
@@ -59,11 +77,9 @@ export default function EventForm({ initial, onSave, onClose }) {
       await onSave(body);
       onClose();
     } catch (error) {
-      setErrors(error.fieldErrors || {});
-      if (!error.fieldErrors)
-        window.alert(
-          error.message || "Something went wrong. Please try again.",
-        );
+      const fieldErrors = error instanceof ApiError ? error.fieldErrors : null;
+      setErrors(fieldErrors || {});
+      if (!fieldErrors) window.alert(errorMessage(error));
     } finally {
       setSaving(false);
     }

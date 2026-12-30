@@ -1,6 +1,21 @@
 import { Link } from "react-router-dom";
+import type { SourceStatus } from "../useHomeData";
 
-export const StatTile = ({ label, value, detail, href, status, onRetry }) => (
+export const StatTile = ({
+  label,
+  value,
+  detail,
+  href,
+  status,
+  onRetry,
+}: {
+  label: string;
+  value: number | string;
+  detail?: string;
+  href: string;
+  status?: SourceStatus;
+  onRetry: () => void;
+}) => (
   <article className="hm-stat-tile" aria-busy={status?.state === "loading"}>
     {status?.state === "loading" ? (
       <div className="hm-skeleton" aria-label={`Loading ${label}`} />

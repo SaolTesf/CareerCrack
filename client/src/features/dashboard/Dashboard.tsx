@@ -1,85 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { dashboardService } from "./dashboardService";
-import { eventService } from "../calendar/eventService";
 import { APPLICATION_STATUSES } from "../../shared/constants";
-import {
-  formatDate,
-  formatInstant,
-  formatSalaryRange,
-} from "../../shared/formatters";
+import { errorMessage } from "../../shared/errorText";
+import { formatDate, formatSalaryRange } from "../../shared/formatters";
 import { EmptyState, Spinner, StatusBadge } from "../../shared/ui/Shared";
+import { useAlert } from "../../shared/useAlert";
+import type { CalendarEvent } from "../calendar/api";
+import { useCompleteEvent } from "../calendar/queries";
+import { EventList } from "./EventList";
+import { useDashboard } from "./queries";
 import "../../shared/ui/tracker.css";
 
-const errorText = (error) =>
-  error?.message || "Something went wrong. Please try again.";
-
-function EventList({ title, events = [], overdue = false, onComplete }) {
-  return (
-    <section className={`db-list ${overdue ? "overdue" : ""}`}>
-      <h2>{title}</h2>
-      {!events.length ? (
-        <EmptyState title={overdue ? "Nothing overdue" : "Nothing scheduled"} />
-      ) : (
-        events.map((event) => (
-          <div className="db-event" key={event.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={event.completed}
-                onChange={(e) => onComplete(event, e.target.checked)}
-              />
-            </label>
-            <div>
-              <Link to={`/applications/${event.applicationId}`}>
-                <strong>{event.title}</strong>
-              </Link>
-              <small>
-                {event.companyName} · {event.roleTitle}
-              </small>
-              <small>{formatInstant(event.eventAt)}</small>
-            </div>
-          </div>
-        ))
-      )}
-    </section>
-  );
-}
-
 export default function Dashboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const load = useCallback(() => {
-    setLoading(true);
-    dashboardService
-      .get()
-      .then(setData)
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, isFetching: loading, error: failure, refetch } = useDashboard();
+  const completeEvent = useCompleteEvent();
+  const [error, setError] = useAlert(failure);
+  // read again when the window gets the focus
   useEffect(() => {
-    load();
-    window.addEventListener("focus", load);
-    return () => window.removeEventListener("focus", load);
-  }, [load]);
-  const complete = async (event, completed) => {
-    const snapshot = data;
-    setData((current) => ({
-      ...current,
-      upcomingEvents: (current.upcomingEvents || []).filter(
-        (item) => !(item.id === event.id && completed),
-      ),
-      overdueEvents: (current.overdueEvents || []).filter(
-        (item) => !(item.id === event.id && completed),
-      ),
-    }));
+    const reload = () => void refetch();
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
+  }, [refetch]);
+  const complete = async (event: CalendarEvent, completed: boolean) => {
     try {
-      await eventService.setCompleted(event.id, completed);
-      load();
+      await completeEvent(event, completed);
     } catch (e) {
-      setData(snapshot);
-      setError(errorText(e));
+      setError(errorMessage(e));
     }
   };
   if (loading && !data)
@@ -158,11 +104,13 @@ export default function Dashboard() {
       <section className="db-visuals">
         <article className="db-panel">
           <h2>Application funnel</h2>
-          {[
-            ["Applied", funnel.applied],
-            ["Interviewed", funnel.interviewed],
-            ["Offers", funnel.offers],
-          ].map(([label, count]) => (
+          {(
+            [
+              ["Applied", funnel.applied],
+              ["Interviewed", funnel.interviewed],
+              ["Offers", funnel.offers],
+            ] as const
+          ).map(([label, count]) => (
             <div className="db-funnel-row" key={label}>
               <span>{label}</span>
               <div>

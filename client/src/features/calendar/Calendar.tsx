@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { eventService } from "./eventService";
 import { EVENT_TYPES } from "../../shared/constants";
+import { errorMessage } from "../../shared/errorText";
 import { formatInstant } from "../../shared/formatters";
+import { isWebLink } from "../../shared/links";
 import {
   ConfirmButton,
   EmptyState,
@@ -10,113 +12,72 @@ import {
   Spinner,
   StatusBadge,
 } from "../../shared/ui/Shared";
+import { useAlert } from "../../shared/useAlert";
+import type { CalendarEvent, EventBody } from "./api";
+import { dayKey, monthOf, weeksOf } from "./days";
 import EventForm from "./EventForm";
+import {
+  useCalendarEvents,
+  useCompleteEvent,
+  useDeleteEvent,
+  useSaveEvent,
+} from "./queries";
 import "../../shared/ui/tracker.css";
 
-const dayKey = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const startOfDay = (date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate());
-const errorText = (e) =>
-  e?.message || "Something went wrong. Please try again.";
-
 export default function Calendar() {
-  const [month, setMonth] = useState(
-    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  );
-  const [events, setEvents] = useState([]);
+  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const { days, from, to } = useMemo(() => weeksOf(month), [month]);
   const [showCompleted, setShowCompleted] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
-  const [editModal, setEditModal] = useState(null);
-  const [error, setError] = useState("");
-  const days = useMemo(() => {
-    const first = new Date(month.getFullYear(), month.getMonth(), 1);
-    const start = new Date(first);
-    start.setDate(first.getDate() - first.getDay());
-    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-    const end = new Date(last);
-    end.setDate(last.getDate() + (6 - last.getDay()));
-    return {
-      start,
-      end,
-      values: Array.from(
-        { length: Math.round((end - start) / 86400000) + 1 },
-        (_, i) =>
-          new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
-      ),
-    };
-  }, [month]);
-  const load = useCallback(() => {
-    setLoading(true);
-    const from = startOfDay(days.start).toISOString();
-    const to = new Date(
-      days.end.getFullYear(),
-      days.end.getMonth(),
-      days.end.getDate(),
-      23,
-      59,
-      59,
-      999,
-    ).toISOString();
-    eventService
-      .calendar({ from, to, includeCompleted: showCompleted })
-      .then((rows) => setEvents(rows || []))
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoading(false));
-  }, [days, showCompleted]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  const grouped = useMemo(
-    () =>
-      events.reduce((acc, event) => {
-        const key = dayKey(new Date(event.eventAt));
-        acc[key] ||= [];
-        acc[key].push(event);
-        return acc;
-      }, {}),
-    [events],
+  const { events, loading, failure } = useCalendarEvents({
+    from,
+    to,
+    includeCompleted: showCompleted,
+  });
+  const [error, setError] = useAlert(failure);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selected = events.find((event) => event.id === selectedId);
+  const [editing, setEditing] = useState<CalendarEvent | null>(null);
+  const completeEvent = useCompleteEvent();
+  const saveEvent = useSaveEvent();
+  const deleteEvent = useDeleteEvent();
+  const grouped = events.reduce<Record<string, CalendarEvent[]>>(
+    (groups, event) => {
+      const key = dayKey(new Date(event.eventAt));
+      groups[key] ||= [];
+      groups[key].push(event);
+      return groups;
+    },
+    {},
   );
   const monthLabel = month.toLocaleDateString(undefined, {
     month: "long",
     year: "numeric",
   });
-  const done = async (event, completed) => {
-    setEvents((list) =>
-      list.map((item) =>
-        item.id === event.id ? { ...item, completed } : item,
-      ),
-    );
+  const done = async (event: CalendarEvent, completed: boolean) => {
     try {
-      const saved = await eventService.setCompleted(event.id, completed);
-      setEvents((list) =>
-        list.map((item) => (item.id === event.id ? saved : item)),
-      );
+      await completeEvent(event, completed);
     } catch (e) {
-      setEvents((list) =>
-        list.map((item) => (item.id === event.id ? event : item)),
-      );
-      setSelected((current) => (current?.id === event.id ? event : current));
-      setError(errorText(e));
+      setError(errorMessage(e));
     }
   };
-  const saveEvent = async (body, event) => {
-    await eventService.update(event.applicationId, event.id, body);
-    setEditModal(null);
-    setSelected(null);
-    load();
+  const update = async (body: EventBody, event: CalendarEvent) => {
+    await saveEvent.mutateAsync({
+      applicationId: event.applicationId,
+      id: event.id,
+      body,
+    });
+    setEditing(null);
+    setSelectedId(null);
   };
-  const removeEvent = async (event) => {
+  const remove = async (event: CalendarEvent) => {
     try {
-      await eventService.remove(event.applicationId, event.id);
-      setSelected(null);
-      load();
+      await deleteEvent.mutateAsync(event);
+      setSelectedId(null);
     } catch (e) {
-      setError(errorText(e));
+      setError(errorMessage(e));
     }
   };
-  const renderEvent = (event, compact = false) => {
+  const renderEvent = (event: CalendarEvent, compact = false) => {
     const type = EVENT_TYPES.find((item) => item.value === event.eventType);
     const date = new Date(event.eventAt);
     const overdue = !event.completed && date < new Date();
@@ -125,8 +86,8 @@ export default function Calendar() {
         type="button"
         key={event.id}
         className={`ev-chip ${overdue ? "overdue" : ""} ${compact ? "agenda" : ""}`}
-        style={{ "--event-color": type?.color || "#8b98a5" }}
-        onClick={() => setSelected(event)}
+        style={{ "--event-color": type?.color || "#8b98a5" } as CSSProperties}
+        onClick={() => setSelectedId(event.id)}
       >
         <time>
           {date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
@@ -169,7 +130,10 @@ export default function Calendar() {
           >
             ‹
           </button>
-          <button className="cc-button" onClick={() => setMonth(new Date())}>
+          <button
+            className="cc-button"
+            onClick={() => setMonth(monthOf(new Date()))}
+          >
             Today
           </button>
           <button
@@ -194,7 +158,7 @@ export default function Calendar() {
                 {day}
               </div>
             ))}
-            {days.values.map((date) => {
+            {days.map((date) => {
               const key = dayKey(date);
               const activeMonth = date.getMonth() === month.getMonth();
               return (
@@ -231,7 +195,7 @@ export default function Calendar() {
         </>
       )}
       {selected && (
-        <Modal title={selected.title} onClose={() => setSelected(null)}>
+        <Modal title={selected.title} onClose={() => setSelectedId(null)}>
           <div className="ev-popover">
             <StatusBadge status={selected.eventType} items={EVENT_TYPES} />
             <p>
@@ -242,7 +206,7 @@ export default function Calendar() {
             <p>{formatInstant(selected.eventAt)}</p>
             {selected.location && (
               <p>
-                {/^https?:\/\//i.test(selected.location) ? (
+                {isWebLink(selected.location) ? (
                   <a
                     href={selected.location}
                     target="_blank"
@@ -260,32 +224,28 @@ export default function Calendar() {
               <input
                 type="checkbox"
                 checked={selected.completed}
-                onChange={async (e) => {
-                  const next = { ...selected, completed: e.target.checked };
-                  setSelected(next);
-                  await done(selected, e.target.checked);
-                }}
+                onChange={(e) => done(selected, e.target.checked)}
               />
               Done
             </label>
             <div className="tr-actions">
               <button
                 className="cc-button"
-                onClick={() => setEditModal(selected)}
+                onClick={() => setEditing(selected)}
               >
                 Edit
               </button>
-              <ConfirmButton onConfirm={() => removeEvent(selected)} />
+              <ConfirmButton onConfirm={() => remove(selected)} />
             </div>
           </div>
         </Modal>
       )}
-      {editModal && (
-        <Modal title="Edit event" onClose={() => setEditModal(null)}>
+      {editing && (
+        <Modal title="Edit event" onClose={() => setEditing(null)}>
           <EventForm
-            initial={editModal}
-            onSave={(body) => saveEvent(body, editModal)}
-            onClose={() => setEditModal(null)}
+            initial={editing}
+            onSave={(body) => update(body, editing)}
+            onClose={() => setEditing(null)}
           />
         </Modal>
       )}

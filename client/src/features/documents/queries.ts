@@ -1,17 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DocumentType } from "../../shared/constants";
 import { documentService, type DocumentDetails } from "./api";
 
 export const documentKeys = { all: ["documents"] as const };
 
-export const useDocuments = () => {
+// every version kept, or only those of one type
+export const useDocuments = (type?: DocumentType) => {
   const query = useQuery({
-    queryKey: documentKeys.all,
-    queryFn: async () => (await documentService.list()) || [],
+    queryKey: [...documentKeys.all, type ?? "every type"],
+    queryFn: async () => (await documentService.list(type)) || [],
   });
   return {
     documents: query.data ?? [],
     loading: query.isFetching,
     failure: query.error,
+    reload: query.refetch,
   };
 };
 

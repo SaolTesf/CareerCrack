@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { computeProblemStats } from "../../problems/problemStats";
+import type { SourceStatus } from "../useHomeData";
 
 const STATUS_LABELS = [
   ["TODO", "To do"],
@@ -9,8 +10,17 @@ const STATUS_LABELS = [
   ["MASTERED", "Mastered"],
 ];
 
-export const PrepProgress = ({ problems = [], status, onRetry }) => {
+export const PrepProgress = ({
+  problems = [],
+  status,
+  onRetry,
+}: {
+  problems?: unknown[];
+  status?: SourceStatus;
+  onRetry: () => void;
+}) => {
   const stats = computeProblemStats(problems);
+  const byStatus = stats.byStatus as Record<string, number>;
   const percentage = stats.total
     ? Math.round((stats.done / stats.total) * 100)
     : 0;
@@ -51,12 +61,12 @@ export const PrepProgress = ({ problems = [], status, onRetry }) => {
             aria-label="Problems by status"
           >
             {STATUS_LABELS.map(([key]) =>
-              stats.byStatus[key] ? (
+              byStatus[key] ? (
                 <span
                   key={key}
                   className={`hm-segment hm-${key.toLowerCase()}`}
-                  style={{ flexGrow: stats.byStatus[key] }}
-                  title={`${key}: ${stats.byStatus[key]}`}
+                  style={{ flexGrow: byStatus[key] }}
+                  title={`${key}: ${byStatus[key]}`}
                 />
               ) : null,
             )}
@@ -65,7 +75,7 @@ export const PrepProgress = ({ problems = [], status, onRetry }) => {
             {STATUS_LABELS.map(([key, label]) => (
               <li key={key}>
                 <span className={`hm-status-dot hm-${key.toLowerCase()}`} />
-                {label} <strong>{stats.byStatus[key] || 0}</strong>
+                {label} <strong>{byStatus[key] || 0}</strong>
               </li>
             ))}
           </ul>

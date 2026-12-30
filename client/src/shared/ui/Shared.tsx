@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Download, FieldErrors, Page } from "../../api/client";
-import type { Option } from "../constants";
 
 export const FieldError = ({
   errors,
@@ -171,7 +170,8 @@ export const StatusBadge = ({
   className = "",
 }: {
   status?: string | null;
-  items?: readonly Option[];
+  // a badge without a color of its own is grey
+  items?: readonly { value: string; label: string; color?: string }[];
   className?: string;
 }) => {
   const match = items?.find((item) => item.value === status);

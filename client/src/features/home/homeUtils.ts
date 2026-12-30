@@ -1,6 +1,8 @@
+import type { ApplicationStatus } from "../../shared/constants";
 import { timeAgo as sharedTimeAgo } from "../../shared/formatters";
+import type { CalendarEvent } from "../calendar/api";
 
-export const greetingFor = (date, name) => {
+export const greetingFor = (date: Date, name?: string | null) => {
   const firstName = typeof name === "string" ? name.trim() : "";
   if (!firstName) return "Welcome back";
   const hour = date.getHours();
@@ -9,23 +11,29 @@ export const greetingFor = (date, name) => {
   return `${greeting}, ${firstName}`;
 };
 
-export const activeApplicationCount = (byStatus = []) =>
+export const activeApplicationCount = (
+  byStatus: { status: ApplicationStatus; count: number }[] = [],
+) =>
   byStatus
     .filter((item) =>
       ["APPLIED", "INTERVIEWING", "OFFER_RECEIVED"].includes(item.status),
     )
     .reduce((total, item) => total + (Number(item.count) || 0), 0);
 
-export const comingUp = (upcoming = [], overdue = [], limit = 6) =>
+export const comingUp = (
+  upcoming: CalendarEvent[] = [],
+  overdue: CalendarEvent[] = [],
+  limit = 6,
+) =>
   [
     ...overdue.map((event) => ({ ...event, overdue: true })),
     ...upcoming.map((event) => ({ ...event, overdue: false })),
   ].slice(0, limit);
 
 export const attentionSummary = (
-  upcoming = [],
-  overdue = [],
-  now = new Date(),
+  upcoming: CalendarEvent[] = [],
+  overdue: CalendarEvent[] = [],
+  now: Date | number = new Date(),
 ) => {
   const nowMs = now instanceof Date ? now.getTime() : Number(now);
   const within48Hours = nowMs + 48 * 60 * 60 * 1000;
@@ -43,6 +51,11 @@ export const onboardingSteps = ({
   resumeCount = 0,
   problemTotal = 0,
   eventCount = 0,
+}: {
+  applicationTotal?: number;
+  resumeCount?: number;
+  problemTotal?: number;
+  eventCount?: number;
 } = {}) => {
   const steps = [
     {
@@ -73,7 +86,7 @@ export const onboardingSteps = ({
   return { steps, done: steps.filter((step) => step.done).length };
 };
 
-export const formatEventTime = (instantString) => {
+export const formatEventTime = (instantString: string) => {
   const date = new Date(instantString);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(undefined, {
