@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { exportService } from "../transfer/exportService";
+import { exportService } from "../transfer/api";
 import { errorText } from "../../shared/errorText";
 import { saveBlob } from "../../shared/ui/Shared";
 

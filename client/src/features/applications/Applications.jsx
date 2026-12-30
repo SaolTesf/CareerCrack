@@ -6,7 +6,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { applicationService } from "./applicationService";
-import { exportService } from "../transfer/exportService";
+import { exportService } from "../transfer/api";
 import { APPLICATION_STATUSES, WORK_MODES } from "../../shared/constants";
 import {
   formatDate,

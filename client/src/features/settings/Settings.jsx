@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { exportService } from "../transfer/exportService";
+import { exportService } from "../transfer/api";
 import { errorText } from "../../shared/errorText";
 import { saveBlob } from "../../shared/ui/Shared";
 import { DataSection } from "./DataSection";
