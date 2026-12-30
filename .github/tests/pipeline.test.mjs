@@ -11,11 +11,12 @@ const workflows = () =>
     /\.ya?ml$/.test(file),
   );
 
-// one job of a workflow, without its comment lines
+const withoutComments = (workflow) =>
+  read(`.github/workflows/${workflow}`).replace(/^\s*#.*\n/gm, "");
+
+// one job of a workflow
 const job = (workflow, name) => {
-  const lines = read(`.github/workflows/${workflow}`)
-    .split("\n")
-    .filter((line) => !/^\s*#/.test(line));
+  const lines = withoutComments(workflow).split("\n");
   const start = lines.indexOf(`  ${name}:`);
   assert.notEqual(start, -1, `no job called ${name} in ${workflow}`);
   const end = lines.findIndex((line, i) => i > start && /^ {0,2}\S/.test(line));
@@ -23,10 +24,11 @@ const job = (workflow, name) => {
 };
 
 test("every action is pinned to a full commit hash", () => {
+  // however the YAML spells it: "- uses:", "- { uses: ... }" or a quoted key
   const uses = workflows().flatMap((file) =>
     [
-      ...read(`.github/workflows/${file}`).matchAll(
-        /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm,
+      ...withoutComments(file).matchAll(
+        /\buses["']?\s*:\s*["']?([^\s"'#,}]+)/g,
       ),
     ].map(([, action]) => `${file}: ${action}`),
   );
@@ -49,7 +51,7 @@ test("the deploy job installs from lock files before it logs in to Google", () =
     before,
     /working-directory: \.github\/firebase-tools\n\s+run: npm ci --ignore-scripts$/m,
   );
-  // nothing is fetched from a package registry once the job holds the login
+  // no npm package is fetched once the job holds the login
   assert.doesNotMatch(after, /\b(npm|npx|yarn|pnpm|bunx?)\b/);
   assert.match(
     after,
@@ -94,11 +96,9 @@ test("production is built and deployed without restoring a cache", () => {
 
 test("only the deploy job can log in to Google, and the site is not built in it", () => {
   // the right to ask for the login belongs to a whole job, not to one of its steps
-  const everything = workflows()
-    .map((file) => read(`.github/workflows/${file}`))
-    .join("\n");
+  const everything = workflows().map(withoutComments).join("\n");
   assert.doesNotMatch(everything, /write-all/);
-  assert.equal(everything.match(/id-token:\s*write/g).length, 1);
+  assert.equal(everything.match(/id-token["']?\s*:\s*["']?write/g).length, 1);
   const deploy = job("deploy.yml", "deploy");
   assert.match(deploy, /id-token: write/);
   // the only package command left in it installs the deploy tool, without scripts
