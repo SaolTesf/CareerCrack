@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { authService } from "./authService";
+import { authService } from "./api";
 import { userService } from "../settings/userService";
 
 const reply = (status, body) => ({

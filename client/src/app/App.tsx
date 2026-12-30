@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { ProtectedRoute } from "./ProtectedRoute";
+import { ProtectedFrame } from "./ProtectedFrame";
 import { LoginSignup } from "../features/auth/LoginSignup";
 import { Home } from "../features/home/Home";
 import { AuthProvider, useAuth } from "../features/auth/AuthContext";
@@ -48,96 +48,20 @@ function AppRouter() {
         )}
         <Routes>
           <Route path="/login" element={<LoginSignup />} />
-          <Route
-            path="/home"
-            element={
-              <ProtectedRoute>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
           <Route path="/" element={<FrontPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/problems"
-            element={
-              <ProtectedRoute>
-                <Problems />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/applications/:id"
-            element={
-              <ProtectedRoute>
-                <ApplicationDetail />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/applications"
-            element={
-              <ProtectedRoute>
-                <Applications />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/calendar"
-            element={
-              <ProtectedRoute>
-                <Calendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/companies"
-            element={
-              <ProtectedRoute>
-                <Companies />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/contacts"
-            element={
-              <ProtectedRoute>
-                <Contacts />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/documents"
-            element={
-              <ProtectedRoute>
-                <Documents />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/import-export"
-            element={
-              <ProtectedRoute>
-                <ImportExport />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<ProtectedFrame />}>
+            <Route path="/home" element={<Home />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/problems" element={<Problems />} />
+            <Route path="/applications/:id" element={<ApplicationDetail />} />
+            <Route path="/applications" element={<Applications />} />
+            <Route path="/calendar" element={<Calendar />} />
+            <Route path="/companies" element={<Companies />} />
+            <Route path="/contacts" element={<Contacts />} />
+            <Route path="/documents" element={<Documents />} />
+            <Route path="/import-export" element={<ImportExport />} />
+            <Route path="/settings" element={<Settings />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

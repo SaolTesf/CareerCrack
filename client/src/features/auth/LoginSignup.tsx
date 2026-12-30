@@ -4,10 +4,11 @@ import "./LoginSignup.css";
 import { Login } from "./Login";
 import { SignUp } from "./SignUp";
 import { useAuth } from "./AuthContext";
+import type { Credentials, Registration } from "./api";
 
 export const LoginSignup = () => {
   const [searchParams] = useSearchParams();
-  const [action, setAction] = useState(
+  const [action, setAction] = useState<"Login" | "Sign Up">(
     searchParams.get("mode") === "login" ? "Login" : "Sign Up",
   );
   const {
@@ -21,7 +22,7 @@ export const LoginSignup = () => {
   } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const notice = location.state?.message;
+  const notice = (location.state as { message?: string } | null)?.message;
 
   // will navigate automatically when the user is authenticated
   useEffect(() => {
@@ -30,7 +31,7 @@ export const LoginSignup = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  const handleLogin = async (credentials) => {
+  const handleLogin = async (credentials: Credentials) => {
     try {
       await login(credentials);
       console.log("Login Successful");
@@ -39,7 +40,7 @@ export const LoginSignup = () => {
     }
   };
 
-  const handleRegister = async (userData) => {
+  const handleRegister = async (userData: Registration) => {
     try {
       await register(userData);
       console.log("Register Successful");
@@ -48,7 +49,7 @@ export const LoginSignup = () => {
     }
   };
 
-  const switchAction = (next) => {
+  const switchAction = (next: "Login" | "Sign Up") => {
     if (action === next || loading) return;
     clearError();
     setAction(next);

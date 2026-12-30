@@ -21,14 +21,20 @@ import minimizeHover from "../shared/assets/ui/minimize-hover.png";
 import closeHover from "../shared/assets/ui/close-hover.png";
 import "./Navbar.css";
 
-export const Navbar = ({ isMinimized, setIsMinimized }) => {
+export const Navbar = ({
+  isMinimized,
+  setIsMinimized,
+}: {
+  isMinimized: boolean;
+  setIsMinimized: (isMinimized: boolean) => void;
+}) => {
   const [isHovered, setIsHovered] = useState(false);
 
   const location = useLocation();
-  const selected = (path) =>
+  const selected = (path: string) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
 
-  let navbarImage =
+  const navbarImage =
     (isMinimized ? "open" : "minimize") +
     "-" +
     (isHovered ? "hover" : "nohover");

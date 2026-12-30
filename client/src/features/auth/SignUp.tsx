@@ -1,20 +1,20 @@
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { FaUser, FaIdCard, FaAt, FaLock } from "react-icons/fa";
 import { MdEmail } from "react-icons/md";
+import type { FieldErrors } from "../../api/client";
+import type { Registration } from "./api";
+import { TextField } from "./TextField";
 
-const InputField = ({ icon, error, ...inputProps }) => (
-  <div className={`input ${error ? "has-error" : ""}`}>
-    {icon}
-    <input aria-invalid={!!error} {...inputProps} />
-    {error && (
-      <span className="field-error" role="alert">
-        {error}
-      </span>
-    )}
-  </div>
-);
-
-export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
+export const SignUp = ({
+  onSubmit,
+  loading,
+  fieldErrors = {},
+}: {
+  onSubmit: (userData: Registration) => Promise<void>;
+  loading: boolean;
+  fieldErrors?: FieldErrors | null;
+}) => {
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -23,21 +23,19 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
     username: "",
   });
 
-  const handleChange = (event) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (onSubmit) {
-      await onSubmit(formData);
-    }
+    await onSubmit(formData);
   };
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <InputField
+      <TextField
         icon={<FaUser />}
         id="first-name"
         name="firstName"
@@ -47,7 +45,7 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
         onChange={handleChange}
         error={fieldErrors?.firstName}
       />
-      <InputField
+      <TextField
         icon={<FaIdCard />}
         id="last-name"
         name="lastName"
@@ -57,7 +55,7 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
         onChange={handleChange}
         error={fieldErrors?.lastName}
       />
-      <InputField
+      <TextField
         icon={<MdEmail />}
         id="email"
         name="email"
@@ -67,7 +65,7 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
         onChange={handleChange}
         error={fieldErrors?.email}
       />
-      <InputField
+      <TextField
         icon={<FaLock />}
         id="plain-password"
         name="plainPassword"
@@ -77,7 +75,7 @@ export const SignUp = ({ onSubmit, loading, fieldErrors = {} }) => {
         onChange={handleChange}
         error={fieldErrors?.plainPassword}
       />
-      <InputField
+      <TextField
         icon={<FaAt />}
         id="username"
         name="username"

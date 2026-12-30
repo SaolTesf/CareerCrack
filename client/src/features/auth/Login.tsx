@@ -1,36 +1,34 @@
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { FaUser, FaLock } from "react-icons/fa";
+import type { FieldErrors } from "../../api/client";
+import type { Credentials } from "./api";
+import { TextField } from "./TextField";
 
-const InputField = ({ icon, error, ...inputProps }) => (
-  <div className={`input ${error ? "has-error" : ""}`}>
-    {icon}
-    <input aria-invalid={!!error} {...inputProps} />
-    {error && (
-      <span className="field-error" role="alert">
-        {error}
-      </span>
-    )}
-  </div>
-);
-
-export const Login = ({ onSubmit, loading, fieldErrors = {} }) => {
+export const Login = ({
+  onSubmit,
+  loading,
+  fieldErrors = {},
+}: {
+  onSubmit: (credentials: Credentials) => Promise<void>;
+  loading: boolean;
+  fieldErrors?: FieldErrors | null;
+}) => {
   const [formData, setFormData] = useState({ identifier: "", password: "" });
 
-  const handleChange = (event) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (onSubmit) {
-      await onSubmit(formData);
-    }
+    await onSubmit(formData);
   };
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <InputField
+      <TextField
         icon={<FaUser />}
         id="username-email"
         name="identifier"
@@ -40,7 +38,7 @@ export const Login = ({ onSubmit, loading, fieldErrors = {} }) => {
         onChange={handleChange}
         error={fieldErrors?.identifier}
       />
-      <InputField
+      <TextField
         icon={<FaLock />}
         id="password"
         name="password"
