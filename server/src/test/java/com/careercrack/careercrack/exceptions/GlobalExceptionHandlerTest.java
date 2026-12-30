@@ -8,6 +8,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -52,6 +54,15 @@ class GlobalExceptionHandlerTest {
         assertResponse(response, HttpStatus.CONFLICT, "A company with that name already exists");
         assertSafeBody(response);
         assertCauseLogged("23505");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"users_email_lower_key, Email is already in use", "users_username_lower_key, Username is already taken"})
+    void namesWhatWasTakenWhenOnlyTheCapitalsDiffer(String index, String message) {
+        ResponseEntity<ErrorResponse> response = handle("23505", index, "POST");
+
+        assertResponse(response, HttpStatus.CONFLICT, message);
+        assertSafeBody(response);
     }
 
     @Test

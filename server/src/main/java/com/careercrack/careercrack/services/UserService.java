@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -72,7 +73,7 @@ public class UserService {
         requireSelf(id);
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        String email = request.email().trim();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (!existingUser.getEmail().equalsIgnoreCase(email)
                 && userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
             throw emailConflict();
@@ -142,6 +143,7 @@ public class UserService {
     private static boolean isEmailUniqueViolation(SQLException sqlException, String constraintName) {
         return sqlException != null
                 && "23505".equals(sqlException.getSQLState())
-                && (constraintName == null || "users_email_key".equals(constraintName));
+                && (constraintName == null || "users_email_key".equals(constraintName)
+                        || "users_email_lower_key".equals(constraintName));
     }
 }

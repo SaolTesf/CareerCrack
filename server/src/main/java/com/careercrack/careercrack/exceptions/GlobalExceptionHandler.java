@@ -46,6 +46,8 @@ public class GlobalExceptionHandler {
             Map.entry("import_jobs_pkey", "An import with that ID already exists"),
             Map.entry("users_username_key", "Username is already taken"),
             Map.entry("users_email_key", "Email is already in use"),
+            Map.entry("users_username_lower_key", "Username is already taken"),
+            Map.entry("users_email_lower_key", "Email is already in use"),
             Map.entry("problem_categories_name_key", "A problem category with that name already exists"),
             Map.entry("problem_categories_pkey", "A problem category with that ID already exists"),
             Map.entry("problem_resources_pkey", "A problem resource with that ID already exists"),
