@@ -84,13 +84,26 @@ test("the code scan does not leave its token on disk while it compiles", () => {
   );
 });
 
+test("the deploy job takes the very upload build-site made, before the login", () => {
+  const build = job("deploy.yml", "build-site");
+  assert.match(build, /site: \$\{\{ steps\.site\.outputs\.artifact-id \}\}$/m);
+  assert.match(
+    build,
+    /id: site\n\s+with:\n\s+name: site\n\s+path: client\/build$/m,
+  );
+  const deploy = job("deploy.yml", "deploy");
+  // by number: another job could upload something of the same name in the meantime
+  assert.match(
+    deploy.slice(0, deploy.indexOf("uses: google-github-actions/auth@")),
+    /artifact-ids: \$\{\{ needs\.build-site\.outputs\.site \}\}\n\s+path: client\/build$/m,
+  );
+});
+
 test("production is built and deployed without restoring a cache", () => {
   // other jobs fill the caches, so nothing that ships is made from one
   for (const name of ["build-site", "deploy"]) {
-    assert.doesNotMatch(
-      job("deploy.yml", name),
-      /^\s+cache(-dependency-path)?:|actions\/cache/m,
-    );
+    const steps = job("deploy.yml", name);
+    assert.doesNotMatch(steps, /^\s+cache(-dependency-path)?:|actions\/cache/m);
   }
 });
 
