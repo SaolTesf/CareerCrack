@@ -61,8 +61,6 @@ public interface JobApplicationRepository
 
     boolean existsByCompany_Id(Long companyId);
 
-    boolean existsByContacts_Id(Long contactId);
-
     boolean existsByDocuments_Id(Long documentId);
 
     // duplicate check for imports: same company, role title and applied date (no date on both counts as the same)

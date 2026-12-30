@@ -13,9 +13,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface ApplicationActivityRepository extends JpaRepository<ApplicationActivity, Long> {
 
-    @EntityGraph(attributePaths = "event")
-    Optional<ApplicationActivity> findByIdAndApplication_User_Id(Long id, Long userId);
-
     // for routes like /applications/{applicationId}/activities/{id}
     @EntityGraph(attributePaths = "event")
     Optional<ApplicationActivity> findByIdAndApplication_IdAndApplication_User_Id(

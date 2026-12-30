@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,10 +50,6 @@ public class ApplicationService {
             "location",
             "sortOrder",
             "company.name");
-
-    // stages that mean the application has been sent
-    private static final Set<ApplicationStatus> SENT_STAGES =
-            EnumSet.of(ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEWING, ApplicationStatus.OFFER_RECEIVED);
 
     private final JobApplicationRepository applicationRepository;
     private final ApplicationStatusHistoryRepository statusHistoryRepository;
@@ -171,9 +166,6 @@ public class ApplicationService {
 
         ApplicationStatus status = request.getStatus() != null ? request.getStatus() : ApplicationStatus.BOOKMARKED;
         application.setStatus(status);
-        if (application.getAppliedDate() == null && SENT_STAGES.contains(status)) {
-            application.setAppliedDate(LocalDate.now());
-        }
         application.setSortOrder(applicationRepository.findMaxSortOrder(user.getId(), status) + 1);
         application.recordInitialStatus();
 
@@ -259,16 +251,10 @@ public class ApplicationService {
     }
 
     /**
-     * Moves an application to a stage and a position (null = bottom). A different stage is recorded in the history,
-     * and the first time the application counts as sent it gets today's date as its applied date.
+     * Moves an application to a stage and a position (null = bottom). A different stage is recorded in the history.
      */
     private void changeStage(JobApplication application, Long userId, ApplicationStatus newStatus, Integer position) {
-        if (newStatus != application.getStatus()) {
-            application.changeStatus(newStatus);
-            if (application.getAppliedDate() == null && SENT_STAGES.contains(newStatus)) {
-                application.setAppliedDate(LocalDate.now());
-            }
-        }
+        application.changeStatus(newStatus);
         placeInColumn(application, userId, newStatus, position);
     }
 

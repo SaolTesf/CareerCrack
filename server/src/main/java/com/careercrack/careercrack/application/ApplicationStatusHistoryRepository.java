@@ -1,7 +1,5 @@
 package com.careercrack.careercrack.application;
 
-import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -21,15 +19,4 @@ public interface ApplicationStatusHistoryRepository extends JpaRepository<Applic
             """)
     List<ApplicationStatusHistory> findTimeline(
             @Param("applicationId") Long applicationId, @Param("userId") Long userId);
-
-    // Every move into one of the given stages since a date, e.g. INTERVIEWING per week for a chart.
-    @Query("""
-            select h from ApplicationStatusHistory h
-            where h.application.user.id = :userId and h.toStatus in :statuses and h.changedAt >= :since
-            order by h.changedAt
-            """)
-    List<ApplicationStatusHistory> findTransitionsSince(
-            @Param("userId") Long userId,
-            @Param("statuses") Collection<ApplicationStatus> statuses,
-            @Param("since") Instant since);
 }

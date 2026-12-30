@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.Getter;
@@ -37,6 +38,11 @@ import org.hibernate.annotations.UpdateTimestamp;
 @NoArgsConstructor
 @Table(name = "applications", schema = "careercrack")
 public class JobApplication {
+
+    // an application in one of these has been sent
+    private static final Set<ApplicationStatus> SENT_STAGES =
+            EnumSet.of(ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEWING, ApplicationStatus.OFFER_RECEIVED);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false)
@@ -181,38 +187,31 @@ public class JobApplication {
 
     // ---- helpers -------------------------------------------------------------------------------
 
-    /** Call once when a new application is created, so its history starts with the first status. */
+    /**
+     * Call once when a new application is created: its history starts with the first status, and one that has
+     * already been sent gets its applied date.
+     */
     public void recordInitialStatus() {
         if (statusHistory.isEmpty()) {
             statusHistory.add(new ApplicationStatusHistory(this, null, status));
         }
+        dateIfSent();
     }
 
-    /** Moves the application to a new stage and records it. Sets the applied date the first time it reaches APPLIED. */
+    /** Moves the application to a new stage and records it. Sets the applied date the first time it counts as sent. */
     public void changeStatus(ApplicationStatus newStatus) {
         if (newStatus == null || newStatus == status) {
             return;
         }
         statusHistory.add(new ApplicationStatusHistory(this, status, newStatus));
         status = newStatus;
-        if (newStatus == ApplicationStatus.APPLIED && appliedDate == null) {
+        dateIfSent();
+    }
+
+    // today's date, unless it has one, once it is in a stage that means it has been sent
+    private void dateIfSent() {
+        if (appliedDate == null && SENT_STAGES.contains(status)) {
             appliedDate = LocalDate.now();
         }
-    }
-
-    public void addContact(Contact contact) {
-        contacts.add(contact);
-    }
-
-    public void removeContact(Long contactId) {
-        contacts.removeIf(c -> c.getId().equals(contactId));
-    }
-
-    public void attachDocument(Document document) {
-        documents.add(document);
-    }
-
-    public void detachDocument(Long documentId) {
-        documents.removeIf(d -> d.getId().equals(documentId));
     }
 }

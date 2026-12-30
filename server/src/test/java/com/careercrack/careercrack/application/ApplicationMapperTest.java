@@ -151,8 +151,8 @@ class ApplicationMapperTest {
         application.setRoleTitle("Backend Engineer");
         application.setJobDescription("Build APIs");
         application.setStatus(ApplicationStatus.APPLIED);
-        application.addContact(contact(2L, "zed", acme));
-        application.addContact(contact(1L, "Anna", acme));
+        application.getContacts().add(contact(2L, "zed", acme));
+        application.getContacts().add(contact(1L, "Anna", acme));
         application.recordInitialStatus();
         ApplicationEvent interview = new ApplicationEvent();
         interview.setId(30L);
@@ -168,7 +168,7 @@ class ApplicationMapperTest {
         resume.setVersion(3);
         resume.setFileName("resume_v3.pdf");
         resume.setStorageKey("11111111-1111-1111-1111-111111111111");
-        application.attachDocument(resume);
+        application.getDocuments().add(resume);
 
         ApplicationResponse detail = mapper.toDetail(application);
 
