@@ -1,0 +1,50 @@
+// Keeps the protections of the delivery pipeline in place. Run: node --test .github/tests/pipeline.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const root = new URL("../../", import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+
+// one job of a workflow, without its comment lines
+const job = (workflow, name) => {
+  const lines = read(`.github/workflows/${workflow}`)
+    .split("\n")
+    .filter((line) => !/^\s*#/.test(line));
+  const start = lines.indexOf(`  ${name}:`);
+  assert.notEqual(start, -1, `no job called ${name} in ${workflow}`);
+  const end = lines.findIndex((line, i) => i > start && /^ {0,2}\S/.test(line));
+  return lines.slice(start, end === -1 ? undefined : end).join("\n");
+};
+
+test("the deploy job installs from lock files before it logs in to Google", () => {
+  const deploy = job("deploy.yml", "deploy");
+  const login = deploy.indexOf("uses: google-github-actions/auth@");
+  assert.notEqual(login, -1);
+  const before = deploy.slice(0, login);
+  const after = deploy.slice(login);
+
+  assert.match(
+    before,
+    /working-directory: \.github\/firebase-tools\n\s+run: npm ci --ignore-scripts$/m,
+  );
+  // nothing is fetched from a package registry once the job holds the login
+  assert.doesNotMatch(after, /\b(npm|npx|yarn|pnpm|bunx?)\b/);
+  assert.match(
+    after,
+    /\.\.\/\.github\/firebase-tools\/node_modules\/\.bin\/firebase deploy /,
+  );
+});
+
+test("the Firebase tool has an exact version and a complete lock file", () => {
+  const manifest = JSON.parse(read(".github/firebase-tools/package.json"));
+  const version = manifest.devDependencies["firebase-tools"];
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+
+  const lock = JSON.parse(read(".github/firebase-tools/package-lock.json"));
+  assert.equal(lock.packages["node_modules/firebase-tools"].version, version);
+  const unverified = Object.entries(lock.packages)
+    .filter(([path, pkg]) => path && !pkg.integrity)
+    .map(([path]) => path);
+  assert.deepEqual(unverified, []);
+});

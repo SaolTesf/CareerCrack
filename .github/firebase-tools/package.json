@@ -1,0 +1,8 @@
+{
+  "name": "firebase-tools-for-deploy",
+  "private": true,
+  "description": "The Firebase CLI the deploy workflow runs, installed from this lock file",
+  "devDependencies": {
+    "firebase-tools": "16.0.1"
+  }
+}
