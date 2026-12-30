@@ -2,6 +2,12 @@ import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
+import tseslint from "typescript-eslint";
+
+const rules = {
+  // Becomes an error once the pages load their data through a data library.
+  "react-hooks/set-state-in-effect": "warn",
+};
 
 export default defineConfig([
   globalIgnores(["build", "coverage", ".firebase"]),
@@ -12,10 +18,17 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    rules: {
-      // Becomes an error once the pages load their data through a data library.
-      "react-hooks/set-state-in-effect": "warn",
-    },
+    rules,
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+    ],
+    languageOptions: { globals: globals.browser },
+    rules,
   },
   {
     files: ["*.config.js"],

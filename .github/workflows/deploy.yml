@@ -100,6 +100,9 @@ jobs:
       - name: Website lint
         working-directory: client
         run: npm run lint
+      - name: Website type check
+        working-directory: client
+        run: npm run typecheck
       - name: Website package audit
         working-directory: client
         run: npm audit
