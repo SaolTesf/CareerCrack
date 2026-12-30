@@ -44,7 +44,7 @@ class UploadSizeTest extends ApiTest {
         HttpResponse<String> answer = upload(register(), TEN_MEGABYTES + 1);
 
         assertThat(answer.statusCode()).isEqualTo(413);
-        assertThat(answer.body()).contains("The uploaded file is too large");
+        assertThat(answer.body()).contains("\"error\":\"Payload Too Large\"", "The uploaded file is too large");
     }
 
     @Test

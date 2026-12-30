@@ -7,6 +7,7 @@ import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Storage;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.channels.Channels;
 import java.util.UUID;
@@ -38,9 +39,10 @@ public class GcsFileStorageService implements FileStorageService {
         String key = UUID.randomUUID().toString();
         BlobInfo blob = BlobInfo.newBuilder(BlobId.of(bucket, key)).build();
         try {
-            storage.create(blob, content);
+            // sent in one request, which needs the whole file at once; uploads are at most 10 MB
+            storage.create(blob, content.readAllBytes());
             return key;
-        } catch (com.google.cloud.storage.StorageException e) {
+        } catch (IOException | com.google.cloud.storage.StorageException e) {
             throw new StorageException("Could not save the file", e);
         }
     }

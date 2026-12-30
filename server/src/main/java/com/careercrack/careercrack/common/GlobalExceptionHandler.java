@@ -278,9 +278,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .body(new ErrorResponse(
-                        HttpStatus.PAYLOAD_TOO_LARGE.value(), "Payload Too Large", "The uploaded file is too large"));
+                        HttpStatus.CONTENT_TOO_LARGE.value(), "Payload Too Large", "The uploaded file is too large"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

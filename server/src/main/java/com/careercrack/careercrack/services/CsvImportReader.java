@@ -45,7 +45,7 @@ public class CsvImportReader implements ImportReader {
                 .setDelimiter(delimiter)
                 .setIgnoreEmptyLines(true)
                 .setIgnoreSurroundingSpaces(true)
-                .build();
+                .get();
 
         try (CSVParser parser = format.parse(limitSeparators(reader, delimiter))) {
             Iterator<CSVRecord> records = parser.iterator();
