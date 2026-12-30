@@ -3,7 +3,6 @@ import { contactService } from "./contactService";
 import { companyService } from "../companies/companyService";
 import { toApiBody, formatInstant } from "../../shared/formatters";
 import {
-  CompanyPicker,
   ConfirmButton,
   EmptyState,
   FieldError,
@@ -11,6 +10,7 @@ import {
   Pagination,
   Spinner,
 } from "../../shared/ui/Shared";
+import { CompanyPicker } from "../companies/CompanyPicker";
 import "../../shared/ui/tracker.css";
 
 const blank = {

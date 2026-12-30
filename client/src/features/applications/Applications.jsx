@@ -15,7 +15,6 @@ import {
   toApiBody,
 } from "../../shared/formatters";
 import {
-  CompanyPicker,
   EmptyState,
   FieldError,
   Modal,
@@ -24,6 +23,7 @@ import {
   StatusBadge,
   saveBlob,
 } from "../../shared/ui/Shared";
+import { CompanyPicker } from "../companies/CompanyPicker";
 import "../../shared/ui/tracker.css";
 import { usePreferences } from "../settings/usePreferences";
 

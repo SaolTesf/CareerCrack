@@ -4,7 +4,6 @@ import { companyService } from "./companyService";
 import { contactService } from "../contacts/contactService";
 import { toApiBody, formatInstant } from "../../shared/formatters";
 import {
-  CompanyPicker,
   ConfirmButton,
   EmptyState,
   FieldError,
@@ -12,6 +11,7 @@ import {
   Pagination,
   Spinner,
 } from "../../shared/ui/Shared";
+import { CompanyPicker } from "./CompanyPicker";
 import "../../shared/ui/tracker.css";
 
 const emptyCompany = {

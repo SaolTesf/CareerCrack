@@ -1,12 +1,56 @@
 const API_BASE_URL = import.meta.env.VITE_API_KEY;
 
+export type FieldErrors = Record<string, string>;
+
+/** A request the server refused: what to show, the HTTP status, and messages for single fields. */
+export class ApiError extends Error {
+  status: number;
+  fieldErrors: FieldErrors | null;
+
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors: FieldErrors | null,
+  ) {
+    super(message);
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+export interface Download {
+  blob: Blob;
+  filename: string | null;
+}
+
+/** A page of a list, as the server sends it. */
+export interface Page<T> {
+  content: T[];
+  number: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface RequestOptions extends Omit<RequestInit, "headers"> {
+  headers?: Record<string, string>;
+  // send no token, and do not sign out over a refusal
+  skipAuth?: boolean;
+  responseType?: "blob" | "text";
+}
+
 const resetSession = () => {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("auth:unauthorized"));
   }
 };
 
-const responseError = (response, data) => {
+const responseError = (
+  response: Response,
+  data: { message?: string; fieldErrors?: FieldErrors } | null,
+) => {
   const message =
     data?.message ||
     (response.status === 413
@@ -14,13 +58,10 @@ const responseError = (response, data) => {
       : response.status >= 500
         ? "Something went wrong. Please try again."
         : response.statusText || "Something went wrong.");
-  const error = new Error(message);
-  error.status = response.status;
-  error.fieldErrors = data?.fieldErrors || null;
-  return error;
+  return new ApiError(message, response.status, data?.fieldErrors || null);
 };
 
-const filenameFromDisposition = (header) => {
+const filenameFromDisposition = (header: string | null) => {
   if (!header) return null;
   const utf8 = header.match(/filename\*=UTF-8''([^;]+)/i);
   if (utf8) {
@@ -34,9 +75,12 @@ const filenameFromDisposition = (header) => {
 };
 
 export const apiClient = {
-  async request(endpoint, options = {}) {
+  async request<T = unknown>(
+    endpoint: string,
+    options: RequestOptions = {},
+  ): Promise<T> {
     const { skipAuth, responseType, ...rest } = options;
-    const headers = { ...rest.headers };
+    const headers: Record<string, string> = { ...rest.headers };
     const isForm =
       typeof FormData !== "undefined" && rest.body instanceof FormData;
     if (!isForm && !headers["Content-Type"])
@@ -67,63 +111,75 @@ export const apiClient = {
           filename: filenameFromDisposition(
             response.headers.get("Content-Disposition"),
           ),
-        };
+        } as T;
       }
-      return null;
+      return null as T;
     }
     const raw = await response.text();
-    if (!raw) return null;
-    if (responseType === "text") return raw;
+    if (!raw) return null as T;
+    if (responseType === "text") return raw as T;
     try {
-      return JSON.parse(raw);
+      return JSON.parse(raw) as T;
     } catch {
-      return raw;
+      return raw as T;
     }
   },
 
-  get(endpoint, options) {
-    return this.request(endpoint, { method: "GET", ...options });
+  get<T = unknown>(endpoint: string, options?: RequestOptions) {
+    return this.request<T>(endpoint, { method: "GET", ...options });
   },
-  getBlob(endpoint, options) {
-    return this.request(endpoint, {
+  getBlob(endpoint: string, options?: RequestOptions) {
+    return this.request<Download>(endpoint, {
       method: "GET",
       ...options,
       responseType: "blob",
     });
   },
-  post(endpoint, body, options) {
-    return this.request(endpoint, {
+  post<T = unknown>(
+    endpoint: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ) {
+    return this.request<T>(endpoint, {
       method: "POST",
       body: JSON.stringify(body),
       ...options,
     });
   },
-  postForm(endpoint, formData, options) {
+  postForm<T = unknown>(
+    endpoint: string,
+    formData: FormData,
+    options?: RequestOptions,
+  ) {
     const headers = { ...options?.headers };
     delete headers["Content-Type"];
     delete headers["content-type"];
-    return this.request(endpoint, {
+    return this.request<T>(endpoint, {
       method: "POST",
       body: formData,
       ...options,
       headers,
     });
   },
-  put(endpoint, body, options) {
-    return this.request(endpoint, {
+  put<T = unknown>(endpoint: string, body?: unknown, options?: RequestOptions) {
+    return this.request<T>(endpoint, {
       method: "PUT",
       body: JSON.stringify(body),
       ...options,
     });
   },
-  patch(endpoint, body, options) {
-    return this.request(endpoint, {
+  patch<T = unknown>(
+    endpoint: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ) {
+    return this.request<T>(endpoint, {
       method: "PATCH",
       body: JSON.stringify(body),
       ...options,
     });
   },
-  delete(endpoint, options) {
-    return this.request(endpoint, { method: "DELETE", ...options });
+  delete<T = null>(endpoint: string, options?: RequestOptions) {
+    return this.request<T>(endpoint, { method: "DELETE", ...options });
   },
 };

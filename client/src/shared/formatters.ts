@@ -1,4 +1,9 @@
-export const formatMoney = (amount, currency = "USD") => {
+type Amount = number | string | null | undefined;
+
+export const formatMoney = (
+  amount: Amount,
+  currency: string | null = "USD",
+) => {
   if (amount === null || amount === undefined || amount === "") return "";
   try {
     return new Intl.NumberFormat(undefined, {
@@ -12,10 +17,10 @@ export const formatMoney = (amount, currency = "USD") => {
 };
 
 export const formatSalaryRange = (
-  min,
-  max,
-  currency = "USD",
-  period = "YEARLY",
+  min: Amount,
+  max: Amount,
+  currency: string | null = "USD",
+  period: string | null = "YEARLY",
 ) => {
   const low =
     min === null || min === undefined || min === ""
@@ -31,7 +36,10 @@ export const formatSalaryRange = (
   return `${range} / ${period === "HOURLY" ? "hr" : "yr"}`;
 };
 
-export const formatDate = (value, options = {}) => {
+export const formatDate = (
+  value: string | null | undefined,
+  options: Intl.DateTimeFormatOptions = {},
+) => {
   if (!value) return "—";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return value;
@@ -40,7 +48,10 @@ export const formatDate = (value, options = {}) => {
   );
 };
 
-export const formatInstant = (value, options = {}) => {
+export const formatInstant = (
+  value: string | number | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = {},
+) => {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -52,7 +63,10 @@ export const formatInstant = (value, options = {}) => {
       }).format(date);
 };
 
-export const timeAgo = (value, now = Date.now()) => {
+export const timeAgo = (
+  value: string | null | undefined,
+  now: number | Date = Date.now(),
+) => {
   if (!value) return "—";
   const date = new Date(
     /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`,
@@ -61,7 +75,7 @@ export const timeAgo = (value, now = Date.now()) => {
   const nowMs = now instanceof Date ? now.getTime() : Number(now);
   const seconds = Math.round((date.getTime() - nowMs) / 1000);
   if (Math.abs(seconds) < 60) return "just now";
-  const units = [
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["year", 31536000],
     ["month", 2592000],
     ["week", 604800],
@@ -70,7 +84,7 @@ export const timeAgo = (value, now = Date.now()) => {
     ["minute", 60],
   ];
   const [unit, size] = units.find(([, size]) => Math.abs(seconds) >= size) || [
-    "second",
+    "second" as const,
     1,
   ];
   return new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
@@ -79,20 +93,23 @@ export const timeAgo = (value, now = Date.now()) => {
   );
 };
 
-export const toApiBody = (form) =>
+/** A form as the server takes it: text is trimmed, and empty text is null. */
+export const toApiBody = <T extends object>(form: T) =>
   Object.fromEntries(
     Object.entries(form).map(([key, value]) => [
       key,
       typeof value === "string" ? value.trim() || null : value,
     ]),
-  );
+  ) as { [K in keyof T]: T[K] extends string ? string | null : T[K] };
 
-export const localDateTimeValue = (instant) => {
+export const localDateTimeValue = (
+  instant: string | number | Date | null | undefined,
+) => {
   if (!instant) return "";
   const date = new Date(instant);
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-export const dateTimeValueToInstant = (value) =>
+export const dateTimeValueToInstant = (value: string | null | undefined) =>
   value ? new Date(value).toISOString() : null;
