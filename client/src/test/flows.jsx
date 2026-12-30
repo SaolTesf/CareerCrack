@@ -1,7 +1,7 @@
 // Shared by the flow tests: the whole app is rendered and only fetch is replaced.
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, vi } from "vitest";
-import App from "../App";
+import App from "../app/App";
 
 export const sam = {
   id: 1,
