@@ -307,6 +307,58 @@ it("keeps the form open and shows the server's field errors", async () => {
   expect(window.location.pathname).toBe("/applications");
 });
 
+it("saves a company that was typed over the one picked before", async () => {
+  const created = application(7, "Data Analyst", "Beta Inc", "APPLIED");
+  const api = fakeApi({
+    "GET /applications/board": board(),
+    "GET /companies/search": [{ id: 9, name: "Alpha Corp" }],
+    "POST /applications": reply(201, created),
+    "GET /applications/7": created,
+    "GET /applications/7/history": [],
+  });
+  await openBoard();
+  userEvent.click(
+    screen.getByRole("button", { name: "Add Applied application" }),
+  );
+  const form = dialog("Quick add — Applied");
+  const company = form.getByPlaceholderText("Search or type a company");
+  userEvent.type(company, "Al");
+  userEvent.click(await form.findByRole("button", { name: /^Alpha Corp/ }));
+
+  // the whole name is selected and another typed over it
+  userEvent.type(company, "{selectall}Beta Inc");
+  expect(company).toHaveValue("Beta Inc");
+  userEvent.type(
+    form.getByRole("textbox", { name: "Role title" }),
+    "Data Analyst",
+  );
+  userEvent.click(form.getByRole("button", { name: "Create" }));
+
+  await waitFor(() => expect(api.sent("POST /applications")).toHaveLength(1));
+  expect(api.sent("POST /applications")[0].body).toMatchObject({
+    companyId: null,
+    companyName: "Beta Inc",
+  });
+});
+
+it("opens in the view from the settings, whatever was switched to last time", async () => {
+  fakeApi({
+    "GET /applications/board": board(backend),
+    "GET /applications": page([]),
+    "GET /documents": [],
+  });
+  await openBoard();
+  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await screen.findByText("No applications found");
+
+  userEvent.click(screen.getByRole("link", { name: "Documents" }));
+  userEvent.click(screen.getByRole("link", { name: "Applications" }));
+
+  expect(
+    await screen.findByRole("heading", { level: 2, name: /^Applied/ }),
+  ).toBeInTheDocument();
+});
+
 it("adds an application straight into a stage", async () => {
   const created = application(6, "Data Analyst", "Initech", "INTERVIEWING");
   const api = fakeApi({

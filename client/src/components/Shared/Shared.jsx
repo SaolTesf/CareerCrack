@@ -179,9 +179,7 @@ export const CompanyPicker = ({
   const type = (text) => {
     setQuery(text);
     setOpen(true);
-    onChange?.(
-      text ? { companyName: text } : { companyId: null, companyName: "" },
-    );
+    onChange?.({ companyId: null, companyName: text });
   };
   const pick = (company) => {
     setQuery(company.name);
@@ -224,7 +222,7 @@ export const CompanyPicker = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onChange?.({ companyName: query.trim() });
+                  onChange?.({ companyId: null, companyName: query.trim() });
                   setOpen(false);
                 }}
               >

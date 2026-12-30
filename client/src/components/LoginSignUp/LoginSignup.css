@@ -122,18 +122,6 @@
   visibility: visible;
 }
 
-.forgot-password {
-  text-align: center;
-  margin-top: 30px;
-  color: gray;
-  font-size: 20px;
-}
-
-.forgot-password span {
-  color: black;
-  cursor: pointer;
-}
-
 .error-message {
   margin: 30px auto 0;
   width: 480px;

@@ -5,7 +5,6 @@ import {
   FaBriefcase,
   FaClipboardList,
   FaCog,
-  FaSearch,
   FaTachometerAlt,
   FaCalendarAlt,
   FaBuilding,
@@ -74,14 +73,6 @@ export const Navbar = ({ isMinimized, setIsMinimized }) => {
         <div className="logo-name">
           <img src={logo} alt="CareerCrack Logo" height="30px" />
           {!isMinimized && <span>CareerCrack</span>}
-        </div>
-        <div className="search">
-          <FaSearch />
-          <input
-            type="text"
-            onClick={() => isMinimized && handleNavbarToggle()}
-            placeholder="Search"
-          />
         </div>
       </div>
       <hr className="line-separator" />
