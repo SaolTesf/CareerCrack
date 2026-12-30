@@ -13,7 +13,7 @@ import com.careercrack.careercrack.contact.dto.ContactResponse;
 import com.careercrack.careercrack.document.Document;
 import com.careercrack.careercrack.document.DocumentMapperImpl;
 import com.careercrack.careercrack.document.DocumentType;
-import com.careercrack.careercrack.models.ImportJob;
+import com.careercrack.careercrack.transfer.ImportJob;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

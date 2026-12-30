@@ -3,7 +3,7 @@ package com.careercrack.careercrack.application;
 import com.careercrack.careercrack.company.Company;
 import com.careercrack.careercrack.contact.Contact;
 import com.careercrack.careercrack.document.Document;
-import com.careercrack.careercrack.models.ImportJob;
+import com.careercrack.careercrack.transfer.ImportJob;
 import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.AssertTrue;

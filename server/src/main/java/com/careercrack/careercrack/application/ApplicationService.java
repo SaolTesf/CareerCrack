@@ -18,7 +18,7 @@ import com.careercrack.careercrack.contact.Contact;
 import com.careercrack.careercrack.contact.ContactMapper;
 import com.careercrack.careercrack.contact.ContactRepository;
 import com.careercrack.careercrack.contact.dto.ContactResponse;
-import com.careercrack.careercrack.models.ImportJob;
+import com.careercrack.careercrack.transfer.ImportJob;
 import com.careercrack.careercrack.user.User;
 import java.time.LocalDate;
 import java.util.ArrayList;
