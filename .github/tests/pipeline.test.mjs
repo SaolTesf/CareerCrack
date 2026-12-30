@@ -5,6 +5,11 @@ import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
+// only YAML files: editors leave swap files and backups beside them
+const workflows = () =>
+  readdirSync(new URL(".github/workflows/", root)).filter((file) =>
+    /\.ya?ml$/.test(file),
+  );
 
 // one job of a workflow, without its comment lines
 const job = (workflow, name) => {
@@ -18,15 +23,13 @@ const job = (workflow, name) => {
 };
 
 test("every action is pinned to a full commit hash", () => {
-  const uses = readdirSync(new URL(".github/workflows/", root))
-    .filter((file) => /\.ya?ml$/.test(file))
-    .flatMap((file) =>
-      [
-        ...read(`.github/workflows/${file}`).matchAll(
-          /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm,
-        ),
-      ].map(([, action]) => `${file}: ${action}`),
-    );
+  const uses = workflows().flatMap((file) =>
+    [
+      ...read(`.github/workflows/${file}`).matchAll(
+        /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm,
+      ),
+    ].map(([, action]) => `${file}: ${action}`),
+  );
   assert.notEqual(uses.length, 0);
   // a tag can be moved to other code by whoever owns the action, a commit cannot
   assert.deepEqual(
@@ -54,12 +57,29 @@ test("the deploy job installs from lock files before it logs in to Google", () =
   );
 });
 
-test("production is deployed without restoring a cache", () => {
+test("production is built and deployed without restoring a cache", () => {
   // other jobs fill the caches, so nothing that ships is made from one
-  assert.doesNotMatch(
-    job("deploy.yml", "deploy"),
-    /^\s+cache(-dependency-path)?:|actions\/cache/m,
-  );
+  for (const name of ["build-site", "deploy"]) {
+    assert.doesNotMatch(
+      job("deploy.yml", name),
+      /^\s+cache(-dependency-path)?:|actions\/cache/m,
+    );
+  }
+});
+
+test("only the deploy job can log in to Google, and the site is not built in it", () => {
+  // the right to ask for the login belongs to a whole job, not to one of its steps
+  const everything = workflows()
+    .map((file) => read(`.github/workflows/${file}`))
+    .join("\n");
+  assert.doesNotMatch(everything, /write-all/);
+  assert.equal(everything.match(/id-token:\s*write/g).length, 1);
+  const deploy = job("deploy.yml", "deploy");
+  assert.match(deploy, /id-token: write/);
+  // the only package command left in it installs the deploy tool, without scripts
+  assert.deepEqual(deploy.match(/\b(npm|npx|yarn|pnpm|bunx?)\b.*/g), [
+    "npm ci --ignore-scripts",
+  ]);
 });
 
 test("the Firebase tool has an exact version and a complete lock file", () => {

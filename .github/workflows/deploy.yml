@@ -109,8 +109,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build .
 
-  deploy:
+  # The site is built apart from the deploy, in a job that cannot log in to Google, so that the packages
+  # used to build it never can.
+  build-site:
     needs: [test-server, test-client]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No cache: other jobs fill them, and nothing that ships should come from one.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - working-directory: client
+        run: npm ci && VITE_API_KEY=/api npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: client/build
+          if-no-files-found: error
+          # a re-run of the whole workflow builds the site again under the same name
+          overwrite: true
+          retention-days: 7
+
+  deploy:
+    needs: [test-server, test-client, build-site]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One production deploy at a time; never cancel one halfway.
@@ -128,15 +152,17 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      # Everything from npm is installed from a lock file, and the site is built, before the login.
-      - name: Build frontend
-        working-directory: client
-        run: npm ci && VITE_API_KEY=/api npm run build
-
-      # Without install scripts, so no code from these packages runs before the frontend is deployed with them.
+      # Installed from its lock file, without install scripts.
       - name: Install the Firebase tool
         working-directory: .github/firebase-tools
         run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: client/build
+      # stops here, before anything has changed, if the site did not arrive
+      - run: test -s client/build/index.html
 
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
