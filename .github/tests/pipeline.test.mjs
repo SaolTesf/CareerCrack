@@ -84,6 +84,15 @@ test("the code scan does not leave its token on disk while it compiles", () => {
   );
 });
 
+test("only a push to main builds and deploys the site", () => {
+  for (const name of ["build-site", "deploy"]) {
+    assert.match(
+      job("deploy.yml", name),
+      /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m,
+    );
+  }
+});
+
 test("the deploy job takes the very upload build-site made, before the login", () => {
   const build = job("deploy.yml", "build-site");
   assert.match(build, /site: \$\{\{ steps\.site\.outputs\.artifact-id \}\}$/m);
@@ -104,6 +113,8 @@ test("production is built and deployed without restoring a cache", () => {
   for (const name of ["build-site", "deploy"]) {
     const steps = job("deploy.yml", name);
     assert.doesNotMatch(steps, /^\s+cache(-dependency-path)?:|actions\/cache/m);
+    // or setup-node would cache by itself once package.json names a package manager
+    assert.match(steps, /package-manager-cache: false$/m);
   }
 });
 
