@@ -6,7 +6,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 /** applicationId, roleTitle and companyName are included so a calendar or dashboard can show where each event belongs. */
 @Getter
@@ -24,6 +23,6 @@ public class EventResponse {
     private Instant remindAt;
     private boolean completed;
     private String notes;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 }

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 import java.lang.reflect.Field;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,7 +26,7 @@ class DocumentMapperTest {
         document.setContentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
         document.setFileSize(20480L);
         document.setNotes("Shorter intro");
-        document.setCreatedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+        document.setCreatedAt(Instant.parse("2026-11-20T09:30:00Z"));
 
         DocumentResponse response = mapper.toResponse(document);
 
@@ -37,7 +37,7 @@ class DocumentMapperTest {
         assertThat(response.getFileName()).isEqualTo("acme_cover_v2.docx");
         assertThat(response.getFileSize()).isEqualTo(20480L);
         assertThat(response.getNotes()).isEqualTo("Shorter intro");
-        assertThat(response.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 11, 20, 9, 30));
+        assertThat(response.getCreatedAt()).isEqualTo(Instant.parse("2026-11-20T09:30:00Z"));
     }
 
     @Test

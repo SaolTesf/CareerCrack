@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /** There is deliberately no storageKey here: where the file lives on the server is never sent to the client. */
 @Getter
@@ -20,5 +20,5 @@ public class DocumentResponse {
     private String contentType;
     private Long fileSize;
     private String notes;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

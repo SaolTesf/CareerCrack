@@ -12,11 +12,6 @@ const PROBLEM_STATUSES = [
   { value: "MASTERED", label: "Mastered" },
 ];
 
-const utcTimestamp = (value) => {
-  if (!value) return "";
-  return /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`;
-};
-
 const RecentList = ({ title, children }) => (
   <section className="hm-recent-list">
     <h3>{title}</h3>
@@ -34,11 +29,7 @@ export const RecentActivity = ({
   now = new Date(),
 }) => {
   const recentProblems = [...problems]
-    .sort(
-      (a, b) =>
-        new Date(utcTimestamp(b.updatedAt)).getTime() -
-        new Date(utcTimestamp(a.updatedAt)).getTime(),
-    )
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
     .slice(0, 5);
   return (
     <section className="hm-card hm-recent-activity">

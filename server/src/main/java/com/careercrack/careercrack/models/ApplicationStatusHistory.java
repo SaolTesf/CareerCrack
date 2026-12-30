@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /** One row each time an application changes stage. The dashboard counts conversions from these rows. */
 @Entity
@@ -39,7 +39,7 @@ public class ApplicationStatusHistory {
     // set here instead of by the database so an import can record a past date
     @NotNull
     @Column(name = "changed_at", nullable = false, updatable = false)
-    private LocalDateTime changedAt = LocalDateTime.now();
+    private Instant changedAt = Instant.now();
 
     public ApplicationStatusHistory(JobApplication application, ApplicationStatus fromStatus, ApplicationStatus toStatus) {
         this.application = application;

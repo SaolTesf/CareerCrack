@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -15,5 +15,5 @@ public class StatusHistoryResponse {
     // null on the first row, when the application was created
     private ApplicationStatus fromStatus;
     private ApplicationStatus toStatus;
-    private LocalDateTime changedAt;
+    private Instant changedAt;
 }
