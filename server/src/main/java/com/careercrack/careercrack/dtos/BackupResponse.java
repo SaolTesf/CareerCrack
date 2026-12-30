@@ -1,10 +1,9 @@
 package com.careercrack.careercrack.dtos;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-
 import java.time.Instant;
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 /**
  * Everything the user has tracked, as one JSON document. Document files are not included, only their details.

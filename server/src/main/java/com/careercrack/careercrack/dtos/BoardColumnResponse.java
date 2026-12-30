@@ -1,9 +1,8 @@
 package com.careercrack.careercrack.dtos;
 
 import com.careercrack.careercrack.enums.ApplicationStatus;
-import lombok.Getter;
-
 import java.util.List;
+import lombok.Getter;
 
 /** One Kanban column. The board endpoint returns every stage in pipeline order, empty ones included. */
 @Getter

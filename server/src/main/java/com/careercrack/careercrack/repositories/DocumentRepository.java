@@ -2,13 +2,12 @@ package com.careercrack.careercrack.repositories;
 
 import com.careercrack.careercrack.enums.DocumentType;
 import com.careercrack.careercrack.models.Document;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /** Every lookup takes the user's id, so one user can never read or change another user's documents. */
 public interface DocumentRepository extends JpaRepository<Document, Long> {
@@ -34,7 +33,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
             select coalesce(max(d.version), 0) from Document d
             where d.user.id = :userId and d.docType = :docType and d.name = :name
             """)
-    Integer findMaxVersion(@Param("userId") Long userId, @Param("docType") DocumentType docType, @Param("name") String name);
+    Integer findMaxVersion(
+            @Param("userId") Long userId, @Param("docType") DocumentType docType, @Param("name") String name);
 
     // the versions attached to one application
     @Query("""

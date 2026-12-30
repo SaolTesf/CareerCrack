@@ -15,5 +15,4 @@ import org.mapstruct.ReportingPolicy;
         injectionStrategy = InjectionStrategy.CONSTRUCTOR,
         unmappedTargetPolicy = ReportingPolicy.ERROR,
         unmappedSourcePolicy = ReportingPolicy.IGNORE)
-public interface CentralMapperConfig {
-}
+public interface CentralMapperConfig {}

@@ -1,7 +1,6 @@
 package com.careercrack.careercrack.services;
 
 import com.careercrack.careercrack.exceptions.BadRequestException;
-
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -12,12 +11,10 @@ import java.util.Set;
 /** Works out which column of the file is which field. Shared by the CSV and Excel readers. */
 final class ImportHeaders {
 
-    private ImportHeaders() {
-    }
+    private ImportHeaders() {}
 
     /** column position -> field, plus the headers that were not recognised */
-    record Mapping(Map<Integer, ImportColumn> columns, List<String> ignored) {
-    }
+    record Mapping(Map<Integer, ImportColumn> columns, List<String> ignored) {}
 
     static Mapping map(List<String> headers) {
         Map<Integer, ImportColumn> columns = new LinkedHashMap<>();

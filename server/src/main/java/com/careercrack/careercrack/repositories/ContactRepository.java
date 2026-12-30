@@ -1,16 +1,15 @@
 package com.careercrack.careercrack.repositories;
 
 import com.careercrack.careercrack.models.Contact;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Every lookup takes the user's id, so one user can never read or change another user's contacts.

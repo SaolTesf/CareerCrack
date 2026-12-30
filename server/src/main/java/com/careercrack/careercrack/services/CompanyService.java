@@ -14,14 +14,13 @@ import com.careercrack.careercrack.repositories.CompanyRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.PageRequests;
 import com.careercrack.careercrack.utils.Text;
+import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Set;
 
 @Service
 public class CompanyService {
@@ -48,7 +47,8 @@ public class CompanyService {
     public PageResponse<CompanyResponse> list(int page, int size, String sortBy, boolean ascending) {
         Long userId = currentUserService.getCurrentUserId();
         Pageable pageable = PageRequests.of(page, size, sortBy, ascending, SORT_FIELDS);
-        return PageResponse.from(companyRepository.findAllByUser_Id(userId, pageable).map(companyMapper::toResponse));
+        return PageResponse.from(
+                companyRepository.findAllByUser_Id(userId, pageable).map(companyMapper::toResponse));
     }
 
     /** Autocomplete for the company field: up to ten matches, or the first ten alphabetically when nothing is typed. */
@@ -57,7 +57,9 @@ public class CompanyService {
         Long userId = currentUserService.getCurrentUserId();
         String fragment = Text.trimToNull(query);
         List<Company> matches = fragment == null
-                ? companyRepository.findAllByUser_Id(userId, PageRequest.of(0, 10, Sort.by("name"))).getContent()
+                ? companyRepository
+                        .findAllByUser_Id(userId, PageRequest.of(0, 10, Sort.by("name")))
+                        .getContent()
                 : companyRepository.findTop10ByUser_IdAndNameContainingIgnoreCaseOrderByNameAsc(userId, fragment);
         return matches.stream().map(companyMapper::toResponse).toList();
     }
@@ -101,7 +103,8 @@ public class CompanyService {
     /** The user's company with this id, or a 404 (also when it belongs to someone else). */
     @Transactional(readOnly = true)
     public Company getOwnedEntity(Long userId, Long companyId) {
-        return companyRepository.findByIdAndUser_Id(companyId, userId)
+        return companyRepository
+                .findByIdAndUser_Id(companyId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
     }
 
@@ -132,10 +135,12 @@ public class CompanyService {
 
     // excludeId is the company being edited, so keeping its own name is not a duplicate
     private void ensureNameIsFree(Long userId, String name, Long excludeId) {
-        companyRepository.findForUserByName(userId, name)
+        companyRepository
+                .findForUserByName(userId, name)
                 .filter(existing -> !existing.getId().equals(excludeId))
                 .ifPresent(existing -> {
-                    throw new DuplicateResourceException("You already have a company named '" + existing.getName() + "'");
+                    throw new DuplicateResourceException(
+                            "You already have a company named '" + existing.getName() + "'");
                 });
     }
 }

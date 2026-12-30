@@ -1,9 +1,8 @@
 package com.careercrack.careercrack.dtos;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-
-import java.time.LocalDate;
 
 /** Applications sent in one week, for a bar chart. weekStart is that week's Monday. */
 @Getter

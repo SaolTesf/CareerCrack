@@ -1,5 +1,16 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.config.ImportProperties;
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.exceptions.ServerBusyException;
@@ -7,10 +18,6 @@ import com.careercrack.careercrack.mappers.ImportJobMapper;
 import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ImportJobRepository;
-import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.transaction.PlatformTransactionManager;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,17 +25,9 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.AdditionalAnswers.returnsFirstArg;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.PlatformTransactionManager;
 
 class ApplicationImportServiceTest {
 
@@ -48,8 +47,8 @@ class ApplicationImportServiceTest {
         when(currentUser.getCurrentUser()).thenReturn(new User());
         ImportProperties properties = new ImportProperties();
         properties.setMaxWait(Duration.ofMillis(100));
-        ApplicationImportService service = new ApplicationImportService(null, null, null, null, reader, null, null,
-                null, properties, currentUser, null);
+        ApplicationImportService service = new ApplicationImportService(
+                null, null, null, null, reader, null, null, null, properties, currentUser, null);
         MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
 
         Thread first = Thread.ofPlatform().start(() -> {
@@ -61,8 +60,9 @@ class ApplicationImportServiceTest {
         });
         try {
             assertThat(reading.await(5, TimeUnit.SECONDS)).isTrue();
-            assertTimeoutPreemptively(Duration.ofSeconds(10), () ->
-                    assertThatThrownBy(() -> service.importFile(file, true))
+            assertTimeoutPreemptively(
+                    Duration.ofSeconds(10),
+                    () -> assertThatThrownBy(() -> service.importFile(file, true))
                             .isInstanceOf(ServerBusyException.class)
                             .hasMessage("Another import is still running. Try again in a minute."));
         } finally {
@@ -91,8 +91,18 @@ class ApplicationImportServiceTest {
         });
         CurrentUserService currentUser = mock(CurrentUserService.class);
         when(currentUser.getCurrentUser()).thenReturn(new User());
-        ApplicationImportService service = new ApplicationImportService(jobs, null, null, null, reader, null, null,
-                mock(ImportJobMapper.class), new ImportProperties(), currentUser, mock(PlatformTransactionManager.class));
+        ApplicationImportService service = new ApplicationImportService(
+                jobs,
+                null,
+                null,
+                null,
+                reader,
+                null,
+                null,
+                mock(ImportJobMapper.class),
+                new ImportProperties(),
+                currentUser,
+                mock(PlatformTransactionManager.class));
         MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
 
         var uploads = new ArrayList<Thread>();
@@ -122,8 +132,8 @@ class ApplicationImportServiceTest {
         });
         CurrentUserService currentUser = mock(CurrentUserService.class);
         when(currentUser.getCurrentUser()).thenReturn(new User());
-        ApplicationImportService service = new ApplicationImportService(null, null, null, null, reader, null, null,
-                null, new ImportProperties(), currentUser, null);
+        ApplicationImportService service = new ApplicationImportService(
+                null, null, null, null, reader, null, null, null, new ImportProperties(), currentUser, null);
         MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
 
         var uploads = new ArrayList<Thread>();

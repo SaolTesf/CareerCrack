@@ -4,10 +4,6 @@ import com.careercrack.careercrack.config.StorageProperties;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.exceptions.StorageException;
 import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -15,6 +11,9 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
 
 /**
  * Keeps files in one folder, each under a random UUID with no extension and no part of the user's file name.

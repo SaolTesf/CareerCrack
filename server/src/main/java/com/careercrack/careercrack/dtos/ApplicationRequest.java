@@ -10,14 +10,13 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Body for both creating (POST) and editing (PUT) an application.
@@ -65,7 +64,9 @@ public class ApplicationRequest implements CrossFieldValidated {
     private WorkMode workMode;
 
     @Size(max = 2048, message = "Job link must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "Job link must start with http:// or https://")
     private String jobUrl;
 

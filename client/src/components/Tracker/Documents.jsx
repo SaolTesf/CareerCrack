@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { documentService } from "../../services/documentService";
 import { DOCUMENT_TYPES } from "../../constants/tracker";
 import { formatInstant, toApiBody } from "../../shared/formatters";

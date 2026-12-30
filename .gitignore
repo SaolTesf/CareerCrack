@@ -5,3 +5,6 @@
 *.ipr
 .vscode
 **/.DS_Store
+
+# the deploy tool, installed from its lock file
+.github/firebase-tools/node_modules/

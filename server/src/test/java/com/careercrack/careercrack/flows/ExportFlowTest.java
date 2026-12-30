@@ -1,5 +1,17 @@
 package com.careercrack.careercrack.flows;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 import org.apache.poi.ss.usermodel.CellType;
@@ -10,24 +22,23 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /** What the CSV, Excel and backup downloads hold, and that text a spreadsheet would run is neutralised. */
 class ExportFlowTest extends FlowTest {
 
-    private static final List<String> HEADER = List.of("Company", "Role title", "Status", "Salary min", "Salary max",
-            "Currency", "Salary period", "Location", "Work mode", "Job URL", "Posting date", "Applied date", "Source",
+    private static final List<String> HEADER = List.of(
+            "Company",
+            "Role title",
+            "Status",
+            "Salary min",
+            "Salary max",
+            "Currency",
+            "Salary period",
+            "Location",
+            "Work mode",
+            "Job URL",
+            "Posting date",
+            "Applied date",
+            "Source",
             "Notes");
 
     // text that a spreadsheet would run as a formula, and an ordinary row
@@ -53,10 +64,38 @@ class ExportFlowTest extends FlowTest {
                 .matches("attachment; filename=\"careercrack-applications-\\d{4}-\\d{2}-\\d{2}\\.csv\"");
         List<List<String>> rows = csv(response.getContentAsByteArray());
         assertThat(rows.get(0)).isEqualTo(HEADER);
-        assertThat(rows.get(1)).containsExactly("'=SUM(A1)", "'+Engineer", "BOOKMARKED", "", "", "USD", "YEARLY",
-                "'-1+1", "", "", "", "", "'@home", "'=HYPERLINK(1)");
-        assertThat(rows.get(2)).containsExactly("Acme", "Backend", "APPLIED", "120000.50", "150000.00", "EUR", "YEARLY",
-                "Austin, TX", "HYBRID", "https://example.com/1", "2026-01-05", "2026-01-10", "Referral", "Call back");
+        assertThat(rows.get(1))
+                .containsExactly(
+                        "'=SUM(A1)",
+                        "'+Engineer",
+                        "BOOKMARKED",
+                        "",
+                        "",
+                        "USD",
+                        "YEARLY",
+                        "'-1+1",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "'@home",
+                        "'=HYPERLINK(1)");
+        assertThat(rows.get(2))
+                .containsExactly(
+                        "Acme",
+                        "Backend",
+                        "APPLIED",
+                        "120000.50",
+                        "150000.00",
+                        "EUR",
+                        "YEARLY",
+                        "Austin, TX",
+                        "HYBRID",
+                        "https://example.com/1",
+                        "2026-01-05",
+                        "2026-01-10",
+                        "Referral",
+                        "Call back");
     }
 
     @Test
@@ -90,10 +129,13 @@ class ExportFlowTest extends FlowTest {
 
         importFile(other, "export.csv", file, true).andExpect(status().isCreated());
 
-        List<List<String>> again = csv(download(other, "/api/export/applications?format=csv").getContentAsByteArray());
+        List<List<String>> again =
+                csv(download(other, "/api/export/applications?format=csv").getContentAsByteArray());
         assertThat(again).isEqualTo(csv(file));
-        assertThat(FlowTest.<List<String>>read(fetch(other, "/api/applications?sortBy=company.name&ascending=true"),
-                "$.content[*].companyName")).containsExactlyInAnyOrder("=SUM(A1)", "Acme");
+        assertThat(FlowTest.<List<String>>read(
+                        fetch(other, "/api/applications?sortBy=company.name&ascending=true"),
+                        "$.content[*].companyName"))
+                .containsExactlyInAnyOrder("=SUM(A1)", "Acme");
     }
 
     @Test
@@ -121,7 +163,8 @@ class ExportFlowTest extends FlowTest {
         // a backup is data, not a spreadsheet, so text is kept as it is
         assertThat(FlowTest.<String>read(backup, "$.companies[0].name")).isEqualTo("=SUM(A1)");
         assertThat(FlowTest.<String>read(backup, "$.contacts[0].name")).isEqualTo("Dana");
-        assertThat(FlowTest.<String>read(backup, "$.applications[0].application.roleTitle")).isEqualTo("Engineer");
+        assertThat(FlowTest.<String>read(backup, "$.applications[0].application.roleTitle"))
+                .isEqualTo("Engineer");
         assertThat(FlowTest.<List<String>>read(backup, "$.applications[0].application.statusHistory[*].toStatus"))
                 .containsExactly("BOOKMARKED");
         assertThat(FlowTest.<List<String>>read(backup, "$.applications[0].application.events[*].title"))

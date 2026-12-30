@@ -5,15 +5,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-
-import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 /**
  * A company belongs to one user. Names are unique per user ignoring case (a database index enforces it),
@@ -42,7 +41,9 @@ public class Company {
 
     // only http(s) links, so a saved link can never be a javascript: URL
     @Size(max = 2048, message = "Website must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "Website must start with http:// or https://")
     @Column(name = "website", columnDefinition = "TEXT")
     private String website;

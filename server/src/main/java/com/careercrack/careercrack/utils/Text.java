@@ -2,8 +2,7 @@ package com.careercrack.careercrack.utils;
 
 public final class Text {
 
-    private Text() {
-    }
+    private Text() {}
 
     /**
      * Lower case one letter at a time, as PostgreSQL's lower() does it. String.toLowerCase differs for a dotted

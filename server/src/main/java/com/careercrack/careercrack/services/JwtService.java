@@ -5,11 +5,10 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.Date;
+import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import javax.crypto.SecretKey;
-import java.util.Date;
 
 /**
  * Login tokens. A token names an account by its id, which is never used again, and carries the account's token
@@ -26,8 +25,7 @@ public class JwtService {
     @Value("${jwt.expiration}")
     private Long JWT_EXPIRATION;
 
-    public record TokenClaims(Long userId, int tokenVersion) {
-    }
+    public record TokenClaims(Long userId, int tokenVersion) {}
 
     private SecretKey getSignKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);

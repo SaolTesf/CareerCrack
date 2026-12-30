@@ -1,19 +1,17 @@
 package com.careercrack.careercrack.utils;
 
 import com.careercrack.careercrack.exceptions.BadRequestException;
+import java.util.Set;
+import java.util.TreeSet;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-
-import java.util.Set;
-import java.util.TreeSet;
 
 public final class PageRequests {
 
     public static final int MAX_PAGE_SIZE = 100;
 
-    private PageRequests() {
-    }
+    private PageRequests() {}
 
     /**
      * Builds a Pageable from request parameters.

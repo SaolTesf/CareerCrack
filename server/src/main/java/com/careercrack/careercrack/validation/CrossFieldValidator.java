@@ -2,7 +2,6 @@ package com.careercrack.careercrack.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.util.Map;
 
 public class CrossFieldValidator implements ConstraintValidator<ValidCrossFields, CrossFieldValidated> {
@@ -17,8 +16,7 @@ public class CrossFieldValidator implements ConstraintValidator<ValidCrossFields
             return true;
         }
         context.disableDefaultConstraintViolation();
-        errors.forEach((field, message) -> context
-                .buildConstraintViolationWithTemplate(literal(message))
+        errors.forEach((field, message) -> context.buildConstraintViolationWithTemplate(literal(message))
                 .addPropertyNode(field)
                 .addConstraintViolation());
         return false;
@@ -26,6 +24,9 @@ public class CrossFieldValidator implements ConstraintValidator<ValidCrossFields
 
     // messages are templates, so escape the characters that would be read as {parameters} or ${expressions}
     private static String literal(String message) {
-        return message.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("$", "\\$");
+        return message.replace("\\", "\\\\")
+                .replace("{", "\\{")
+                .replace("}", "\\}")
+                .replace("$", "\\$");
     }
 }

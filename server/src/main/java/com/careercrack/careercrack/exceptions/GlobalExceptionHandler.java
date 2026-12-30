@@ -1,7 +1,12 @@
 package com.careercrack.careercrack.exceptions;
 
-import jakarta.validation.ConstraintViolation;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.PropertyValueException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,23 +16,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.sql.SQLException;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -57,19 +56,15 @@ public class GlobalExceptionHandler {
             Map.entry("tags_pkey", "A tag with that ID already exists"),
             Map.entry("users_pkey", "A user with that ID already exists"),
             Map.entry("uq_companies_user_name", "A company with that name already exists"),
-            Map.entry("uq_document_version", "A document with that name and version already exists")
-    );
+            Map.entry("uq_document_version", "A document with that name and version already exists"));
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(fe ->
-                fieldErrors.put(fe.getField(), fe.getDefaultMessage())
-        );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
-                        "One or more fields are invalid", fieldErrors)
-        );
+        ex.getBindingResult().getFieldErrors().forEach(fe -> fieldErrors.put(fe.getField(), fe.getDefaultMessage()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(
+                        HttpStatus.BAD_REQUEST.value(), "Bad Request", "One or more fields are invalid", fieldErrors));
     }
 
     @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
@@ -85,50 +80,44 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", ex.getMessage())
-        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", ex.getMessage()));
     }
 
     @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleMissingAuthentication(AuthenticationCredentialsNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", "Authentication is required")
-        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", "Authentication is required"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
-                new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden", "You are not allowed to perform this action")
-        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ErrorResponse(
+                        HttpStatus.FORBIDDEN.value(), "Forbidden", "You are not allowed to perform this action"));
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateResourceException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                new ErrorResponse(HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage(), ex.getFieldErrors())
-        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage(), ex.getFieldErrors()));
     }
 
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(
-                new ErrorResponse(HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage())
-        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), "Conflict", ex.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(
-            DataIntegrityViolationException ex,
-            HttpServletRequest request) {
+            DataIntegrityViolationException ex, HttpServletRequest request) {
         List<Throwable> causes = SqlExceptionUtils.causesOf(ex);
         SQLException sqlException = SqlExceptionUtils.findSqlException(causes);
         String sqlState = sqlException == null ? null : sqlException.getSQLState();
         String constraintName = SqlExceptionUtils.findConstraintName(causes);
-        String driverMessage = sqlException == null
-                ? ex.getMostSpecificCause().getMessage()
-                : sqlException.getMessage();
+        String driverMessage =
+                sqlException == null ? ex.getMostSpecificCause().getMessage() : sqlException.getMessage();
 
         HttpStatus status;
         String message;
@@ -152,12 +141,17 @@ public class GlobalExceptionHandler {
                     status = HttpStatus.CONFLICT;
                     message = "This record is still used by other records";
                 } else {
-                    log.error("Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
-                            sqlState, constraintName, driverMessage, ex);
-                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-                            new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error",
-                                    "Something went wrong")
-                    );
+                    log.error(
+                            "Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                            sqlState,
+                            constraintName,
+                            driverMessage,
+                            ex);
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                            .body(new ErrorResponse(
+                                    HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                    "Internal Server Error",
+                                    "Something went wrong"));
                 }
             }
             case "23502" -> {
@@ -187,20 +181,27 @@ public class GlobalExceptionHandler {
                 message = "A number is out of range";
             }
             default -> {
-                log.error("Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
-                        sqlState, constraintName, driverMessage, ex);
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-                        new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error",
-                                "Something went wrong")
-                );
+                log.error(
+                        "Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                        sqlState,
+                        constraintName,
+                        driverMessage,
+                        ex);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(new ErrorResponse(
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                "Internal Server Error",
+                                "Something went wrong"));
             }
         }
 
-        log.warn("Data integrity violation: SQLState={}, constraint={}, driverMessage={}",
-                sqlState, constraintName, driverMessage);
-        return ResponseEntity.status(status).body(
-                new ErrorResponse(status.value(), status.getReasonPhrase(), message, fieldErrors)
-        );
+        log.warn(
+                "Data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                sqlState,
+                constraintName,
+                driverMessage);
+        return ResponseEntity.status(status)
+                .body(new ErrorResponse(status.value(), status.getReasonPhrase(), message, fieldErrors));
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
@@ -214,89 +215,91 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleServerBusy(ServerBusyException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .header(HttpHeaders.RETRY_AFTER, "60")
-                .body(new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE.value(), "Service Unavailable", ex.getMessage()));
+                .body(new ErrorResponse(
+                        HttpStatus.SERVICE_UNAVAILABLE.value(), "Service Unavailable", ex.getMessage()));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage()));
     }
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", ex.getMessage(), ex.getFieldErrors()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(
+                        HttpStatus.BAD_REQUEST.value(), "Bad Request", ex.getMessage(), ex.getFieldErrors()));
     }
 
     @ExceptionHandler({
-            HttpMessageNotReadableException.class,
-            MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class
     })
     public ResponseEntity<ErrorResponse> handleMalformedRequest(Exception ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", "The request is invalid")
-        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", "The request is invalid"));
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(
-                new ErrorResponse(HttpStatus.METHOD_NOT_ALLOWED.value(), "Method Not Allowed",
-                        "This HTTP method is not supported for the requested resource")
-        );
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ErrorResponse(
+                        HttpStatus.METHOD_NOT_ALLOWED.value(),
+                        "Method Not Allowed",
+                        "This HTTP method is not supported for the requested resource"));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(
-                new ErrorResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(), "Unsupported Media Type",
-                        "The request media type is not supported")
-        );
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(new ErrorResponse(
+                        HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(),
+                        "Unsupported Media Type",
+                        "The request media type is not supported"));
     }
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<ErrorResponse> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(
-                new ErrorResponse(HttpStatus.NOT_ACCEPTABLE.value(), "Not Acceptable",
-                        "The requested response type is not available")
-        );
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE)
+                .body(new ErrorResponse(
+                        HttpStatus.NOT_ACCEPTABLE.value(),
+                        "Not Acceptable",
+                        "The requested response type is not available"));
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErrorResponse> handleMissingRequestPart(MissingServletRequestPartException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", "A required request part is missing")
-        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(
+                        HttpStatus.BAD_REQUEST.value(), "Bad Request", "A required request part is missing"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(
-                new ErrorResponse(HttpStatus.PAYLOAD_TOO_LARGE.value(), "Payload Too Large",
-                        "The uploaded file is too large")
-        );
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(new ErrorResponse(
+                        HttpStatus.PAYLOAD_TOO_LARGE.value(), "Payload Too Large", "The uploaded file is too large"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFound(NoResourceFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", "Resource not found")
-        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", "Resource not found"));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-                new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error",
-                        "Something went wrong")
-        );
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorResponse(
+                        HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error", "Something went wrong"));
     }
 
     private static ResponseEntity<ErrorResponse> validationFailed(Map<String, String> fieldErrors) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(), "Bad Request", "One or more fields are invalid", fieldErrors));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(
+                        HttpStatus.BAD_REQUEST.value(), "Bad Request", "One or more fields are invalid", fieldErrors));
     }
 }

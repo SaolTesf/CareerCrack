@@ -1,4 +1,4 @@
-import React, { Component, lazy, Suspense } from "react";
+import { Component, lazy, Suspense } from "react";
 import { CODE_LANGUAGES } from "./codeLanguages";
 
 const MAX_CODE_LENGTH = 20000;

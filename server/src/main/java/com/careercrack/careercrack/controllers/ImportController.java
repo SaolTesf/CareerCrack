@@ -9,6 +9,7 @@ import com.careercrack.careercrack.services.ApplicationImportService;
 import com.careercrack.careercrack.services.CurrentUserService;
 import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.utils.SpreadsheetFiles;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -24,8 +25,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.Duration;
-
 @Slf4j
 @RestController
 @RequestMapping("/api/imports")
@@ -36,8 +35,11 @@ public class ImportController {
     private final RateLimiter rateLimiter;
     private final CurrentUserService currentUserService;
 
-    public ImportController(ApplicationImportService importService, ApplicationExportService exportService,
-                            RateLimiter rateLimiter, CurrentUserService currentUserService) {
+    public ImportController(
+            ApplicationImportService importService,
+            ApplicationExportService exportService,
+            RateLimiter rateLimiter,
+            CurrentUserService currentUserService) {
         this.importService = importService;
         this.exportService = exportService;
         this.rateLimiter = rateLimiter;
@@ -49,24 +51,28 @@ public class ImportController {
     public ResponseEntity<byte[]> template(@RequestParam(defaultValue = "csv") String format) {
         ImportFormat fileFormat = SpreadsheetFiles.parseFormat(format);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename("careercrack-import-template." + SpreadsheetFiles.extension(fileFormat)).build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("careercrack-import-template." + SpreadsheetFiles.extension(fileFormat))
+                                .build()
+                                .toString())
                 .contentType(MediaType.parseMediaType(SpreadsheetFiles.contentType(fileFormat)))
                 .body(exportService.template(fileFormat));
     }
 
     // multipart/form-data with the fields file and (optional, default true) skipDuplicates
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ImportJobResponse> upload(@RequestParam("file") MultipartFile file,
-                                                    @RequestParam(defaultValue = "true") boolean skipDuplicates) {
+    public ResponseEntity<ImportJobResponse> upload(
+            @RequestParam("file") MultipartFile file, @RequestParam(defaultValue = "true") boolean skipDuplicates) {
         rateLimiter.attempt("import:" + currentUserService.getCurrentUserId(), 20, Duration.ofHours(1));
         log.info("Importing a file, skipDuplicates={}", skipDuplicates);
         return ResponseEntity.status(HttpStatus.CREATED).body(importService.importFile(file, skipDuplicates));
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<ImportJobResponse>> list(@RequestParam(defaultValue = "0") int page,
-                                                                @RequestParam(defaultValue = "20") int size) {
+    public ResponseEntity<PageResponse<ImportJobResponse>> list(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(importService.list(page, size));
     }
 

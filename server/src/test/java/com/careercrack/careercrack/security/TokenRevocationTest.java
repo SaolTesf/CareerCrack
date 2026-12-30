@@ -1,5 +1,12 @@
 package com.careercrack.careercrack.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.support.ApiTest;
@@ -7,21 +14,13 @@ import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.Date;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-
-import java.util.Date;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A login token has to stop working once the password changes, the person logs out or the account is gone. */
 class TokenRevocationTest extends ApiTest {
@@ -49,7 +48,11 @@ class TokenRevocationTest extends ApiTest {
     void theNewTokenWorksAfterAPasswordChange() throws Exception {
         Account user = register();
 
-        String body = changePassword(user).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String body = changePassword(user)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         assertThat(answerTo(JsonPath.read(body, "$.token"))).isEqualTo(200);
         assertThat(answerTo(loginToken(user.username(), NEW_PASSWORD))).isEqualTo(200);
@@ -131,12 +134,17 @@ class TokenRevocationTest extends ApiTest {
 
     private int answerTo(String token) throws Exception {
         return mockMvc.perform(get("/api/companies").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
     }
 
     private String loginToken(String username, String password) throws Exception {
-        String body = login(username, password).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+        String body = login(username, password)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         return JsonPath.read(body, "$.token");
     }
 

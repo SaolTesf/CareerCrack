@@ -1,5 +1,13 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.ActivityRequest;
 import com.careercrack.careercrack.dtos.ActivityResponse;
 import com.careercrack.careercrack.dtos.PageResponse;
@@ -13,6 +21,9 @@ import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.ApplicationActivityRepository;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,18 +36,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ActivityServiceTest {
@@ -45,10 +44,13 @@ class ActivityServiceTest {
 
     @Mock
     private ApplicationActivityRepository activityRepository;
+
     @Mock
     private ApplicationEventRepository eventRepository;
+
     @Mock
     private JobApplicationRepository applicationRepository;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -63,11 +65,17 @@ class ActivityServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         when(applicationRepository.findByIdAndUser_Id(5L, 7L)).thenReturn(Optional.of(application));
         when(applicationRepository.existsByIdAndUser_Id(5L, 7L)).thenReturn(true);
-        when(activityRepository.save(any(ApplicationActivity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(activityRepository.saveAndFlush(any(ApplicationActivity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(activityRepository.save(any(ApplicationActivity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(activityRepository.saveAndFlush(any(ApplicationActivity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service = new ActivityService(activityRepository, eventRepository, applicationRepository,
-                Mappers.getMapper(ActivityMapper.class), currentUserService);
+        service = new ActivityService(
+                activityRepository,
+                eventRepository,
+                applicationRepository,
+                Mappers.getMapper(ActivityMapper.class),
+                currentUserService);
     }
 
     // ---- helpers ----
@@ -83,7 +91,8 @@ class ActivityServiceTest {
         event.setId(id);
         event.setApplication(application);
         event.setTitle(title);
-        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(id, 5L, 7L)).thenReturn(Optional.of(event));
+        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(id, 5L, 7L))
+                .thenReturn(Optional.of(event));
         return event;
     }
 
@@ -97,7 +106,8 @@ class ActivityServiceTest {
         activity.setQuestionsAsked("Why Acme?");
         activity.setNotes("Went well");
         activity.setSelfRating((short) 4);
-        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 5L, 7L)).thenReturn(Optional.of(activity));
+        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 5L, 7L))
+                .thenReturn(Optional.of(activity));
         return activity;
     }
 
@@ -148,7 +158,8 @@ class ActivityServiceTest {
 
     @Test
     void createRefusesAnEventFromAnotherApplicationOrUser() {
-        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(30L, 5L, 7L)).thenReturn(Optional.empty());
+        when(eventRepository.findByIdAndApplication_IdAndApplication_User_Id(30L, 5L, 7L))
+                .thenReturn(Optional.empty());
         ActivityRequest request = request();
         request.setEventId(30L);
 
@@ -216,7 +227,8 @@ class ActivityServiceTest {
     @Test
     void updateRefusesAnActivityThatIsNotOnThatApplication() {
         existingActivity();
-        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 6L, 7L)).thenReturn(Optional.empty());
+        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 6L, 7L))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.update(6L, 40L, request())).isInstanceOf(ResourceNotFoundException.class);
         verify(activityRepository, never()).saveAndFlush(any(ApplicationActivity.class));
@@ -240,12 +252,14 @@ class ActivityServiceTest {
     void listRefusesSomeoneElsesApplication() {
         when(applicationRepository.existsByIdAndUser_Id(6L, 7L)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.list(6L, 0, 20, "occurredAt", false)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.list(6L, 0, 20, "occurredAt", false))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void listRefusesAFieldThatIsNotSortable() {
-        assertThatThrownBy(() -> service.list(5L, 0, 20, "hashedPassword", true)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.list(5L, 0, 20, "hashedPassword", true))
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
@@ -266,7 +280,8 @@ class ActivityServiceTest {
 
     @Test
     void deleteRefusesANoteThatIsNotOnThatApplication() {
-        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 6L, 7L)).thenReturn(Optional.empty());
+        when(activityRepository.findByIdAndApplication_IdAndApplication_User_Id(40L, 6L, 7L))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.delete(6L, 40L)).isInstanceOf(ResourceNotFoundException.class);
         verify(activityRepository, never()).delete(any(ApplicationActivity.class));

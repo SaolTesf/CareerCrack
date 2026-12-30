@@ -1,9 +1,8 @@
 package com.careercrack.careercrack.dtos;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-
-import java.util.List;
 
 /** One application in the backup, with everything recorded about it. */
 @Getter

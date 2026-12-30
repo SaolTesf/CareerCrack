@@ -1,12 +1,5 @@
 package com.careercrack.careercrack.flows;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Register, log in, change the profile and the password, and delete the account. */
 class AuthFlowTest extends FlowTest {
@@ -24,7 +23,8 @@ class AuthFlowTest extends FlowTest {
     void registeringAnswersWithTheAccountAndAWorkingTokenButNoPasswordData() throws Exception {
         String name = uniqueName();
 
-        String answer = body(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        String answer = body(mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"Ada","lastName":"Lovelace","username":"%s","email":"%s@test.example",
                                  "plainPassword":"%s"}
@@ -73,11 +73,13 @@ class AuthFlowTest extends FlowTest {
         Account user = register();
         String other = uniqueName();
 
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(registration(user.username(), other + "@test.example")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Username is already taken"));
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(registration(other, user.email())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Email is already in use"));
@@ -85,7 +87,9 @@ class AuthFlowTest extends FlowTest {
 
     @Test
     void missingFieldsAreReportedByName() throws Exception {
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.firstName").exists())
                 .andExpect(jsonPath("$.fieldErrors.lastName").exists())
@@ -155,12 +159,13 @@ class AuthFlowTest extends FlowTest {
         login(user.username(), PASSWORD).andExpect(status().isUnauthorized());
         // the name is free again, and the new account starts empty
         Account next = register(user.username(), user.email());
-        assertThat(FlowTest.<Integer>read(fetch(next, "/api/companies"), "$.totalElements")).isZero();
-        assertThat(FlowTest.<Integer>read(fetch(next, "/api/applications"), "$.totalElements")).isZero();
+        assertThat(FlowTest.<Integer>read(fetch(next, "/api/companies"), "$.totalElements"))
+                .isZero();
+        assertThat(FlowTest.<Integer>read(fetch(next, "/api/applications"), "$.totalElements"))
+                .isZero();
     }
 
-    private ResultActions changePassword(Account user, String current, String next)
-            throws Exception {
+    private ResultActions changePassword(Account user, String current, String next) throws Exception {
         return sendJson(user, put("/api/users/me/password"), """
                 {"currentPassword":"%s","newPassword":"%s"}
                 """.formatted(current, next));

@@ -1,15 +1,14 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.utils.PageRequests;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PageRequestsTest {
 
@@ -34,16 +33,13 @@ class PageRequestsTest {
 
     @Test
     void rejectsANegativePage() {
-        assertThatThrownBy(() -> PageRequests.of(-1, 10, "name", true, FIELDS))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> PageRequests.of(-1, 10, "name", true, FIELDS)).isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void rejectsASizeOutsideOneToOneHundred() {
-        assertThatThrownBy(() -> PageRequests.of(0, 0, "name", true, FIELDS))
-                .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> PageRequests.of(0, 101, "name", true, FIELDS))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> PageRequests.of(0, 0, "name", true, FIELDS)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> PageRequests.of(0, 101, "name", true, FIELDS)).isInstanceOf(BadRequestException.class);
     }
 
     @Test
@@ -56,7 +52,6 @@ class PageRequestsTest {
 
     @Test
     void rejectsAMissingSortField() {
-        assertThatThrownBy(() -> PageRequests.of(0, 10, null, true, FIELDS))
-                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> PageRequests.of(0, 10, null, true, FIELDS)).isInstanceOf(BadRequestException.class);
     }
 }

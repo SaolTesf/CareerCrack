@@ -1,5 +1,15 @@
 package com.careercrack.careercrack.controllers;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
@@ -8,22 +18,12 @@ import com.careercrack.careercrack.services.CurrentUserService;
 import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import org.junit.jupiter.api.AfterEach;
-import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 class UserControllerTest {
 
@@ -53,9 +53,7 @@ class UserControllerTest {
         when(userService.updateProfile(eq(7L), any(UpdateUserRequest.class)))
                 .thenReturn(new UserResponse(7L, "Alex", "Smith", "alex", "alex@example.com"));
 
-        mockMvc.perform(put("/api/users/7")
-                        .contentType("application/json")
-                        .content("""
+        mockMvc.perform(put("/api/users/7").contentType("application/json").content("""
                                 {"firstName":"Alex","lastName":"Smith","email":"alex@example.com",
                                  "username":"ignored","hashedPassword":"ignored"}
                                 """))
@@ -68,9 +66,7 @@ class UserControllerTest {
 
     @Test
     void updateProfileValidationReturnsBadRequest() throws Exception {
-        mockMvc.perform(put("/api/users/7")
-                        .contentType("application/json")
-                        .content("""
+        mockMvc.perform(put("/api/users/7").contentType("application/json").content("""
                                 {"firstName":"","lastName":"Smith","email":"invalid"}
                                 """))
                 .andExpect(status().isBadRequest())

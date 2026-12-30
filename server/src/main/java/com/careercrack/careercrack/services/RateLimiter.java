@@ -1,13 +1,12 @@
 package com.careercrack.careercrack.services;
 
 import com.careercrack.careercrack.exceptions.TooManyRequestsException;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Duration;
 
 /**
  * Counts requests in the database. A count starts with the first request and lasts for the window that is given.
@@ -63,9 +62,10 @@ public class RateLimiter {
     /** Starts the count again, for example after a successful login. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void reset(String bucket) {
-        jdbc.sql("DELETE FROM careercrack.rate_limits WHERE bucket = :bucket").param("bucket", bucket).update();
+        jdbc.sql("DELETE FROM careercrack.rate_limits WHERE bucket = :bucket")
+                .param("bucket", bucket)
+                .update();
     }
 
-    private record Counter(int hits, long secondsLeft) {
-    }
+    private record Counter(int hits, long secondsLeft) {}
 }

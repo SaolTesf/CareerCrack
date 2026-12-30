@@ -12,17 +12,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * One job application (table "applications"; named JobApplication to avoid clashing with Spring's Application classes).
@@ -98,7 +97,9 @@ public class JobApplication {
 
     // only http(s) links, so a saved link can never be a javascript: URL
     @Size(max = 2048, message = "Job link must be at most 2048 characters")
-    @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
+    @Pattern(
+            regexp = "^https?://\\S+$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
             message = "Job link must start with http:// or https://")
     @Column(name = "job_url", columnDefinition = "TEXT")
     private String jobUrl;
@@ -153,14 +154,18 @@ public class JobApplication {
 
     // contacts and documents exist on their own; only the link rows are created and removed here
     @ManyToMany
-    @JoinTable(name = "application_contacts", schema = "careercrack",
+    @JoinTable(
+            name = "application_contacts",
+            schema = "careercrack",
             joinColumns = @JoinColumn(name = "application_id"),
             inverseJoinColumns = @JoinColumn(name = "contact_id"))
     private Set<Contact> contacts = new LinkedHashSet<>();
 
     // attached_at is filled in by the database default
     @ManyToMany
-    @JoinTable(name = "application_documents", schema = "careercrack",
+    @JoinTable(
+            name = "application_documents",
+            schema = "careercrack",
             joinColumns = @JoinColumn(name = "application_id"),
             inverseJoinColumns = @JoinColumn(name = "document_id"))
     private Set<Document> documents = new LinkedHashSet<>();

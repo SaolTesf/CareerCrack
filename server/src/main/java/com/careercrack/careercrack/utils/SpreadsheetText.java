@@ -10,8 +10,7 @@ public final class SpreadsheetText {
     // a tab or a carriage return in front can also hide a formula
     private static final String DANGEROUS_FIRST = "=+-@\t\r";
 
-    private SpreadsheetText() {
-    }
+    private SpreadsheetText() {}
 
     public static String neutralize(String text) {
         if (text == null || text.isEmpty()) {
@@ -21,7 +20,10 @@ public final class SpreadsheetText {
     }
 
     public static String restore(String text) {
-        if (text != null && text.length() > 1 && text.charAt(0) == '\'' && DANGEROUS_FIRST.indexOf(text.charAt(1)) >= 0) {
+        if (text != null
+                && text.length() > 1
+                && text.charAt(0) == '\''
+                && DANGEROUS_FIRST.indexOf(text.charAt(1)) >= 0) {
             return text.substring(1);
         }
         return text;

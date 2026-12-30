@@ -2,14 +2,12 @@ package com.careercrack.careercrack.utils;
 
 import com.careercrack.careercrack.enums.ImportFormat;
 import com.careercrack.careercrack.exceptions.BadRequestException;
-
 import java.util.Locale;
 
 /** The two spreadsheet formats the app reads and writes: their names, file extensions and content types. */
 public final class SpreadsheetFiles {
 
-    private SpreadsheetFiles() {
-    }
+    private SpreadsheetFiles() {}
 
     /** Reads "csv" or "xlsx" in any case, as sent in a query parameter. */
     public static ImportFormat parseFormat(String text) {
@@ -21,8 +19,7 @@ public final class SpreadsheetFiles {
                 case "xlsx" -> {
                     return ImportFormat.XLSX;
                 }
-                default -> {
-                }
+                default -> {}
             }
         }
         throw new BadRequestException("Format must be csv or xlsx");

@@ -1,5 +1,10 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.CreateProblemRequest;
 import com.careercrack.careercrack.dtos.ProblemResponse;
 import com.careercrack.careercrack.dtos.UpdateProblemRequest;
@@ -10,6 +15,7 @@ import com.careercrack.careercrack.models.ProblemCategory;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
 import com.careercrack.careercrack.repositories.ProblemRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,23 +25,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ProblemServiceTest {
 
     @Mock
     private ProblemRepository problemRepository;
+
     @Mock
     private ProblemCategoryRepository problemCategoryRepository;
+
     @Mock
     private CurrentUserService currentUserService;
+
     @Mock
     private TagService tagService;
 
@@ -49,8 +51,12 @@ class ProblemServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         when(problemCategoryRepository.findById(1L)).thenReturn(Optional.of(new ProblemCategory()));
         when(problemRepository.save(any(Problem.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new ProblemService(problemRepository, problemCategoryRepository,
-                Mappers.getMapper(ProblemMapper.class), currentUserService, tagService);
+        service = new ProblemService(
+                problemRepository,
+                problemCategoryRepository,
+                Mappers.getMapper(ProblemMapper.class),
+                currentUserService,
+                tagService);
     }
 
     private static CreateProblemRequest createRequest(String code, String language) {

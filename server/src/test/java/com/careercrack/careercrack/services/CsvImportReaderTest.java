@@ -1,16 +1,15 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.exceptions.BadRequestException;
-import org.junit.jupiter.api.Test;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 class CsvImportReaderTest {
 
@@ -22,7 +21,8 @@ class CsvImportReaderTest {
 
     @Test
     void readsQuotedFieldsSemicolonsAndTheByteOrderMark() throws IOException {
-        ParsedImport parsed = read("\uFEFFCompany;Role title;Notes;Colour\n\"Acme; Inc\";Engineer;\"two\nlines, and commas\";red\n\n;;;blue\n");
+        ParsedImport parsed = read(
+                "\uFEFFCompany;Role title;Notes;Colour\n\"Acme; Inc\";Engineer;\"two\nlines, and commas\";red\n\n;;;blue\n");
 
         List<ApplicationImportRow> rows = parsed.rows();
         assertThat(rows).extracting(ApplicationImportRow::getCompanyName).containsExactly("Acme; Inc");

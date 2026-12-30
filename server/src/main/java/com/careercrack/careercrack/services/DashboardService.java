@@ -11,11 +11,6 @@ import com.careercrack.careercrack.mappers.ApplicationMapper;
 import com.careercrack.careercrack.mappers.EventMapper;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -28,6 +23,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Everything the dashboard page shows, in one request. It is only reads: six small queries, all for the logged-in user.
@@ -48,21 +47,29 @@ public class DashboardService {
     private final Clock clock;
 
     @Autowired
-    public DashboardService(JobApplicationRepository applicationRepository,
-                            ApplicationEventRepository eventRepository,
-                            ApplicationMapper applicationMapper,
-                            EventMapper eventMapper,
-                            CurrentUserService currentUserService) {
-        this(applicationRepository, eventRepository, applicationMapper, eventMapper, currentUserService, Clock.systemUTC());
+    public DashboardService(
+            JobApplicationRepository applicationRepository,
+            ApplicationEventRepository eventRepository,
+            ApplicationMapper applicationMapper,
+            EventMapper eventMapper,
+            CurrentUserService currentUserService) {
+        this(
+                applicationRepository,
+                eventRepository,
+                applicationMapper,
+                eventMapper,
+                currentUserService,
+                Clock.systemUTC());
     }
 
     // for tests: a fixed clock
-    DashboardService(JobApplicationRepository applicationRepository,
-                     ApplicationEventRepository eventRepository,
-                     ApplicationMapper applicationMapper,
-                     EventMapper eventMapper,
-                     CurrentUserService currentUserService,
-                     Clock clock) {
+    DashboardService(
+            JobApplicationRepository applicationRepository,
+            ApplicationEventRepository eventRepository,
+            ApplicationMapper applicationMapper,
+            EventMapper eventMapper,
+            CurrentUserService currentUserService,
+            Clock clock) {
         this.applicationRepository = applicationRepository;
         this.eventRepository = eventRepository;
         this.applicationMapper = applicationMapper;
@@ -88,11 +95,18 @@ public class DashboardService {
 
     // ---- the pieces ----
 
-    // sent, interviewed and offers, read from the database view; all zeros (and no rates) for a user with no applications
+    // sent, interviewed and offers, read from the database view; all zeros (and no rates) for a user with no
+    // applications
     private FunnelResponse funnel(Long userId) {
-        return applicationRepository.findFunnel(userId)
-                .map(row -> FunnelResponse.of(row.getTotal(), row.getApplied(), row.getInterviewed(),
-                        row.getOffers(), row.getRejected(), row.getWithdrawn()))
+        return applicationRepository
+                .findFunnel(userId)
+                .map(row -> FunnelResponse.of(
+                        row.getTotal(),
+                        row.getApplied(),
+                        row.getInterviewed(),
+                        row.getOffers(),
+                        row.getRejected(),
+                        row.getWithdrawn()))
                 .orElseGet(FunnelResponse::empty);
     }
 
@@ -124,20 +138,23 @@ public class DashboardService {
 
     // unfinished events in the next 14 days, soonest first
     private List<EventResponse> upcomingEvents(Long userId, Instant now) {
-        return eventRepository.findUpcoming(userId, now, now.plus(UPCOMING_WINDOW))
-                .stream().map(eventMapper::toResponse).toList();
+        return eventRepository.findUpcoming(userId, now, now.plus(UPCOMING_WINDOW)).stream()
+                .map(eventMapper::toResponse)
+                .toList();
     }
 
     // the latest 10 unfinished events that are already in the past, most recent first
     private List<EventResponse> overdueEvents(Long userId, Instant now) {
-        return eventRepository.findOverdue(userId, now, PageRequest.of(0, OVERDUE_LIMIT))
-                .stream().map(eventMapper::toResponse).toList();
+        return eventRepository.findOverdue(userId, now, PageRequest.of(0, OVERDUE_LIMIT)).stream()
+                .map(eventMapper::toResponse)
+                .toList();
     }
 
     // the five applications changed most recently
     private List<ApplicationSummaryResponse> recentApplications(Long userId) {
-        return applicationRepository.findTop5ByUser_IdOrderByUpdatedAtDesc(userId)
-                .stream().map(applicationMapper::toSummary).toList();
+        return applicationRepository.findTop5ByUser_IdOrderByUpdatedAtDesc(userId).stream()
+                .map(applicationMapper::toSummary)
+                .toList();
     }
 
     private static LocalDate mondayOf(LocalDate date) {

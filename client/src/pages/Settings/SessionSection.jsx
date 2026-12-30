@@ -1,5 +1,3 @@
-import React from "react";
-
 export const SessionSection = ({ user, onLogout }) => (
   <section className="st-card" id="session" aria-labelledby="st-session-title">
     <h2 id="st-session-title">Session</h2>

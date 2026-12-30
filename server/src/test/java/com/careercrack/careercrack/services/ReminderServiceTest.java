@@ -1,5 +1,15 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.config.ReminderProperties;
 import com.careercrack.careercrack.enums.EventType;
 import com.careercrack.careercrack.models.ApplicationEvent;
@@ -7,6 +17,11 @@ import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,22 +33,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ReminderServiceTest {
@@ -44,10 +43,13 @@ class ReminderServiceTest {
 
     @Mock
     private ApplicationEventRepository eventRepository;
+
     @Mock
     private ReminderSender sender;
+
     @Mock
     private ReminderSender unavailableSender;
+
     @Mock
     private PlatformTransactionManager transactionManager;
 
@@ -59,14 +61,16 @@ class ReminderServiceTest {
         properties = new ReminderProperties();
         when(sender.isAvailable()).thenReturn(true);
         when(unavailableSender.isAvailable()).thenReturn(false);
-        when(eventRepository.claimReminder(anyLong(), any(Instant.class), any(Instant.class))).thenReturn(1);
+        when(eventRepository.claimReminder(anyLong(), any(Instant.class), any(Instant.class)))
+                .thenReturn(1);
         service = serviceWith(List.of(sender));
     }
 
     // ---- helpers ----
 
     private ReminderService serviceWith(List<ReminderSender> senders) {
-        return new ReminderService(eventRepository, properties, senders, transactionManager, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new ReminderService(
+                eventRepository, properties, senders, transactionManager, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static ApplicationEvent event(Long id, String title) {
@@ -116,8 +120,13 @@ class ReminderServiceTest {
         ReminderMessage message = sentMessage();
         assertThat(message.toEmail()).isEqualTo("saol@example.com");
         assertThat(message.subject()).isEqualTo("Reminder: Technical interview at Acme");
-        assertThat(message.body()).contains("Hi Saol,", "Technical interview", "Type: Interview",
-                "When: Friday, Nov 20, 2026 at 19:00 UTC", "Role: Backend Engineer at Acme");
+        assertThat(message.body())
+                .contains(
+                        "Hi Saol,",
+                        "Technical interview",
+                        "Type: Interview",
+                        "When: Friday, Nov 20, 2026 at 19:00 UTC",
+                        "Role: Backend Engineer at Acme");
     }
 
     @Test

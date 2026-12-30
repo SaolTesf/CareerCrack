@@ -2,11 +2,10 @@ package com.careercrack.careercrack.dtos;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.Set;
 
 /** The full list of contacts linked to an application. Anything not listed is unlinked; an empty list unlinks all. */
 @Getter

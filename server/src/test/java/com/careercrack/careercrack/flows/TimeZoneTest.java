@@ -1,21 +1,20 @@
 package com.careercrack.careercrack.flows;
 
-import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.TimeZone;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.TimeZone;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 
 /** Every time the API sends says which zone it is in, and means the right moment wherever the server runs. */
 class TimeZoneTest extends FlowTest {
@@ -46,7 +45,8 @@ class TimeZoneTest extends FlowTest {
         createEvent(user, application, "Screen", "2030-01-05T17:00:00Z");
         sendJson(user, post("/api/applications/{id}/activities", application), """
                 {"activityType":"NOTE","title":"Call notes"}
-                """).andExpect(status().isCreated());
+                """)
+                .andExpect(status().isCreated());
         uploadDocument(user, "RESUME", "Resume");
         importCsv(user, "Company,Role title\nGlobex,Analyst\n");
         sendJson(user, post("/api/problems"), """
@@ -69,12 +69,13 @@ class TimeZoneTest extends FlowTest {
         Account user = register();
 
         // from a controller, and from the two places in the security filters
-        assertRecent(body(sendJson(user, post("/api/companies"), "{}").andExpect(status().isBadRequest())),
+        assertRecent(
+                body(sendJson(user, post("/api/companies"), "{}").andExpect(status().isBadRequest())), "timestamp");
+        assertRecent(body(mockMvc.perform(get("/api/companies")).andExpect(status().isUnauthorized())), "timestamp");
+        assertRecent(
+                body(mockMvc.perform(get("/api/companies").header(HttpHeaders.AUTHORIZATION, "Bearer nonsense"))
+                        .andExpect(status().isUnauthorized())),
                 "timestamp");
-        assertRecent(body(mockMvc.perform(get("/api/companies")).andExpect(status().isUnauthorized())),
-                "timestamp");
-        assertRecent(body(mockMvc.perform(get("/api/companies").header(HttpHeaders.AUTHORIZATION, "Bearer nonsense"))
-                .andExpect(status().isUnauthorized())), "timestamp");
     }
 
     @Test
@@ -86,7 +87,9 @@ class TimeZoneTest extends FlowTest {
                 """.formatted(PASSWORD)).andExpect(status().isOk());
 
         OffsetDateTime updated = jdbc.sql("SELECT updated_at FROM careercrack.users WHERE id = :id")
-                .param("id", user.id()).query(OffsetDateTime.class).single();
+                .param("id", user.id())
+                .query(OffsetDateTime.class)
+                .single();
         assertThat(updated.toInstant()).isBetween(start, Instant.now().plusSeconds(5));
     }
 
@@ -103,8 +106,11 @@ class TimeZoneTest extends FlowTest {
         for (String field : fields) {
             // read as a list wherever the field is in the answer
             List<Object> times = JsonPath.read(json, "$.." + field);
-            assertThat(times).as(field).isNotEmpty().allSatisfy(time ->
-                    assertThat(Instant.parse((String) time)).isBetween(start, Instant.now().plusSeconds(5)));
+            assertThat(times)
+                    .as(field)
+                    .isNotEmpty()
+                    .allSatisfy(time -> assertThat(Instant.parse((String) time))
+                            .isBetween(start, Instant.now().plusSeconds(5)));
         }
     }
 }

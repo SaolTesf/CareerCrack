@@ -4,16 +4,15 @@ import com.careercrack.careercrack.enums.Status;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Getter
@@ -77,18 +76,17 @@ public class Problem {
     private Instant updatedAt;
 
     // Many Problems can have many Tags.
-    // Starts as an empty list (it used to start as null, so getTags().add(...) on a new Problem was a NullPointerException).
+    // Starts as an empty list (it used to start as null, so getTags().add(...) on a new Problem was a
+    // NullPointerException).
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "problem_tags",
             schema = "careercrack",
             joinColumns = @JoinColumn(name = "problem_id"),
-            inverseJoinColumns = @JoinColumn(name = "tag_id")
-    )
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private List<Tag> tags = new ArrayList<>();
 
     // One problem can have many resources
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "problem")
     private List<ProblemResource> problemResources = new ArrayList<>();
-
 }

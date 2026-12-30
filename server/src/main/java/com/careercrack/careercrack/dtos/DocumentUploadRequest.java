@@ -6,13 +6,12 @@ import com.careercrack.careercrack.validation.ValidCrossFields;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * Sent as multipart/form-data and bound with @ModelAttribute (not @RequestBody), because it carries a file.
@@ -43,7 +42,8 @@ public class DocumentUploadRequest implements CrossFieldValidated {
         Map<String, String> errors = new LinkedHashMap<>();
         if (file == null || file.isEmpty()) {
             errors.put("file", "A file is required");
-        } else if (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
+        } else if (file.getOriginalFilename() == null
+                || file.getOriginalFilename().isBlank()) {
             errors.put("file", "The file has no name");
         } else if (file.getOriginalFilename().length() > 255) {
             errors.put("file", "File name must be at most 255 characters");

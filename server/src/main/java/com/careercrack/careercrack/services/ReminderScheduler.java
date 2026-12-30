@@ -24,11 +24,15 @@ public class ReminderScheduler {
 
     @PostConstruct
     void announce() {
-        log.info("Reminder job: enabled={}, checks every {}, skips reminders more than {} late",
-                properties.isEnabled(), properties.getCheckInterval(), properties.getMaxLateness());
+        log.info(
+                "Reminder job: enabled={}, checks every {}, skips reminders more than {} late",
+                properties.isEnabled(),
+                properties.getCheckInterval(),
+                properties.getMaxLateness());
     }
 
-    @Scheduled(initialDelayString = "#{@reminderProperties.initialDelay.toMillis()}",
+    @Scheduled(
+            initialDelayString = "#{@reminderProperties.initialDelay.toMillis()}",
             fixedDelayString = "#{@reminderProperties.checkInterval.toMillis()}")
     public void run() {
         if (!properties.isEnabled()) {

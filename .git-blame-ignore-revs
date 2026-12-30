@@ -1,0 +1,5 @@
+# Commits that only changed layout, so git blame looks past them. GitHub reads this file by itself.
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# format the java and website code
+c6bb6f4d6916cdf6faee06685c03a9b4b036a0a1

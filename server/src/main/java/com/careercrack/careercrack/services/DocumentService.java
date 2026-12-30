@@ -17,18 +17,17 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.DocumentRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.Text;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Uploaded resumes and cover letters. Each upload is one version: uploading under a name that already exists
@@ -49,12 +48,13 @@ public class DocumentService {
     private final StorageProperties properties;
     private final CurrentUserService currentUserService;
 
-    public DocumentService(DocumentRepository documentRepository,
-                           JobApplicationRepository applicationRepository,
-                           FileStorageService storage,
-                           DocumentMapper documentMapper,
-                           StorageProperties properties,
-                           CurrentUserService currentUserService) {
+    public DocumentService(
+            DocumentRepository documentRepository,
+            JobApplicationRepository applicationRepository,
+            FileStorageService storage,
+            DocumentMapper documentMapper,
+            StorageProperties properties,
+            CurrentUserService currentUserService) {
         this.documentRepository = documentRepository;
         this.applicationRepository = applicationRepository;
         this.storage = storage;
@@ -84,7 +84,10 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public DocumentDownload download(Long id) {
         Document document = getOwned(currentUserService.getCurrentUserId(), id);
-        return new DocumentDownload(document.getFileName(), document.getContentType(), document.getFileSize(),
+        return new DocumentDownload(
+                document.getFileName(),
+                document.getContentType(),
+                document.getFileSize(),
                 storage.open(document.getStorageKey()));
     }
 
@@ -113,7 +116,8 @@ public class DocumentService {
 
         DocumentFileType actual;
         String storageKey;
-        try (InputStream raw = file.getInputStream(); BufferedInputStream in = new BufferedInputStream(raw)) {
+        try (InputStream raw = file.getInputStream();
+                BufferedInputStream in = new BufferedInputStream(raw)) {
             // look at the first bytes, then rewind so the whole file is still saved
             in.mark(DocumentFileType.HEADER_BYTES);
             byte[] header = in.readNBytes(DocumentFileType.HEADER_BYTES);
@@ -121,7 +125,8 @@ public class DocumentService {
             actual = DocumentFileType.detect(header)
                     .orElseThrow(() -> new BadRequestException("The file is not a PDF, DOC or DOCX document"));
             if (actual != claimed) {
-                throw new BadRequestException("The file's content does not match its ." + claimed.extension() + " extension");
+                throw new BadRequestException(
+                        "The file's content does not match its ." + claimed.extension() + " extension");
             }
             storageKey = storage.store(in);
         } catch (IOException e) {
@@ -160,9 +165,11 @@ public class DocumentService {
             throw new BadRequestException("Document name is required");
         }
         // the same version number under the new name would clash with a version that already exists there
-        if (!newName.equals(document.getName()) && documentRepository.existsByUser_IdAndDocTypeAndNameAndVersion(
-                userId, document.getDocType(), newName, document.getVersion())) {
-            throw new ConflictException("Version " + document.getVersion() + " of a document named '" + newName + "' already exists");
+        if (!newName.equals(document.getName())
+                && documentRepository.existsByUser_IdAndDocTypeAndNameAndVersion(
+                        userId, document.getDocType(), newName, document.getVersion())) {
+            throw new ConflictException(
+                    "Version " + document.getVersion() + " of a document named '" + newName + "' already exists");
         }
         document.setName(newName);
         document.setNotes(Text.trimToNull(request.getNotes()));
@@ -174,7 +181,8 @@ public class DocumentService {
     public void delete(Long id) {
         Document document = getOwned(currentUserService.getCurrentUserId(), id);
         if (applicationRepository.existsByDocuments_Id(id)) {
-            throw new ConflictException("This document is attached to an application. Remove it from the application first.");
+            throw new ConflictException(
+                    "This document is attached to an application. Remove it from the application first.");
         }
         documentRepository.delete(document);
         deleteFileAfterCommit(document.getStorageKey());
@@ -187,7 +195,8 @@ public class DocumentService {
     @Transactional
     public List<DocumentResponse> setApplicationDocuments(Long applicationId, ApplicationDocumentsRequest request) {
         Long userId = currentUserService.getCurrentUserId();
-        JobApplication application = applicationRepository.findWithDetailsByIdAndUser_Id(applicationId, userId)
+        JobApplication application = applicationRepository
+                .findWithDetailsByIdAndUser_Id(applicationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
 
         Set<Long> ids = request.getDocumentIds();
@@ -203,18 +212,24 @@ public class DocumentService {
         application.getDocuments().addAll(documents);
         applicationRepository.saveAndFlush(application);
 
-        return documents.stream().sorted(DOCUMENT_ORDER).map(documentMapper::toResponse).toList();
+        return documents.stream()
+                .sorted(DOCUMENT_ORDER)
+                .map(documentMapper::toResponse)
+                .toList();
     }
 
     // ---- helpers ----
 
     private Document getOwned(Long userId, Long id) {
-        return documentRepository.findByIdAndUser_Id(id, userId)
+        return documentRepository
+                .findByIdAndUser_Id(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
     }
 
     private static long countOfType(List<Document> documents, DocumentType type) {
-        return documents.stream().filter(document -> document.getDocType() == type).count();
+        return documents.stream()
+                .filter(document -> document.getDocType() == type)
+                .count();
     }
 
     // Only the last part of the name is kept: a script can send a path such as ..\..\evil.pdf.

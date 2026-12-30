@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { contactService } from "../../services/contactService";
 import { companyService } from "../../services/companyService";
 import { toApiBody, formatInstant } from "../../shared/formatters";

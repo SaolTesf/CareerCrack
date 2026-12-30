@@ -1,0 +1,26 @@
+# What editors apply while typing. The exact layout is checked by Spotless for Java
+# (./mvnw spotless:check) and by Prettier for the website (npm run format:check).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{js,jsx,ts,tsx,mjs,json,css,html,yml,yaml,md}]
+indent_size = 2
+
+[*.java]
+indent_size = 4
+max_line_length = 120
+
+[*.xml]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cmd]
+end_of_line = crlf

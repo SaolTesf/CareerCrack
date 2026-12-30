@@ -1,11 +1,10 @@
 package com.careercrack.careercrack.dtos;
 
 import com.careercrack.careercrack.enums.EventType;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 /** applicationId, roleTitle and companyName are included so a calendar or dashboard can show where each event belongs. */
 @Getter

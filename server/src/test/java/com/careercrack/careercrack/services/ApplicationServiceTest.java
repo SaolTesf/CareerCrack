@@ -1,5 +1,15 @@
 package com.careercrack.careercrack.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.ApplicationContactsRequest;
 import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
@@ -23,6 +33,10 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ApplicationStatusHistoryRepository;
 import com.careercrack.careercrack.repositories.ContactRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,21 +51,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 /**
  * The mappers are mocked here so these tests check the service's own rules: stages, history, positions, ownership.
  * ApplicationMapperTest checks the mapping itself.
@@ -65,18 +64,25 @@ class ApplicationServiceTest {
 
     @Mock
     private JobApplicationRepository applicationRepository;
+
     @Mock
     private ApplicationStatusHistoryRepository statusHistoryRepository;
+
     @Mock
     private ContactRepository contactRepository;
+
     @Mock
     private CompanyService companyService;
+
     @Mock
     private ApplicationMapper applicationMapper;
+
     @Mock
     private StatusHistoryMapper statusHistoryMapper;
+
     @Mock
     private ContactMapper contactMapper;
+
     @Mock
     private CurrentUserService currentUserService;
 
@@ -91,18 +97,23 @@ class ApplicationServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
 
         when(applicationRepository.save(any(JobApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(applicationRepository.saveAndFlush(any(JobApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(applicationRepository.findMaxSortOrder(anyLong(), any(ApplicationStatus.class))).thenReturn(-1);
+        when(applicationRepository.saveAndFlush(any(JobApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(applicationRepository.findMaxSortOrder(anyLong(), any(ApplicationStatus.class)))
+                .thenReturn(-1);
 
         when(applicationMapper.toEntity(any(ApplicationRequest.class))).thenAnswer(invocation -> new JobApplication());
-        when(applicationMapper.toDetail(any(JobApplication.class))).thenAnswer(invocation -> detail(invocation.getArgument(0)));
-        when(applicationMapper.toSummary(any(JobApplication.class))).thenAnswer(invocation -> summary(invocation.getArgument(0)));
-        when(statusHistoryMapper.toResponse(any(ApplicationStatusHistory.class))).thenAnswer(invocation -> {
-            ApplicationStatusHistory history = invocation.getArgument(0);
-            StatusHistoryResponse historyResponse = new StatusHistoryResponse();
-            historyResponse.setToStatus(history.getToStatus());
-            return historyResponse;
-        });
+        when(applicationMapper.toDetail(any(JobApplication.class)))
+                .thenAnswer(invocation -> detail(invocation.getArgument(0)));
+        when(applicationMapper.toSummary(any(JobApplication.class)))
+                .thenAnswer(invocation -> summary(invocation.getArgument(0)));
+        when(statusHistoryMapper.toResponse(any(ApplicationStatusHistory.class)))
+                .thenAnswer(invocation -> {
+                    ApplicationStatusHistory history = invocation.getArgument(0);
+                    StatusHistoryResponse historyResponse = new StatusHistoryResponse();
+                    historyResponse.setToStatus(history.getToStatus());
+                    return historyResponse;
+                });
         when(contactMapper.toResponse(any(Contact.class))).thenAnswer(invocation -> {
             Contact contact = invocation.getArgument(0);
             ContactResponse contactResponse = new ContactResponse();
@@ -111,8 +122,15 @@ class ApplicationServiceTest {
             return contactResponse;
         });
 
-        service = new ApplicationService(applicationRepository, statusHistoryRepository, contactRepository,
-                companyService, applicationMapper, statusHistoryMapper, contactMapper, currentUserService);
+        service = new ApplicationService(
+                applicationRepository,
+                statusHistoryRepository,
+                contactRepository,
+                companyService,
+                applicationMapper,
+                statusHistoryMapper,
+                contactMapper,
+                currentUserService);
     }
 
     // ---- helpers ----
@@ -180,11 +198,13 @@ class ApplicationServiceTest {
 
     private void ownsApplication(JobApplication application) {
         when(applicationRepository.findByIdAndUser_Id(application.getId(), 7L)).thenReturn(Optional.of(application));
-        when(applicationRepository.findWithDetailsByIdAndUser_Id(application.getId(), 7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.findWithDetailsByIdAndUser_Id(application.getId(), 7L))
+                .thenReturn(Optional.of(application));
     }
 
     private void columnContains(ApplicationStatus status, JobApplication... cards) {
-        when(applicationRepository.findAllByUser_IdAndStatusOrderBySortOrderAscIdAsc(7L, status)).thenReturn(List.of(cards));
+        when(applicationRepository.findAllByUser_IdAndStatusOrderBySortOrderAscIdAsc(7L, status))
+                .thenReturn(List.of(cards));
     }
 
     // ---- create ----
@@ -398,15 +418,31 @@ class ApplicationServiceTest {
 
     @Test
     void boardHasEveryStageInOrderWithItsCards() {
-        when(applicationRepository.findAllByUser_Id(eq(7L), any(Sort.class))).thenReturn(List.of(
-                application(1L, APPLIED, 0), application(2L, BOOKMARKED, 0), application(3L, APPLIED, 1)));
+        when(applicationRepository.findAllByUser_Id(eq(7L), any(Sort.class)))
+                .thenReturn(List.of(
+                        application(1L, APPLIED, 0), application(2L, BOOKMARKED, 0), application(3L, APPLIED, 1)));
 
         List<BoardColumnResponse> board = service.board();
 
         assertThat(board).extracting(BoardColumnResponse::getStatus).containsExactly(ApplicationStatus.values());
-        assertThat(board.stream().filter(column -> column.getStatus() == APPLIED).findFirst().orElseThrow().getCount()).isEqualTo(2);
-        assertThat(board.stream().filter(column -> column.getStatus() == BOOKMARKED).findFirst().orElseThrow().getCount()).isEqualTo(1);
-        assertThat(board.stream().filter(column -> column.getStatus() == ApplicationStatus.REJECTED).findFirst().orElseThrow().getCount()).isEqualTo(0);
+        assertThat(board.stream()
+                        .filter(column -> column.getStatus() == APPLIED)
+                        .findFirst()
+                        .orElseThrow()
+                        .getCount())
+                .isEqualTo(2);
+        assertThat(board.stream()
+                        .filter(column -> column.getStatus() == BOOKMARKED)
+                        .findFirst()
+                        .orElseThrow()
+                        .getCount())
+                .isEqualTo(1);
+        assertThat(board.stream()
+                        .filter(column -> column.getStatus() == ApplicationStatus.REJECTED)
+                        .findFirst()
+                        .orElseThrow()
+                        .getCount())
+                .isEqualTo(0);
     }
 
     @Test
@@ -429,8 +465,16 @@ class ApplicationServiceTest {
 
     @Test
     void listRefusesAnInvertedDateRange() {
-        assertThatThrownBy(() -> service.list(null, null, null,
-                LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 1), 0, 20, "updatedAt", false))
+        assertThatThrownBy(() -> service.list(
+                        null,
+                        null,
+                        null,
+                        LocalDate.of(2026, 10, 2),
+                        LocalDate.of(2026, 10, 1),
+                        0,
+                        20,
+                        "updatedAt",
+                        false))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -445,9 +489,10 @@ class ApplicationServiceTest {
     void historyReturnsTheTimeline() {
         JobApplication existing = application(5L, APPLIED, 0);
         when(applicationRepository.existsByIdAndUser_Id(5L, 7L)).thenReturn(true);
-        when(statusHistoryRepository.findTimeline(5L, 7L)).thenReturn(List.of(
-                new ApplicationStatusHistory(existing, null, BOOKMARKED),
-                new ApplicationStatusHistory(existing, BOOKMARKED, APPLIED)));
+        when(statusHistoryRepository.findTimeline(5L, 7L))
+                .thenReturn(List.of(
+                        new ApplicationStatusHistory(existing, null, BOOKMARKED),
+                        new ApplicationStatusHistory(existing, BOOKMARKED, APPLIED)));
 
         List<StatusHistoryResponse> history = service.history(5L);
 

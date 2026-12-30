@@ -1,12 +1,9 @@
 package com.careercrack.careercrack.services;
 
-import com.careercrack.careercrack.exceptions.TooManyRequestsException;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.careercrack.careercrack.exceptions.TooManyRequestsException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,9 +12,11 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
 class RateLimiterTest {
@@ -34,7 +33,8 @@ class RateLimiterTest {
 
     @AfterEach
     void removeCounters() {
-        jdbc.sql("DELETE FROM careercrack.rate_limits WHERE bucket LIKE 'test:%'").update();
+        jdbc.sql("DELETE FROM careercrack.rate_limits WHERE bucket LIKE 'test:%'")
+                .update();
     }
 
     @Test
@@ -67,7 +67,8 @@ class RateLimiterTest {
     void theCountStartsAgainAfterTheWindow() {
         rateLimiter.attempt(bucket, 1, HOUR);
         assertThatThrownBy(() -> rateLimiter.attempt(bucket, 1, HOUR))
-                .isInstanceOfSatisfying(TooManyRequestsException.class,
+                .isInstanceOfSatisfying(
+                        TooManyRequestsException.class,
                         refusal -> assertThat(refusal.getRetryAfterSeconds()).isBetween(3500L, 3600L));
 
         startedAgo(bucket, 61);
@@ -92,12 +93,17 @@ class RateLimiterTest {
         rateLimiter.attempt("test:" + UUID.randomUUID(), 1, HOUR);
 
         assertThat(jdbc.sql("SELECT count(*) FROM careercrack.rate_limits WHERE bucket = :bucket")
-                .param("bucket", bucket).query(Integer.class).single()).isZero();
+                        .param("bucket", bucket)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
     }
 
     private void startedAgo(String which, int minutes) {
         jdbc.sql("UPDATE careercrack.rate_limits SET window_start = now() - make_interval(mins => :minutes) "
                         + "WHERE bucket = :bucket")
-                .param("minutes", minutes).param("bucket", which).update();
+                .param("minutes", minutes)
+                .param("bucket", which)
+                .update();
     }
 }

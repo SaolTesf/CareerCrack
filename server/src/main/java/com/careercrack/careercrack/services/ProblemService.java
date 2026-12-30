@@ -13,15 +13,14 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
 import com.careercrack.careercrack.repositories.ProblemRepository;
 import com.careercrack.careercrack.utils.Text;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Arrays;
-import java.util.Optional;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 @Service
 public class ProblemService {
@@ -33,11 +32,12 @@ public class ProblemService {
     private final CurrentUserService currentUserService;
     private final TagService tagService;
 
-    public ProblemService(ProblemRepository problemRepository,
-                          ProblemCategoryRepository problemCategoryRepository,
-                          ProblemMapper problemMapper,
-                          CurrentUserService currentUserService,
-                          TagService tagService) {
+    public ProblemService(
+            ProblemRepository problemRepository,
+            ProblemCategoryRepository problemCategoryRepository,
+            ProblemMapper problemMapper,
+            CurrentUserService currentUserService,
+            TagService tagService) {
         this.problemRepository = problemRepository;
         this.problemCategoryRepository = problemCategoryRepository;
         this.problemMapper = problemMapper;
@@ -53,13 +53,16 @@ public class ProblemService {
 
     @Transactional(readOnly = true)
     public Optional<ProblemResponse> findById(Long id) {
-        return problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId()).map(problemMapper::toDto);
+        return problemRepository
+                .findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
+                .map(problemMapper::toDto);
     }
 
     @Transactional
     public ProblemResponse createProblem(CreateProblemRequest request) {
         User user = currentUserService.getCurrentUser();
-        ProblemCategory category = problemCategoryRepository.findById(request.getCategoryId())
+        ProblemCategory category = problemCategoryRepository
+                .findById(request.getCategoryId())
                 .orElseThrow(() -> new BadRequestException("Category not found"));
 
         Problem problem = new Problem();
@@ -79,7 +82,8 @@ public class ProblemService {
 
     @Transactional
     public ProblemResponse updateProblem(Long id, UpdateProblemRequest request) {
-        Problem problem = problemRepository.findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
+        Problem problem = problemRepository
+                .findByIdAndUser_Id(id, currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
 
         if (request.getTitle() != null) problem.setTitle(cleanTitle(request.getTitle()));
@@ -90,7 +94,8 @@ public class ProblemService {
         if (request.getSolution() != null) problem.setSolution(Text.trimToNull(request.getSolution()));
         applyCode(problem, request.getCode(), request.getCodeLanguage());
         if (request.getCategory() != null) {
-            problem.setProblemCategory(problemCategoryRepository.findProblemCategoryByName(request.getCategory())
+            problem.setProblemCategory(problemCategoryRepository
+                    .findProblemCategoryByName(request.getCategory())
                     .orElseThrow(() -> new BadRequestException("Category not found")));
         }
         if (request.getTags() != null) {
@@ -109,7 +114,8 @@ public class ProblemService {
 
     @Transactional
     public ProblemResponse deleteProblemTag(Long problemId, String tagName) {
-        Problem problem = problemRepository.findByIdAndUser_Id(problemId, currentUserService.getCurrentUserId())
+        Problem problem = problemRepository
+                .findByIdAndUser_Id(problemId, currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
         String wanted = tagName == null ? "" : tagName.strip();
         boolean removed = problem.getTags().removeIf(tag -> tag.getName().equalsIgnoreCase(wanted));
@@ -137,7 +143,8 @@ public class ProblemService {
         if (problem.getCode() == null || problem.getCode().isBlank()) {
             problem.setCode(null);
             problem.setCodeLanguage(null);
-        } else if (problem.getCodeLanguage() == null || problem.getCodeLanguage().isBlank()) {
+        } else if (problem.getCodeLanguage() == null
+                || problem.getCodeLanguage().isBlank()) {
             throw new BadRequestException("Choose a language for the code");
         }
     }

@@ -1,11 +1,10 @@
 package com.careercrack.careercrack.dtos;
 
 import com.careercrack.careercrack.enums.DocumentType;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 /** There is deliberately no storageKey here: where the file lives on the server is never sent to the client. */
 @Getter

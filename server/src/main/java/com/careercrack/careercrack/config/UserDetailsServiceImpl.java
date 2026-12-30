@@ -2,15 +2,14 @@ package com.careercrack.careercrack.config;
 
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -56,7 +55,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public Account loadUserByUsername(String identifier) throws UsernameNotFoundException {
-        return find(identifier).map(Account::new)
+        return find(identifier)
+                .map(Account::new)
                 .orElseThrow(() -> new UsernameNotFoundException("No account with that name"));
     }
 }

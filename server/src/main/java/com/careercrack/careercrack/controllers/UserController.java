@@ -1,20 +1,19 @@
 // UserController.java
 package com.careercrack.careercrack.controllers;
 
-import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.TokenResponse;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
+import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.services.CurrentUserService;
 import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
+import jakarta.validation.Valid;
+import java.time.Duration;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
-
-import java.time.Duration;
-import java.util.Optional;
 
 @Slf4j
 @RestController
@@ -34,7 +33,8 @@ public class UserController {
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         Optional<UserResponse> user = userService.findSelfById(id);
         log.info("Fetching user with ID: {}", id);
-        return user.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        return user.map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/email-check/{email}")
@@ -52,8 +52,8 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,
-                                                   @Valid @RequestBody UpdateUserRequest request) {
+    public ResponseEntity<UserResponse> updateUser(
+            @PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
         UserResponse updatedUser = userService.updateProfile(id, request);
         log.info("Updating user with ID: {}", id);
         return ResponseEntity.ok(updatedUser);

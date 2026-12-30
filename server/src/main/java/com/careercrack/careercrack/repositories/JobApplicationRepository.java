@@ -2,6 +2,9 @@ package com.careercrack.careercrack.repositories;
 
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.models.JobApplication;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -13,15 +16,12 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
 /**
  * Every lookup takes the user's id, so one user can never read or change another user's applications.
  * For filtered, paged lists use findAll(JobApplicationSpecifications.filter(...), pageable).
  */
-public interface JobApplicationRepository extends JpaRepository<JobApplication, Long>, JpaSpecificationExecutor<JobApplication> {
+public interface JobApplicationRepository
+        extends JpaRepository<JobApplication, Long>, JpaSpecificationExecutor<JobApplication> {
 
     // ---- one application ----
 
@@ -55,7 +55,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<JobApplication> findTop5ByUser_IdOrderByUpdatedAtDesc(Long userId);
 
     // the lowest free position in a column: -1 when the column is empty, so a new card gets this + 1
-    @Query("select coalesce(max(a.sortOrder), -1) from JobApplication a where a.user.id = :userId and a.status = :status")
+    @Query(
+            "select coalesce(max(a.sortOrder), -1) from JobApplication a where a.user.id = :userId and a.status = :status")
     Integer findMaxSortOrder(@Param("userId") Long userId, @Param("status") ApplicationStatus status);
 
     // ---- guards for the foreign keys that block deletes ----
@@ -67,7 +68,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     boolean existsByDocuments_Id(Long documentId);
 
     // duplicate check for imports: same company, role title and applied date (no date on both counts as the same)
-    boolean existsByUser_IdAndCompany_IdAndRoleTitleIgnoreCaseAndAppliedDate(Long userId, Long companyId, String roleTitle, LocalDate appliedDate);
+    boolean existsByUser_IdAndCompany_IdAndRoleTitleIgnoreCaseAndAppliedDate(
+            Long userId, Long companyId, String roleTitle, LocalDate appliedDate);
 
     // ---- backup ----
 
@@ -78,7 +80,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     // ---- dashboard ----
 
     // how many applications sit in each stage right now
-    @Query("select a.status as status, count(a) as total from JobApplication a where a.user.id = :userId group by a.status")
+    @Query(
+            "select a.status as status, count(a) as total from JobApplication a where a.user.id = :userId group by a.status")
     List<StatusCount> getStatusCounts(@Param("userId") Long userId);
 
     // applied dates since a day, for "applications per week" charts (group them in Java)

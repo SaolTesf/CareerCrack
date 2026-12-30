@@ -5,6 +5,13 @@ import com.careercrack.careercrack.exceptions.StorageException;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.SpreadsheetText;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.poi.ss.usermodel.Cell;
@@ -16,14 +23,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Writes the user's applications as CSV or Excel, in the same columns the import reads, so an export can be imported again.
@@ -37,14 +36,16 @@ public class ApplicationExportService {
     private final JobApplicationRepository applicationRepository;
     private final CurrentUserService currentUserService;
 
-    public ApplicationExportService(JobApplicationRepository applicationRepository, CurrentUserService currentUserService) {
+    public ApplicationExportService(
+            JobApplicationRepository applicationRepository, CurrentUserService currentUserService) {
         this.applicationRepository = applicationRepository;
         this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
     public byte[] export(ImportFormat format) {
-        List<JobApplication> applications = applicationRepository.findAllByUser_Id(currentUserService.getCurrentUserId(), Sort.by("id"));
+        List<JobApplication> applications =
+                applicationRepository.findAllByUser_Id(currentUserService.getCurrentUserId(), Sort.by("id"));
         List<List<Object>> table = new ArrayList<>();
         table.add(header());
         for (JobApplication application : applications) {
@@ -61,9 +62,21 @@ public class ApplicationExportService {
     public byte[] template(ImportFormat format) {
         List<List<Object>> table = new ArrayList<>();
         table.add(header());
-        table.add(List.of("Example Corp", "Backend Engineer", "Applied", new BigDecimal("120000"), new BigDecimal("150000"),
-                "USD", "Yearly", "Austin, TX", "Hybrid", "https://example.com/jobs/123", "2026-10-01", "2026-10-05",
-                "LinkedIn", "Example row: delete it before importing"));
+        table.add(List.of(
+                "Example Corp",
+                "Backend Engineer",
+                "Applied",
+                new BigDecimal("120000"),
+                new BigDecimal("150000"),
+                "USD",
+                "Yearly",
+                "Austin, TX",
+                "Hybrid",
+                "https://example.com/jobs/123",
+                "2026-10-01",
+                "2026-10-05",
+                "LinkedIn",
+                "Example row: delete it before importing"));
         return write(table, format);
     }
 
@@ -85,12 +98,24 @@ public class ApplicationExportService {
             case SALARY_MIN -> application.getSalaryMin();
             case SALARY_MAX -> application.getSalaryMax();
             case CURRENCY -> application.getSalaryCurrency();
-            case SALARY_PERIOD -> application.getSalaryPeriod() == null ? "" : application.getSalaryPeriod().name();
+            case SALARY_PERIOD ->
+                application.getSalaryPeriod() == null
+                        ? ""
+                        : application.getSalaryPeriod().name();
             case LOCATION -> text(application.getLocation());
-            case WORK_MODE -> application.getWorkMode() == null ? "" : application.getWorkMode().name();
+            case WORK_MODE ->
+                application.getWorkMode() == null
+                        ? ""
+                        : application.getWorkMode().name();
             case JOB_URL -> text(application.getJobUrl());
-            case POSTING_DATE -> application.getPostingDate() == null ? "" : application.getPostingDate().toString();
-            case APPLIED_DATE -> application.getAppliedDate() == null ? "" : application.getAppliedDate().toString();
+            case POSTING_DATE ->
+                application.getPostingDate() == null
+                        ? ""
+                        : application.getPostingDate().toString();
+            case APPLIED_DATE ->
+                application.getAppliedDate() == null
+                        ? ""
+                        : application.getAppliedDate().toString();
             case SOURCE -> text(application.getSource());
             case NOTES -> text(application.getNotes());
         };
@@ -109,12 +134,16 @@ public class ApplicationExportService {
     private static byte[] csv(List<List<Object>> table) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         // the UTF-8 byte order mark makes Excel read accents and other non-English letters correctly
-        out.writeBytes(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
-        try (CSVPrinter printer = new CSVPrinter(new OutputStreamWriter(out, StandardCharsets.UTF_8), CSVFormat.DEFAULT)) {
+        out.writeBytes(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+        try (CSVPrinter printer =
+                new CSVPrinter(new OutputStreamWriter(out, StandardCharsets.UTF_8), CSVFormat.DEFAULT)) {
             for (List<Object> row : table) {
                 List<String> values = new ArrayList<>();
                 for (Object value : row) {
-                    values.add(value == null ? "" : value instanceof BigDecimal number ? number.toPlainString() : value.toString());
+                    values.add(
+                            value == null
+                                    ? ""
+                                    : value instanceof BigDecimal number ? number.toPlainString() : value.toString());
                 }
                 printer.printRecord(values);
             }
@@ -125,7 +154,8 @@ public class ApplicationExportService {
     }
 
     private static byte[] xlsx(List<List<Object>> table) {
-        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Applications");
             CellStyle bold = workbook.createCellStyle();
             Font font = workbook.createFont();

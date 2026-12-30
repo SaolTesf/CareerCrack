@@ -1,0 +1,27 @@
+# Weekly update pull requests. Merging one deploys it, like any other merge to main.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /.github/firebase-tools
+    schedule:
+      interval: weekly
+  - package-ecosystem: maven
+    directory: /server
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Java stays on the long-term support release until someone decides otherwise.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

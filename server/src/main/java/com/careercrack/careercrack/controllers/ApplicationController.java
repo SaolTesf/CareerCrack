@@ -12,6 +12,8 @@ import com.careercrack.careercrack.dtos.UpdateApplicationStatusRequest;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.services.ApplicationService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -26,9 +28,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -53,8 +52,8 @@ public class ApplicationController {
             @RequestParam(defaultValue = "updatedAt") String sortBy,
             @RequestParam(defaultValue = "false") boolean ascending) {
         log.info("Listing applications");
-        return ResponseEntity.ok(applicationService.list(status, search, companyId, appliedFrom, appliedTo,
-                page, size, sortBy, ascending));
+        return ResponseEntity.ok(applicationService.list(
+                status, search, companyId, appliedFrom, appliedTo, page, size, sortBy, ascending));
     }
 
     // every stage in pipeline order, each with its cards
@@ -75,7 +74,8 @@ public class ApplicationController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApplicationResponse> update(@PathVariable Long id, @Valid @RequestBody ApplicationRequest request) {
+    public ResponseEntity<ApplicationResponse> update(
+            @PathVariable Long id, @Valid @RequestBody ApplicationRequest request) {
         log.info("Updating application {}", id);
         return ResponseEntity.ok(applicationService.update(id, request));
     }
@@ -89,7 +89,8 @@ public class ApplicationController {
 
     // a Kanban drop: returns the column the card landed in
     @PatchMapping("/{id}/status")
-    public ResponseEntity<BoardColumnResponse> move(@PathVariable Long id, @Valid @RequestBody UpdateApplicationStatusRequest request) {
+    public ResponseEntity<BoardColumnResponse> move(
+            @PathVariable Long id, @Valid @RequestBody UpdateApplicationStatusRequest request) {
         log.info("Moving application {} to {}", id, request.getStatus());
         return ResponseEntity.ok(applicationService.move(id, request));
     }
@@ -101,7 +102,8 @@ public class ApplicationController {
 
     // replaces the linked contacts with exactly the ones listed
     @PutMapping("/{id}/contacts")
-    public ResponseEntity<List<ContactResponse>> setContacts(@PathVariable Long id, @Valid @RequestBody ApplicationContactsRequest request) {
+    public ResponseEntity<List<ContactResponse>> setContacts(
+            @PathVariable Long id, @Valid @RequestBody ApplicationContactsRequest request) {
         log.info("Setting contacts for application {}", id);
         return ResponseEntity.ok(applicationService.setContacts(id, request));
     }

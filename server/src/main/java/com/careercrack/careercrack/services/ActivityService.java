@@ -14,18 +14,18 @@ import com.careercrack.careercrack.repositories.ApplicationActivityRepository;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.PageRequests;
+import java.time.Instant;
+import java.util.Set;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.Set;
 
 /** The log of an application: interview notes, questions asked, calls and emails. */
 @Service
 public class ActivityService {
 
-    private static final Set<String> SORT_FIELDS = Set.of("occurredAt", "createdAt", "title", "activityType", "selfRating");
+    private static final Set<String> SORT_FIELDS =
+            Set.of("occurredAt", "createdAt", "title", "activityType", "selfRating");
 
     private final ApplicationActivityRepository activityRepository;
     private final ApplicationEventRepository eventRepository;
@@ -33,11 +33,12 @@ public class ActivityService {
     private final ActivityMapper activityMapper;
     private final CurrentUserService currentUserService;
 
-    public ActivityService(ApplicationActivityRepository activityRepository,
-                           ApplicationEventRepository eventRepository,
-                           JobApplicationRepository applicationRepository,
-                           ActivityMapper activityMapper,
-                           CurrentUserService currentUserService) {
+    public ActivityService(
+            ApplicationActivityRepository activityRepository,
+            ApplicationEventRepository eventRepository,
+            JobApplicationRepository applicationRepository,
+            ActivityMapper activityMapper,
+            CurrentUserService currentUserService) {
         this.activityRepository = activityRepository;
         this.eventRepository = eventRepository;
         this.applicationRepository = applicationRepository;
@@ -47,7 +48,8 @@ public class ActivityService {
 
     /** One page of notes, newest first unless sortBy and ascending say otherwise. */
     @Transactional(readOnly = true)
-    public PageResponse<ActivityResponse> list(Long applicationId, int page, int size, String sortBy, boolean ascending) {
+    public PageResponse<ActivityResponse> list(
+            Long applicationId, int page, int size, String sortBy, boolean ascending) {
         Long userId = currentUserService.getCurrentUserId();
         if (!applicationRepository.existsByIdAndUser_Id(applicationId, userId)) {
             throw new ResourceNotFoundException("Application not found");
@@ -67,7 +69,8 @@ public class ActivityService {
     @Transactional
     public ActivityResponse create(Long applicationId, ActivityRequest request) {
         Long userId = currentUserService.getCurrentUserId();
-        JobApplication application = applicationRepository.findByIdAndUser_Id(applicationId, userId)
+        JobApplication application = applicationRepository
+                .findByIdAndUser_Id(applicationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
         ApplicationEvent event = resolveEvent(applicationId, userId, request.getEventId());
 
@@ -114,7 +117,8 @@ public class ActivityService {
     // ---- helpers ----
 
     private ApplicationActivity getOwned(Long applicationId, Long activityId, Long userId) {
-        return activityRepository.findByIdAndApplication_IdAndApplication_User_Id(activityId, applicationId, userId)
+        return activityRepository
+                .findByIdAndApplication_IdAndApplication_User_Id(activityId, applicationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Activity not found"));
     }
 
@@ -124,7 +128,8 @@ public class ActivityService {
         if (eventId == null) {
             return null;
         }
-        return eventRepository.findByIdAndApplication_IdAndApplication_User_Id(eventId, applicationId, userId)
+        return eventRepository
+                .findByIdAndApplication_IdAndApplication_User_Id(eventId, applicationId, userId)
                 .orElseThrow(() -> new BadRequestException("The event does not belong to this application"));
     }
 }

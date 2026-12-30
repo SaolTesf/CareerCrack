@@ -1,6 +1,13 @@
 package com.careercrack.careercrack.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
@@ -10,33 +17,25 @@ import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.UserMapper;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.Optional;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.hibernate.exception.ConstraintViolationException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
-import java.sql.SQLException;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -46,10 +45,13 @@ class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
     @Mock
     private UserMapper userMapper;
+
     @Mock
     private CurrentUserService currentUserService;
+
     @Mock
     private JwtService jwtService;
 
@@ -75,8 +77,8 @@ class UserServiceTest {
         when(userRepository.saveAndFlush(user)).thenReturn(user);
         when(userMapper.toDto(user)).thenReturn(new UserResponse(7L, "Alexandra", "Smith", "alex", "new@example.com"));
 
-        UserResponse response = service.updateProfile(
-                7L, new UpdateUserRequest(" Alexandra ", " Smith ", " new@example.com "));
+        UserResponse response =
+                service.updateProfile(7L, new UpdateUserRequest(" Alexandra ", " Smith ", " new@example.com "));
 
         assertThat(response.getEmail()).isEqualTo("new@example.com");
         assertThat(user.getFirstName()).isEqualTo("Alexandra");
@@ -92,10 +94,10 @@ class UserServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         User user = user(7L, "alex", "old@example.com", "hash");
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
-        when(userRepository.existsByEmailIgnoreCaseAndIdNot("taken@example.com", 7L)).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("taken@example.com", 7L))
+                .thenReturn(true);
 
-        assertThatThrownBy(() -> service.updateProfile(
-                7L, new UpdateUserRequest("Alex", "Smith", "taken@example.com")))
+        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "taken@example.com")))
                 .isInstanceOfSatisfying(DuplicateResourceException.class, error -> {
                     assertThat(error.getMessage()).isEqualTo("Email is already in use");
                     assertThat(error.getFieldErrors()).containsEntry("email", "Email is already in use");
@@ -123,25 +125,25 @@ class UserServiceTest {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
         User user = user(7L, "alex", "old@example.com", "hash");
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
-        when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L)).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L))
+                .thenReturn(false);
         SQLException sqlException = new SQLException("duplicate email", "23505");
         ConstraintViolationException constraintViolation =
                 new ConstraintViolationException("duplicate email", sqlException, constraint);
         when(userRepository.saveAndFlush(user))
                 .thenThrow(new DataIntegrityViolationException("unique", constraintViolation));
 
-        assertThatThrownBy(() -> service.updateProfile(
-                7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
-                .isInstanceOfSatisfying(DuplicateResourceException.class, error ->
-                        assertThat(error.getFieldErrors()).containsEntry("email", "Email is already in use"));
+        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+                .isInstanceOfSatisfying(
+                        DuplicateResourceException.class,
+                        error -> assertThat(error.getFieldErrors()).containsEntry("email", "Email is already in use"));
     }
 
     @Test
     void anotherUsersIdReturnsNotFound() {
         when(currentUserService.getCurrentUserId()).thenReturn(8L);
 
-        assertThatThrownBy(() -> service.updateProfile(
-                7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(userRepository, never()).findById(any());
     }
@@ -178,7 +180,8 @@ class UserServiceTest {
                 """, UpdateUserRequest.class);
         User user = user(7L, "alex", "old@example.com", "keep-this-hash");
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
-        when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L)).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L))
+                .thenReturn(false);
         when(userRepository.saveAndFlush(user)).thenReturn(user);
         when(userMapper.toDto(user)).thenReturn(new UserResponse(7L, "Updated", "Name", "alex", "new@example.com"));
 
@@ -186,7 +189,8 @@ class UserServiceTest {
 
         assertThat(user.getUsername()).isEqualTo("alex");
         assertThat(user.getHashedPassword()).isEqualTo("keep-this-hash");
-        assertThat(request.getClass().getRecordComponents()).extracting("name")
+        assertThat(request.getClass().getRecordComponents())
+                .extracting("name")
                 .containsExactly("firstName", "lastName", "email");
     }
 
@@ -195,10 +199,10 @@ class UserServiceTest {
         User user = user(7L, "alex", "alex@example.com", passwordEncoder.encode("old-password"));
         when(currentUserService.getCurrentUser()).thenReturn(user);
 
-        assertThatThrownBy(() -> service.changePassword(
-                new ChangePasswordRequest("wrong-password", "new-password")))
-                .isInstanceOfSatisfying(BadRequestException.class, error ->
-                        assertThat(error.getFieldErrors())
+        assertThatThrownBy(() -> service.changePassword(new ChangePasswordRequest("wrong-password", "new-password")))
+                .isInstanceOfSatisfying(
+                        BadRequestException.class,
+                        error -> assertThat(error.getFieldErrors())
                                 .containsEntry("currentPassword", "Current password is incorrect"));
     }
 
@@ -207,10 +211,10 @@ class UserServiceTest {
         User user = user(7L, "alex", "alex@example.com", passwordEncoder.encode("old-password"));
         when(currentUserService.getCurrentUser()).thenReturn(user);
 
-        assertThatThrownBy(() -> service.changePassword(
-                new ChangePasswordRequest("old-password", "old-password")))
-                .isInstanceOfSatisfying(BadRequestException.class, error ->
-                        assertThat(error.getFieldErrors()).containsKey("newPassword"));
+        assertThatThrownBy(() -> service.changePassword(new ChangePasswordRequest("old-password", "old-password")))
+                .isInstanceOfSatisfying(
+                        BadRequestException.class,
+                        error -> assertThat(error.getFieldErrors()).containsKey("newPassword"));
     }
 
     @Test
@@ -218,10 +222,10 @@ class UserServiceTest {
         User user = user(7L, "alex", "alex@example.com", passwordEncoder.encode("old-password"));
         when(currentUserService.getCurrentUser()).thenReturn(user);
 
-        assertThatThrownBy(() -> service.changePassword(
-                new ChangePasswordRequest("old-password", "short")))
-                .isInstanceOfSatisfying(BadRequestException.class, error ->
-                        assertThat(error.getFieldErrors()).containsKey("newPassword"));
+        assertThatThrownBy(() -> service.changePassword(new ChangePasswordRequest("old-password", "short")))
+                .isInstanceOfSatisfying(
+                        BadRequestException.class,
+                        error -> assertThat(error.getFieldErrors()).containsKey("newPassword"));
         assertThat(VALIDATOR.validate(new ChangePasswordRequest("old-password", "short")))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("newPassword");

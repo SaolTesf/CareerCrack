@@ -181,6 +181,19 @@
 					</excludes>
 				</configuration>
 			</plugin>
+			<!-- Not bound to the build: run ./mvnw spotless:check or spotless:apply. -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>3.12.0</version>
+				<configuration>
+					<java>
+						<palantirJavaFormat>
+							<version>2.103.0</version>
+						</palantirJavaFormat>
+					</java>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 

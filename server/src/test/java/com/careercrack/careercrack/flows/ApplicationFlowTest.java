@@ -1,12 +1,5 @@
 package com.careercrack.careercrack.flows;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Create applications with a new or existing company, move cards, applied date, history, order and filters. */
 class ApplicationFlowTest extends FlowTest {
@@ -28,7 +27,8 @@ class ApplicationFlowTest extends FlowTest {
         long third = createApplication(user, "{\"companyId\":%d,\"roleTitle\":\"Data\"}".formatted(company));
 
         for (long application : List.of(second, third)) {
-            assertThat(number(fetch(user, "/api/applications/" + application), "$.companyId")).isEqualTo(company);
+            assertThat(number(fetch(user, "/api/applications/" + application), "$.companyId"))
+                    .isEqualTo(company);
         }
         String companies = fetch(user, "/api/companies");
         assertThat(FlowTest.<Integer>read(companies, "$.totalElements")).isEqualTo(1);
@@ -43,21 +43,24 @@ class ApplicationFlowTest extends FlowTest {
 
         long bookmarked = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"A\"}");
         long applied = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"B\",\"status\":\"APPLIED\"}");
-        long interviewing = createApplication(user,
+        long interviewing = createApplication(
+                user,
                 "{\"companyName\":\"Acme\",\"roleTitle\":\"C\",\"status\":\"INTERVIEWING\",\"appliedDate\":\"2026-01-02\"}");
-        long rejected = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"D\",\"status\":\"REJECTED\"}");
+        long rejected =
+                createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"D\",\"status\":\"REJECTED\"}");
         // every stage that means it has been sent, not only the first of them
         List<Long> further = new ArrayList<>();
         for (String stage : List.of("INTERVIEWING", "OFFER_RECEIVED")) {
-            further.add(createApplication(user,
-                    "{\"companyName\":\"Acme\",\"roleTitle\":\"E\",\"status\":\"%s\"}".formatted(stage)));
+            further.add(createApplication(
+                    user, "{\"companyName\":\"Acme\",\"roleTitle\":\"E\",\"status\":\"%s\"}".formatted(stage)));
             long moved = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"F\"}");
             move(user, moved, stage, null);
             further.add(moved);
             long edited = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"G\"}");
             sendJson(user, put("/api/applications/{id}", edited), """
                     {"companyId":%d,"roleTitle":"G","status":"%s"}
-                    """.formatted(number(fetch(user, "/api/applications/" + edited), "$.companyId"), stage))
+                    """.formatted(
+                                    number(fetch(user, "/api/applications/" + edited), "$.companyId"), stage))
                     .andExpect(status().isOk());
             further.add(edited);
         }
@@ -87,7 +90,8 @@ class ApplicationFlowTest extends FlowTest {
         // a change of stage in the edit form is a move too
         sendJson(user, put("/api/applications/{id}", application), """
                 {"companyId":%d,"roleTitle":"Engineer","status":"INTERVIEWING","appliedDate":"%s"}
-                """.formatted(company, sentOn)).andExpect(status().isOk());
+                """.formatted(company, sentOn))
+                .andExpect(status().isOk());
 
         assertThat(LocalDate.parse(sentOn)).isBetween(before, LocalDate.now());
         assertThat(appliedDate(user, application)).isEqualTo(sentOn);
@@ -110,11 +114,13 @@ class ApplicationFlowTest extends FlowTest {
 
         assertThat(column(user, 0)).containsExactly((int) c, (int) a, (int) b);
         String board = fetch(user, "/api/applications/board");
-        assertThat(FlowTest.<List<Integer>>read(board, "$[0].applications[*].sortOrder")).containsExactly(0, 1, 2);
-        assertThat(FlowTest.<List<String>>read(board, "$[*].status")).containsExactly(
-                "BOOKMARKED", "APPLIED", "INTERVIEWING", "OFFER_RECEIVED", "REJECTED", "WITHDRAWN");
+        assertThat(FlowTest.<List<Integer>>read(board, "$[0].applications[*].sortOrder"))
+                .containsExactly(0, 1, 2);
+        assertThat(FlowTest.<List<String>>read(board, "$[*].status"))
+                .containsExactly("BOOKMARKED", "APPLIED", "INTERVIEWING", "OFFER_RECEIVED", "REJECTED", "WITHDRAWN");
         // moving within a column is not a change of stage
-        assertThat(FlowTest.<List<Object>>read(fetch(user, "/api/applications/" + c + "/history"), "$[*]")).hasSize(1);
+        assertThat(FlowTest.<List<Object>>read(fetch(user, "/api/applications/" + c + "/history"), "$[*]"))
+                .hasSize(1);
     }
 
     @Test
@@ -136,7 +142,9 @@ class ApplicationFlowTest extends FlowTest {
         for (String wildcard : List.of("%", "_")) {
             String found = body(send(user, get("/api/applications").param("search", wildcard))
                     .andExpect(status().isOk()));
-            assertThat(FlowTest.<List<String>>read(found, "$.content[*].roleTitle")).as(wildcard).isEmpty();
+            assertThat(FlowTest.<List<String>>read(found, "$.content[*].roleTitle"))
+                    .as(wildcard)
+                    .isEmpty();
         }
         assertThat(roles(user, "companyId=" + alpha)).containsExactlyInAnyOrder("Frontend", "Data");
         assertThat(roles(user, "appliedFrom=2026-02-01")).containsExactly("Data");
@@ -170,7 +178,8 @@ class ApplicationFlowTest extends FlowTest {
     private ResultActions move(Account user, long application, String stage, Integer position) throws Exception {
         return sendJson(user, patch("/api/applications/{id}/status", application), """
                 {"status":"%s","sortOrder":%s}
-                """.formatted(stage, position)).andExpect(status().isOk());
+                """.formatted(stage, position))
+                .andExpect(status().isOk());
     }
 
     private String appliedDate(Account user, long application) throws Exception {

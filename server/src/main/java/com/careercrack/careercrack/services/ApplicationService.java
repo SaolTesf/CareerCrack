@@ -25,12 +25,6 @@ import com.careercrack.careercrack.repositories.ContactRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.repositories.JobApplicationSpecifications;
 import com.careercrack.careercrack.utils.PageRequests;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,13 +34,28 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApplicationService {
 
     // the only fields a client may sort by (entity property names)
-    private static final Set<String> SORT_FIELDS = Set.of("updatedAt", "createdAt", "roleTitle", "status", "appliedDate",
-            "postingDate", "salaryMin", "salaryMax", "location", "sortOrder", "company.name");
+    private static final Set<String> SORT_FIELDS = Set.of(
+            "updatedAt",
+            "createdAt",
+            "roleTitle",
+            "status",
+            "appliedDate",
+            "postingDate",
+            "salaryMin",
+            "salaryMax",
+            "location",
+            "sortOrder",
+            "company.name");
 
     // stages that mean the application has been sent
     private static final Set<ApplicationStatus> SENT_STAGES =
@@ -61,14 +70,15 @@ public class ApplicationService {
     private final ContactMapper contactMapper;
     private final CurrentUserService currentUserService;
 
-    public ApplicationService(JobApplicationRepository applicationRepository,
-                              ApplicationStatusHistoryRepository statusHistoryRepository,
-                              ContactRepository contactRepository,
-                              CompanyService companyService,
-                              ApplicationMapper applicationMapper,
-                              StatusHistoryMapper statusHistoryMapper,
-                              ContactMapper contactMapper,
-                              CurrentUserService currentUserService) {
+    public ApplicationService(
+            JobApplicationRepository applicationRepository,
+            ApplicationStatusHistoryRepository statusHistoryRepository,
+            ContactRepository contactRepository,
+            CompanyService companyService,
+            ApplicationMapper applicationMapper,
+            StatusHistoryMapper statusHistoryMapper,
+            ContactMapper contactMapper,
+            CurrentUserService currentUserService) {
         this.applicationRepository = applicationRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.contactRepository = contactRepository;
@@ -83,9 +93,16 @@ public class ApplicationService {
 
     /** Filtered, sorted, paged list. Filters left null are ignored. */
     @Transactional(readOnly = true)
-    public PageResponse<ApplicationSummaryResponse> list(ApplicationStatus status, String search, Long companyId,
-                                                         LocalDate appliedFrom, LocalDate appliedTo,
-                                                         int page, int size, String sortBy, boolean ascending) {
+    public PageResponse<ApplicationSummaryResponse> list(
+            ApplicationStatus status,
+            String search,
+            Long companyId,
+            LocalDate appliedFrom,
+            LocalDate appliedTo,
+            int page,
+            int size,
+            String sortBy,
+            boolean ascending) {
         if (appliedFrom != null && appliedTo != null && appliedFrom.isAfter(appliedTo)) {
             throw new BadRequestException("appliedFrom cannot be after appliedTo");
         }
@@ -125,7 +142,9 @@ public class ApplicationService {
         if (!applicationRepository.existsByIdAndUser_Id(id, userId)) {
             throw new ResourceNotFoundException("Application not found");
         }
-        return statusHistoryRepository.findTimeline(id, userId).stream().map(statusHistoryMapper::toResponse).toList();
+        return statusHistoryRepository.findTimeline(id, userId).stream()
+                .map(statusHistoryMapper::toResponse)
+                .toList();
     }
 
     // ---- write ----
@@ -225,12 +244,14 @@ public class ApplicationService {
     // ---- helpers ----
 
     private JobApplication getOwned(Long userId, Long id) {
-        return applicationRepository.findByIdAndUser_Id(id, userId)
+        return applicationRepository
+                .findByIdAndUser_Id(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
     }
 
     private JobApplication getOwnedWithDetails(Long userId, Long id) {
-        return applicationRepository.findWithDetailsByIdAndUser_Id(id, userId)
+        return applicationRepository
+                .findWithDetailsByIdAndUser_Id(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
     }
 
@@ -271,9 +292,10 @@ public class ApplicationService {
     }
 
     private BoardColumnResponse column(Long userId, ApplicationStatus status) {
-        List<ApplicationSummaryResponse> cards = applicationRepository
-                .findAllByUser_IdAndStatusOrderBySortOrderAscIdAsc(userId, status)
-                .stream().map(applicationMapper::toSummary).toList();
+        List<ApplicationSummaryResponse> cards =
+                applicationRepository.findAllByUser_IdAndStatusOrderBySortOrderAscIdAsc(userId, status).stream()
+                        .map(applicationMapper::toSummary)
+                        .toList();
         return new BoardColumnResponse(status, cards);
     }
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { linter, lintGutter } from "@codemirror/lint";
 import { Prec } from "@codemirror/state";

@@ -98,6 +98,18 @@ npm run build
 - Backend unit/integration tests: `cd server && ./mvnw test`
 - Frontend tests (if present): `cd client && npm test`
 
+## Formatting and linting
+
+Pull requests are checked for formatting, lint errors, known problems in the website's packages, a Docker image
+that builds, and a deploy tool that installs, starts and has no serious known problems.
+
+- Java: `cd server && ./mvnw spotless:apply` formats the code, and `./mvnw spotless:check` only checks it.
+- Website: `cd client && npm run format` formats the code, and `npm run format:check`, `npm run lint` and `npm audit`
+  check it.
+- Delivery pipeline: `node --test .github/tests/pipeline.test.mjs`.
+- To have `git blame` skip commits that only reformatted code, run once:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## Contributing
 
 Contributions and improvements are welcome. Please open issues or pull requests with changes and follow standard GitHub contribution practices.

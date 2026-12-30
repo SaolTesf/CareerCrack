@@ -3,11 +3,10 @@ package com.careercrack.careercrack.mappers;
 import com.careercrack.careercrack.dtos.ProblemResponse;
 import com.careercrack.careercrack.models.Problem;
 import com.careercrack.careercrack.models.Tag;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-
 import java.util.ArrayList;
 import java.util.List;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface ProblemMapper {
@@ -22,5 +21,4 @@ public interface ProblemMapper {
         }
         return tags.stream().map(Tag::getName).toList();
     }
-
 }

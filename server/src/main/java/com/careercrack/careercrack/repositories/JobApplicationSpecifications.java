@@ -2,10 +2,9 @@ package com.careercrack.careercrack.repositories;
 
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.models.JobApplication;
-import org.springframework.data.jpa.domain.Specification;
-
 import java.time.LocalDate;
 import java.util.Locale;
+import org.springframework.data.jpa.domain.Specification;
 
 /**
  * Builds the list query for applications: any mix of filters, always limited to one user.
@@ -15,11 +14,15 @@ import java.util.Locale;
  */
 public final class JobApplicationSpecifications {
 
-    private JobApplicationSpecifications() {
-    }
+    private JobApplicationSpecifications() {}
 
-    public static Specification<JobApplication> filter(Long userId, ApplicationStatus status, String search,
-                                                       Long companyId, LocalDate appliedFrom, LocalDate appliedTo) {
+    public static Specification<JobApplication> filter(
+            Long userId,
+            ApplicationStatus status,
+            String search,
+            Long companyId,
+            LocalDate appliedFrom,
+            LocalDate appliedTo) {
         Specification<JobApplication> spec = belongsTo(userId);
         if (status != null) {
             spec = spec.and(hasStatus(status));

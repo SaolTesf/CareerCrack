@@ -9,13 +9,12 @@ import com.careercrack.careercrack.models.ApplicationEvent;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApplicationEventService {
@@ -29,10 +28,11 @@ public class ApplicationEventService {
     private final EventMapper eventMapper;
     private final CurrentUserService currentUserService;
 
-    public ApplicationEventService(ApplicationEventRepository eventRepository,
-                                   JobApplicationRepository applicationRepository,
-                                   EventMapper eventMapper,
-                                   CurrentUserService currentUserService) {
+    public ApplicationEventService(
+            ApplicationEventRepository eventRepository,
+            JobApplicationRepository applicationRepository,
+            EventMapper eventMapper,
+            CurrentUserService currentUserService) {
         this.eventRepository = eventRepository;
         this.applicationRepository = applicationRepository;
         this.eventMapper = eventMapper;
@@ -47,7 +47,9 @@ public class ApplicationEventService {
         if (!applicationRepository.existsByIdAndUser_Id(applicationId, userId)) {
             throw new ResourceNotFoundException("Application not found");
         }
-        return eventRepository.findAllForApplication(applicationId, userId).stream().map(eventMapper::toResponse).toList();
+        return eventRepository.findAllForApplication(applicationId, userId).stream()
+                .map(eventMapper::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -124,7 +126,8 @@ public class ApplicationEventService {
     // ---- helpers ----
 
     private ApplicationEvent getOwned(Long applicationId, Long eventId, Long userId) {
-        return eventRepository.findByIdAndApplication_IdAndApplication_User_Id(eventId, applicationId, userId)
+        return eventRepository
+                .findByIdAndApplication_IdAndApplication_User_Id(eventId, applicationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
     }
 }

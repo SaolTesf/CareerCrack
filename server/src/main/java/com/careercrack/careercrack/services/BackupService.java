@@ -13,16 +13,15 @@ import com.careercrack.careercrack.repositories.ApplicationActivityRepository;
 import com.careercrack.careercrack.repositories.CompanyRepository;
 import com.careercrack.careercrack.repositories.ContactRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Everything the user tracks, in one JSON document: companies, contacts, applications with their history, events, notes and documents' details. */
 @Service
@@ -41,15 +40,16 @@ public class BackupService {
     private final ContactMapper contactMapper;
     private final CurrentUserService currentUserService;
 
-    public BackupService(JobApplicationRepository applicationRepository,
-                         ApplicationActivityRepository activityRepository,
-                         CompanyRepository companyRepository,
-                         ContactRepository contactRepository,
-                         ApplicationMapper applicationMapper,
-                         ActivityMapper activityMapper,
-                         CompanyMapper companyMapper,
-                         ContactMapper contactMapper,
-                         CurrentUserService currentUserService) {
+    public BackupService(
+            JobApplicationRepository applicationRepository,
+            ApplicationActivityRepository activityRepository,
+            CompanyRepository companyRepository,
+            ContactRepository contactRepository,
+            ApplicationMapper applicationMapper,
+            ActivityMapper activityMapper,
+            CompanyMapper companyMapper,
+            ContactMapper contactMapper,
+            CurrentUserService currentUserService) {
         this.applicationRepository = applicationRepository;
         this.activityRepository = activityRepository;
         this.companyRepository = companyRepository;
@@ -66,22 +66,26 @@ public class BackupService {
         Long userId = currentUserService.getCurrentUserId();
 
         List<CompanyResponse> companies = companyRepository.findAllByUser_IdOrderByNameAsc(userId).stream()
-                .map(companyMapper::toResponse).toList();
-        List<ContactResponse> contacts = contactRepository.findAllByUser_Id(userId, Pageable.unpaged()).getContent().stream()
-                .map(contactMapper::toResponse)
-                .sorted(Comparator.comparing(ContactResponse::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(companyMapper::toResponse)
                 .toList();
+        List<ContactResponse> contacts =
+                contactRepository.findAllByUser_Id(userId, Pageable.unpaged()).getContent().stream()
+                        .map(contactMapper::toResponse)
+                        .sorted(Comparator.comparing(ContactResponse::getName, String.CASE_INSENSITIVE_ORDER))
+                        .toList();
 
         // one query for every note, then split by application, so the backup does not ask once per application
-        Map<Long, List<ActivityResponse>> activitiesByApplication = activityRepository
-                .findAllByApplication_User_IdOrderByApplication_IdAscOccurredAtAsc(userId).stream()
-                .map(activityMapper::toResponse)
-                .collect(Collectors.groupingBy(ActivityResponse::getApplicationId));
+        Map<Long, List<ActivityResponse>> activitiesByApplication =
+                activityRepository.findAllByApplication_User_IdOrderByApplication_IdAscOccurredAtAsc(userId).stream()
+                        .map(activityMapper::toResponse)
+                        .collect(Collectors.groupingBy(ActivityResponse::getApplicationId));
 
-        List<BackupEntry> applications = applicationRepository.findAllWithDetailsByUser_Id(userId, Sort.by("id")).stream()
-                .map(application -> new BackupEntry(applicationMapper.toDetail(application),
-                        activitiesByApplication.getOrDefault(application.getId(), List.of())))
-                .toList();
+        List<BackupEntry> applications =
+                applicationRepository.findAllWithDetailsByUser_Id(userId, Sort.by("id")).stream()
+                        .map(application -> new BackupEntry(
+                                applicationMapper.toDetail(application),
+                                activitiesByApplication.getOrDefault(application.getId(), List.of())))
+                        .toList();
 
         return new BackupResponse(Instant.now(), BACKUP_VERSION, companies, contacts, applications);
     }

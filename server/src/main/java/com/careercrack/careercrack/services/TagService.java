@@ -5,14 +5,13 @@ import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.mappers.TagMapper;
 import com.careercrack.careercrack.models.Tag;
 import com.careercrack.careercrack.repositories.TagRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TagService {
@@ -51,8 +50,10 @@ public class TagService {
             // Does nothing if another request saved the same tag a moment ago (see TagRepository.insertIfAbsent),
             // so the lookup after it finds the tag either way.
             tagRepository.insertIfAbsent(normalized);
-            return tagRepository.findByNameIgnoreCase(normalized).orElseThrow(
-                    () -> new IllegalStateException("Tag '" + normalized + "' was not found after it was saved"));
+            return tagRepository
+                    .findByNameIgnoreCase(normalized)
+                    .orElseThrow(() ->
+                            new IllegalStateException("Tag '" + normalized + "' was not found after it was saved"));
         });
     }
 
