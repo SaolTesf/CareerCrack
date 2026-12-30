@@ -135,7 +135,7 @@ jobs:
         working-directory: client
         run: npm ci && VITE_API_KEY=/api npm run build
 
-      # Without install scripts, nothing in these packages runs until the site is deployed.
+      # Without install scripts, so no code from these packages runs before the frontend is deployed with them.
       - name: Install the Firebase tool
         working-directory: .github/firebase-tools
         run: npm ci --ignore-scripts
