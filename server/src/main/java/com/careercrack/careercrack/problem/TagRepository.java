@@ -9,8 +9,6 @@ import org.springframework.data.repository.query.Param;
 public interface TagRepository extends JpaRepository<Tag, Long> {
     Optional<Tag> findByNameIgnoreCase(String name);
 
-    boolean existsByNameIgnoreCase(String name);
-
     // Adds the tag unless a tag with exactly this name exists. ON CONFLICT matters: when two requests add the same new
     // tag at the same moment, the loser of a plain INSERT gets an error, and in Postgres that error cancels the WHOLE
     // transaction, so the problem being saved would be lost with it. This statement just does nothing for the loser.

@@ -25,7 +25,4 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
     // hibernate.default_batch_fetch_size set, the tags of one page load in a single extra query instead.
     @EntityGraph(attributePaths = {"user", "problemCategory"})
     Page<Problem> findAllByUserId(Long userId, Pageable pageable);
-
-    // for checks that only need a yes or no, such as adding a resource to a problem
-    boolean existsByIdAndUser_Id(Long id, Long userId);
 }

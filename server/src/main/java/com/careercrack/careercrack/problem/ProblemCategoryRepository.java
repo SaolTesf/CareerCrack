@@ -6,6 +6,4 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProblemCategoryRepository extends JpaRepository<ProblemCategory, Long> {
 
     Optional<ProblemCategory> findProblemCategoryByName(Category name);
-
-    Optional<ProblemCategory> findByName(Category name);
 }
