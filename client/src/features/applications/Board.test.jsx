@@ -99,6 +99,41 @@ it("moves a card within its column to where it is dropped", async () => {
   });
 });
 
+it("asks for the board and the table once each", async () => {
+  const api = fakeApi({
+    "GET /applications/board": board(),
+    "GET /applications": page([]),
+  });
+  await openPage();
+  expect(api.sent("GET /applications/board")).toHaveLength(1);
+
+  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await wait(350);
+  expect(api.sent("GET /applications")).toHaveLength(1);
+});
+
+it("reads a view again when it is switched back to", async () => {
+  const api = fakeApi({
+    "GET /applications/board": board(application(1, "One")),
+    "GET /applications": page([]),
+  });
+  await openPage();
+  const boards = api.sent("GET /applications/board").length;
+  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await screen.findByText("No applications found");
+  const lists = api.sent("GET /applications").length;
+
+  userEvent.click(screen.getByRole("button", { name: "Board" }));
+  expect(await screen.findByText("One")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(api.sent("GET /applications/board")).toHaveLength(boards + 1),
+  );
+  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await waitFor(() =>
+    expect(api.sent("GET /applications")).toHaveLength(lists + 1),
+  );
+});
+
 it("opens the form asked for in the address, once", async () => {
   fakeApi({ "GET /applications/board": board() });
   openApp("/applications?new=1");

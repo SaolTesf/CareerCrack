@@ -66,7 +66,7 @@ const move = (roleTitle, status) =>
 const dialog = (name) => within(screen.getByRole("dialog", { name }));
 const listQuery = (api) => api.sent("GET /applications").at(-1).query;
 
-// the page asks for the board again once the search box's delay has passed
+// waits out the search box's delay, so that nothing is still on its way
 const openBoard = async () => {
   openApp("/applications");
   await wait(350);
@@ -218,32 +218,28 @@ it("lists applications in the table and asks the server to search, filter and so
   await waitFor(() => expect(listQuery(api)).toMatchObject({ search: "back" }));
 });
 
-// expected to fail for now: the list does not yet drop the answer to an outdated request
-it.fails(
-  "never lets a slow, older answer replace a newer one in the list",
-  async () => {
-    const slow = held();
-    fakeApi({
-      "GET /applications/board": board(),
-      "GET /applications": ({ query }) =>
-        query.status === "APPLIED"
-          ? slow.promise
-          : page(query.status === "INTERVIEWING" ? [data] : []),
-    });
-    await openTable();
-    const filter = screen.getByDisplayValue("All stages");
+it("never lets a slow, older answer replace a newer one in the list", async () => {
+  const slow = held();
+  fakeApi({
+    "GET /applications/board": board(),
+    "GET /applications": ({ query }) =>
+      query.status === "APPLIED"
+        ? slow.promise
+        : page(query.status === "INTERVIEWING" ? [data] : []),
+  });
+  await openTable();
+  const filter = screen.getByDisplayValue("All stages");
 
-    userEvent.selectOptions(filter, "APPLIED");
-    userEvent.selectOptions(filter, "INTERVIEWING");
-    await screen.findByRole("cell", { name: "Data Engineer" });
-    slow.release(page([backend]));
-    await wait(50);
+  userEvent.selectOptions(filter, "APPLIED");
+  userEvent.selectOptions(filter, "INTERVIEWING");
+  await screen.findByRole("cell", { name: "Data Engineer" });
+  slow.release(page([backend]));
+  await wait(50);
 
-    expect(
-      screen.getByRole("cell", { name: "Data Engineer" }),
-    ).toBeInTheDocument();
-  },
-);
+  expect(
+    screen.getByRole("cell", { name: "Data Engineer" }),
+  ).toBeInTheDocument();
+});
 
 it("creates an application from the form and opens it", async () => {
   const created = {

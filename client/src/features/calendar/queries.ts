@@ -8,6 +8,7 @@ export const eventKeys = {
   // every list of events, whether of a month or of one application
   lists: ["events"] as const,
   calendar: (range: object) => ["events", "calendar", range] as const,
+  forApplication: (id: number) => ["events", "application", id] as const,
 };
 
 export const useCalendarEvents = (range: {
@@ -22,6 +23,21 @@ export const useCalendarEvents = (range: {
   return {
     events: useLastData(query.data) ?? [],
     loading: query.isFetching,
+    failure: query.error,
+  };
+};
+
+// one application's events
+export const useApplicationEvents = (applicationId: number) => {
+  const query = useQuery({
+    queryKey: eventKeys.forApplication(applicationId),
+    queryFn: async () =>
+      (await eventService.listForApplication(applicationId)) || [],
+  });
+  return {
+    events: query.data ?? [],
+    // only the first time: a list that is read again stays on screen
+    loading: query.isPending,
     failure: query.error,
   };
 };

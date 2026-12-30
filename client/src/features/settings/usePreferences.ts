@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 
-const DEFAULT_PREFERENCES = {
+export interface Preferences {
+  defaultApplicationsView: string;
+  rowsPerPage: number;
+}
+
+const DEFAULT_PREFERENCES: Preferences = {
   defaultApplicationsView: "board",
   rowsPerPage: 20,
 };
@@ -17,18 +22,26 @@ const storageFor = () => {
   }
 };
 
-export const preferenceKey = (userId) => `careercrack.prefs.${userId}`;
+export const preferenceKey = (userId: number | string | undefined) =>
+  `careercrack.prefs.${userId}`;
 
-export const normalizePreferences = (value = {}) => ({
-  defaultApplicationsView: VIEW_OPTIONS.includes(value.defaultApplicationsView)
-    ? value.defaultApplicationsView
+export const normalizePreferences = (
+  value: Partial<Record<keyof Preferences, unknown>> = {},
+): Preferences => ({
+  defaultApplicationsView: VIEW_OPTIONS.includes(
+    value.defaultApplicationsView as string,
+  )
+    ? (value.defaultApplicationsView as string)
     : DEFAULT_PREFERENCES.defaultApplicationsView,
   rowsPerPage: PAGE_SIZE_OPTIONS.includes(Number(value.rowsPerPage))
     ? Number(value.rowsPerPage)
     : DEFAULT_PREFERENCES.rowsPerPage,
 });
 
-export const readPreferences = (userId, storage = storageFor()) => {
+export const readPreferences = (
+  userId: number | string | undefined,
+  storage: Pick<Storage, "getItem"> | null = storageFor(),
+): Preferences => {
   if (!userId || !storage) return { ...DEFAULT_PREFERENCES };
   try {
     const stored = storage.getItem(preferenceKey(userId));
@@ -41,9 +54,9 @@ export const readPreferences = (userId, storage = storageFor()) => {
 };
 
 export const writePreferences = (
-  userId,
-  preferences,
-  storage = storageFor(),
+  userId: number | string | undefined,
+  preferences: Partial<Record<keyof Preferences, unknown>>,
+  storage: Pick<Storage, "setItem"> | null = storageFor(),
 ) => {
   if (!userId || !storage) return false;
   try {
@@ -70,12 +83,16 @@ export const usePreferences = () => {
   }, [userId]);
 
   useEffect(() => {
-    const refresh = (event) => {
-      if (event.type === "storage" && event.key !== preferenceKey(userId))
+    const refresh = (event: Event) => {
+      if (
+        event.type === "storage" &&
+        (event as StorageEvent).key !== preferenceKey(userId)
+      )
         return;
       if (
         event.type === PREFERENCES_EVENT &&
-        event.detail?.key !== preferenceKey(userId)
+        (event as CustomEvent<{ key: string }>).detail?.key !==
+          preferenceKey(userId)
       )
         return;
       const next = readPreferences(userId);
@@ -91,7 +108,7 @@ export const usePreferences = () => {
   }, [userId]);
 
   const setPref = useCallback(
-    (name, value) => {
+    (name: keyof Preferences, value: unknown) => {
       if (!userId || !Object.hasOwn(DEFAULT_PREFERENCES, name)) return false;
       const next = normalizePreferences({ ...prefsRef.current, [name]: value });
       if (next[name] !== value) return false;
@@ -112,5 +129,5 @@ export const usePreferences = () => {
     [userId],
   );
 
-  return [prefs, setPref];
+  return [prefs, setPref] as const;
 };

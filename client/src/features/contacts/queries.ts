@@ -21,6 +21,16 @@ export const useContacts = (params: ListParams) => {
   };
 };
 
+// every contact there is, fetched only when asked for
+export const useAllContacts = (enabled: boolean) => {
+  const query = useQuery({
+    queryKey: [...contactKeys.lists, "all"],
+    queryFn: () => contactService.listAll(),
+    enabled,
+  });
+  return { contacts: query.data, failure: query.error };
+};
+
 // contacts show on their own page and in a company's details: what is on screen is read again
 const useReloadContacts = () => {
   const queryClient = useQueryClient();
