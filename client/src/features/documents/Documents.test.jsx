@@ -257,3 +257,29 @@ it.each([
   userEvent.click(screen.getByRole("button", { name: "×" }));
   expect(screen.queryByText("Down")).not.toBeInTheDocument();
 });
+
+// the server keeps at most 10 versions for one account
+it.each([
+  [9, false],
+  [10, true],
+])("stops uploads at the server's limit (%i kept)", async (count, full) => {
+  fakeApi({
+    "GET /documents": Array.from({ length: count }, (_, i) =>
+      resume(i + 1, i + 1),
+    ),
+  });
+  openApp("/documents");
+  await screen.findByText(`${count} versions`);
+
+  if (full) {
+    expect(
+      screen.getByRole("button", { name: "Document limit reached" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("You have reached the 10 document limit."),
+    ).toBeInTheDocument();
+  } else
+    expect(
+      screen.getByRole("button", { name: "Upload document" }),
+    ).toBeEnabled();
+});

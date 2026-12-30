@@ -8,7 +8,8 @@ import type { StoredDocument } from "./api";
 import { useUploadDocument } from "./queries";
 
 const SIZE_LIMIT = 10 * 1024 * 1024;
-const COUNT_LIMIT = 200;
+// what the server allows one account to keep (app.storage.max-documents-per-user)
+const COUNT_LIMIT = 10;
 const fileTypeAllowed = (file: File) => /\.(pdf|doc|docx)$/i.test(file.name);
 
 export function UploadPanel({
