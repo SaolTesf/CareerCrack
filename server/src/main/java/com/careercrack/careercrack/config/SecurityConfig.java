@@ -1,14 +1,9 @@
 package com.careercrack.careercrack.config;
 
-import com.careercrack.careercrack.common.ErrorResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import com.careercrack.careercrack.common.SecurityErrorWriter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -30,17 +25,17 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final UserDetailsServiceImpl userDetailsService;
     private final CorsConfigurationSource corsConfigurationSource;
-    private final ObjectMapper objectMapper;
+    private final SecurityErrorWriter errorWriter;
 
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
             UserDetailsServiceImpl userDetailsService,
             CorsConfigurationSource corsConfigurationSource,
-            ObjectMapper objectMapper) {
+            SecurityErrorWriter errorWriter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
         this.corsConfigurationSource = corsConfigurationSource;
-        this.objectMapper = objectMapper;
+        this.errorWriter = errorWriter;
     }
 
     @Bean
@@ -67,8 +62,8 @@ public class SecurityConfig {
                         .authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, cause) ->
-                                writeSecurityError(response, HttpStatus.UNAUTHORIZED, "Authentication is required"))
-                        .accessDeniedHandler((request, response, cause) -> writeSecurityError(
+                                errorWriter.write(response, HttpStatus.UNAUTHORIZED, "Authentication is required"))
+                        .accessDeniedHandler((request, response, cause) -> errorWriter.write(
                                 response, HttpStatus.FORBIDDEN, "You are not allowed to perform this action")))
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
@@ -93,14 +88,5 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
-    }
-
-    private void writeSecurityError(HttpServletResponse response, HttpStatus status, String message)
-            throws IOException {
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        objectMapper.writeValue(
-                response.getWriter(), new ErrorResponse(status.value(), status.getReasonPhrase(), message));
     }
 }

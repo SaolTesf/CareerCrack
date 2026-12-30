@@ -35,6 +35,7 @@ class SecurityErrorReplyTest extends ApiTest {
                 .containsEntry("status", 401)
                 .containsEntry("error", "Unauthorized")
                 .containsEntry("message", "Authentication is required");
-        assertThat(Instant.parse((String) body.get("timestamp"))).isBefore(Instant.now().plusSeconds(1));
+        assertThat(Instant.parse((String) body.get("timestamp")))
+                .isBefore(Instant.now().plusSeconds(1));
     }
 }

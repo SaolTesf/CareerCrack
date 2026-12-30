@@ -1,9 +1,8 @@
 package com.careercrack.careercrack.config;
 
-import com.careercrack.careercrack.common.ErrorResponse;
+import com.careercrack.careercrack.common.SecurityErrorWriter;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.services.JwtService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import org.jspecify.annotations.NonNull;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -22,12 +22,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final UserRepository userRepository;
     private final JwtService jwtService;
-    private final ObjectMapper objectMapper;
+    private final SecurityErrorWriter errorWriter;
 
-    public JwtAuthFilter(UserRepository userRepository, JwtService jwtService, ObjectMapper objectMapper) {
+    public JwtAuthFilter(UserRepository userRepository, JwtService jwtService, SecurityErrorWriter errorWriter) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
-        this.objectMapper = objectMapper;
+        this.errorWriter = errorWriter;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             Long userId = accountFor(authHeader.substring(7));
             if (userId == null) {
-                writeUnauthorized(response);
+                errorWriter.write(response, HttpStatus.UNAUTHORIZED, "Authentication is required");
                 return;
             }
 
@@ -69,14 +69,5 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 .filter(version -> version == claims.tokenVersion())
                 .map(version -> claims.userId())
                 .orElse(null);
-    }
-
-    private void writeUnauthorized(HttpServletResponse response) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(
-                response.getWriter(),
-                new ErrorResponse(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized", "Authentication is required"));
     }
 }
