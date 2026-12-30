@@ -1,7 +1,7 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.enums.ImportFormat;
-import com.careercrack.careercrack.exceptions.StorageException;
 import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.SpreadsheetText;

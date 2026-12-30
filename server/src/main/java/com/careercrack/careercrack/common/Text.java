@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.utils;
+package com.careercrack.careercrack.common;
 
 public final class Text {
 

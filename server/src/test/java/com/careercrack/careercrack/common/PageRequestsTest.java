@@ -1,10 +1,8 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.utils.PageRequests;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;

@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.exceptions;
+package com.careercrack.careercrack.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNull;

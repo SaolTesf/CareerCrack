@@ -8,8 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.dtos.TagResponse;
-import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.mappers.TagMapper;
 import com.careercrack.careercrack.models.Tag;
 import com.careercrack.careercrack.repositories.TagRepository;

@@ -1,8 +1,8 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.CreateProblemResourceRequest;
 import com.careercrack.careercrack.dtos.ProblemResourceResponse;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ProblemResourceMapper;
 import com.careercrack.careercrack.models.ProblemResource;
 import com.careercrack.careercrack.repositories.ProblemRepository;

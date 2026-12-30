@@ -1,9 +1,8 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.careercrack.careercrack.exceptions.TooManyRequestsException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;

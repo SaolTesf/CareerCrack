@@ -8,12 +8,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ActivityRequest;
 import com.careercrack.careercrack.dtos.ActivityResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
 import com.careercrack.careercrack.enums.ActivityType;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ActivityMapper;
 import com.careercrack.careercrack.models.ApplicationActivity;
 import com.careercrack.careercrack.models.ApplicationEvent;

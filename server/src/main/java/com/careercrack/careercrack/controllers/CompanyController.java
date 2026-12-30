@@ -1,8 +1,8 @@
 package com.careercrack.careercrack.controllers;
 
+import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.dtos.CompanyRequest;
 import com.careercrack.careercrack.dtos.CompanyResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
 import com.careercrack.careercrack.services.CompanyService;
 import jakarta.validation.Valid;
 import java.util.List;

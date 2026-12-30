@@ -1,17 +1,18 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ApplicationContactsRequest;
 import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationResponse;
 import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
 import com.careercrack.careercrack.dtos.BoardColumnResponse;
 import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
 import com.careercrack.careercrack.dtos.StatusHistoryResponse;
 import com.careercrack.careercrack.dtos.UpdateApplicationStatusRequest;
 import com.careercrack.careercrack.enums.ApplicationStatus;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ApplicationMapper;
 import com.careercrack.careercrack.mappers.ContactMapper;
 import com.careercrack.careercrack.mappers.StatusHistoryMapper;
@@ -24,7 +25,6 @@ import com.careercrack.careercrack.repositories.ApplicationStatusHistoryReposito
 import com.careercrack.careercrack.repositories.ContactRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.repositories.JobApplicationSpecifications;
-import com.careercrack.careercrack.utils.PageRequests;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;

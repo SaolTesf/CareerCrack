@@ -7,12 +7,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.ConflictException;
+import com.careercrack.careercrack.common.DuplicateResourceException;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.CompanyRequest;
 import com.careercrack.careercrack.dtos.CompanyResponse;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ConflictException;
-import com.careercrack.careercrack.exceptions.DuplicateResourceException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.CompanyMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.User;

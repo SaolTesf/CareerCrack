@@ -10,12 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.careercrack.careercrack.common.GlobalExceptionHandler;
+import com.careercrack.careercrack.common.RateLimiter;
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
-import com.careercrack.careercrack.exceptions.GlobalExceptionHandler;
 import com.careercrack.careercrack.services.CurrentUserService;
-import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

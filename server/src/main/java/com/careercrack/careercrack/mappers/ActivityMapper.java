@@ -1,9 +1,10 @@
 package com.careercrack.careercrack.mappers;
 
+import com.careercrack.careercrack.common.CentralMapperConfig;
+import com.careercrack.careercrack.common.Text;
 import com.careercrack.careercrack.dtos.ActivityRequest;
 import com.careercrack.careercrack.dtos.ActivityResponse;
 import com.careercrack.careercrack.models.ApplicationActivity;
-import com.careercrack.careercrack.utils.Text;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

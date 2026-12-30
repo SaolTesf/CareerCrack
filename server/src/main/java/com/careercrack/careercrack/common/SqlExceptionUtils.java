@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.exceptions;
+package com.careercrack.careercrack.common;
 
 import java.sql.SQLException;
 import java.util.ArrayDeque;

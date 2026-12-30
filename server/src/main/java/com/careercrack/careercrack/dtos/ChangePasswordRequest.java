@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.dtos;
 
-import com.careercrack.careercrack.validation.PasswordRules;
+import com.careercrack.careercrack.common.PasswordRules;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

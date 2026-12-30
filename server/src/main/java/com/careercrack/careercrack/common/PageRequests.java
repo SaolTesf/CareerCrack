@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.utils;
+package com.careercrack.careercrack.common;
 
-import com.careercrack.careercrack.exceptions.BadRequestException;
 import java.util.Set;
 import java.util.TreeSet;
 import org.springframework.data.domain.PageRequest;

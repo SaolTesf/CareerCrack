@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.common;
 
 import java.util.List;
 import lombok.AllArgsConstructor;

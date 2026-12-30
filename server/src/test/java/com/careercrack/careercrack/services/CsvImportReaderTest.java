@@ -3,8 +3,8 @@ package com.careercrack.careercrack.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
-import com.careercrack.careercrack.exceptions.BadRequestException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.validation;
+package com.careercrack.careercrack.common;
 
 public final class PasswordRules {
     public static final int MIN_LENGTH = 8;

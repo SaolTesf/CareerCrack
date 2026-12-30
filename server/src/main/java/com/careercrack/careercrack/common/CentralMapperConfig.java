@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.common;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

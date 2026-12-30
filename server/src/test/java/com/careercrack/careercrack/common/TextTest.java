@@ -1,8 +1,7 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.careercrack.careercrack.utils.Text;
 import org.junit.jupiter.api.Test;
 
 class TextTest {

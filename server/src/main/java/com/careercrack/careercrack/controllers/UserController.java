@@ -1,12 +1,12 @@
 // UserController.java
 package com.careercrack.careercrack.controllers;
 
+import com.careercrack.careercrack.common.RateLimiter;
 import com.careercrack.careercrack.dtos.ChangePasswordRequest;
 import com.careercrack.careercrack.dtos.TokenResponse;
 import com.careercrack.careercrack.dtos.UpdateUserRequest;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.services.CurrentUserService;
-import com.careercrack.careercrack.services.RateLimiter;
 import com.careercrack.careercrack.services.UserService;
 import jakarta.validation.Valid;
 import java.time.Duration;

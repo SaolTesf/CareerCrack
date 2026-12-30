@@ -1,8 +1,8 @@
 package com.careercrack.careercrack.controllers;
 
+import com.careercrack.careercrack.common.PasswordRules;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.services.AuthService;
-import com.careercrack.careercrack.validation.PasswordRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

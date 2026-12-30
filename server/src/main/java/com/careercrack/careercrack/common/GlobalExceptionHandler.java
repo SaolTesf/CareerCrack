@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.exceptions;
+package com.careercrack.careercrack.common;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;

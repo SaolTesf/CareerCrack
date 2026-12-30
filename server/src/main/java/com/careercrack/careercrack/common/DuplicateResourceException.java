@@ -1,19 +1,19 @@
-package com.careercrack.careercrack.exceptions;
+package com.careercrack.careercrack.common;
 
 import java.io.Serial;
 import java.util.Map;
 
-public class BadRequestException extends RuntimeException {
+public class DuplicateResourceException extends RuntimeException {
     @Serial
     private static final long serialVersionUID = 1L;
 
     private final Map<String, String> fieldErrors;
 
-    public BadRequestException(String message) {
+    public DuplicateResourceException(String message) {
         this(message, null);
     }
 
-    public BadRequestException(String message, Map<String, String> fieldErrors) {
+    public DuplicateResourceException(String message, Map<String, String> fieldErrors) {
         super(message);
         this.fieldErrors = fieldErrors == null ? null : Map.copyOf(fieldErrors);
     }

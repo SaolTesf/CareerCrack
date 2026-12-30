@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.common;
 
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;

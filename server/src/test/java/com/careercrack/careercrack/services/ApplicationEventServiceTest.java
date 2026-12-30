@@ -9,11 +9,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.EventRequest;
 import com.careercrack.careercrack.dtos.EventResponse;
 import com.careercrack.careercrack.enums.EventType;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.EventMapper;
 import com.careercrack.careercrack.models.ApplicationEvent;
 import com.careercrack.careercrack.models.Company;

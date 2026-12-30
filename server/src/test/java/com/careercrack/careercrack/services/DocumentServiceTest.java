@@ -9,15 +9,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.ConflictException;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.config.StorageProperties;
 import com.careercrack.careercrack.dtos.ApplicationDocumentsRequest;
 import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.dtos.DocumentUploadRequest;
 import com.careercrack.careercrack.dtos.UpdateDocumentRequest;
 import com.careercrack.careercrack.enums.DocumentType;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ConflictException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.DocumentMapper;
 import com.careercrack.careercrack.models.Document;
 import com.careercrack.careercrack.models.JobApplication;

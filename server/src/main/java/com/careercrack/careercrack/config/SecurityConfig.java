@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.config;
 
-import com.careercrack.careercrack.exceptions.ErrorResponse;
+import com.careercrack.careercrack.common.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

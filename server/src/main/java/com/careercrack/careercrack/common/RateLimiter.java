@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.common;
 
-import com.careercrack.careercrack.exceptions.TooManyRequestsException;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.simple.JdbcClient;

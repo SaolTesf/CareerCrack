@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.validation;
+package com.careercrack.careercrack.common;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

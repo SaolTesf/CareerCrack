@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.dtos.CreateProblemRequest;
 import com.careercrack.careercrack.dtos.ProblemResponse;
 import com.careercrack.careercrack.dtos.UpdateProblemRequest;
-import com.careercrack.careercrack.exceptions.BadRequestException;
 import com.careercrack.careercrack.mappers.ProblemMapper;
 import com.careercrack.careercrack.models.Problem;
 import com.careercrack.careercrack.models.ProblemCategory;

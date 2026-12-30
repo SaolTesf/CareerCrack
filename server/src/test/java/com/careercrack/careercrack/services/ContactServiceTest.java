@@ -8,9 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ContactRequest;
 import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ContactMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;

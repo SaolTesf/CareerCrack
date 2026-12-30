@@ -1,7 +1,7 @@
 package com.careercrack.careercrack.utils;
 
+import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.enums.ImportFormat;
-import com.careercrack.careercrack.exceptions.BadRequestException;
 import java.util.Locale;
 
 /** The two spreadsheet formats the app reads and writes: their names, file extensions and content types. */

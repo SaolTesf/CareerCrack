@@ -11,9 +11,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.ServerBusyException;
 import com.careercrack.careercrack.config.ImportProperties;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ServerBusyException;
 import com.careercrack.careercrack.mappers.ImportJobMapper;
 import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.models.User;

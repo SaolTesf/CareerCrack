@@ -1,10 +1,10 @@
 package com.careercrack.careercrack.dtos;
 
+import com.careercrack.careercrack.common.CrossFieldValidated;
+import com.careercrack.careercrack.common.ValidCrossFields;
 import com.careercrack.careercrack.enums.ApplicationStatus;
 import com.careercrack.careercrack.enums.SalaryPeriod;
 import com.careercrack.careercrack.enums.WorkMode;
-import com.careercrack.careercrack.validation.CrossFieldValidated;
-import com.careercrack.careercrack.validation.ValidCrossFields;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;

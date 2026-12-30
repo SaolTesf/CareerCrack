@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.config;
 
-import com.careercrack.careercrack.exceptions.ErrorResponse;
+import com.careercrack.careercrack.common.ErrorResponse;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.services.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,19 +1,19 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.ConflictException;
+import com.careercrack.careercrack.common.DuplicateResourceException;
+import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.common.Text;
 import com.careercrack.careercrack.dtos.CompanyRequest;
 import com.careercrack.careercrack.dtos.CompanyResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ConflictException;
-import com.careercrack.careercrack.exceptions.DuplicateResourceException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.CompanyMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.CompanyRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
-import com.careercrack.careercrack.utils.PageRequests;
-import com.careercrack.careercrack.utils.Text;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;

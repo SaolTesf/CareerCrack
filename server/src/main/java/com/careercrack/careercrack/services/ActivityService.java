@@ -1,11 +1,12 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.BadRequestException;
+import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ActivityRequest;
 import com.careercrack.careercrack.dtos.ActivityResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
 import com.careercrack.careercrack.enums.ActivityType;
-import com.careercrack.careercrack.exceptions.BadRequestException;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ActivityMapper;
 import com.careercrack.careercrack.models.ApplicationActivity;
 import com.careercrack.careercrack.models.ApplicationEvent;
@@ -13,7 +14,6 @@ import com.careercrack.careercrack.models.JobApplication;
 import com.careercrack.careercrack.repositories.ApplicationActivityRepository;
 import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.repositories.JobApplicationRepository;
-import com.careercrack.careercrack.utils.PageRequests;
 import java.time.Instant;
 import java.util.Set;
 import org.springframework.data.domain.Pageable;

@@ -1,15 +1,15 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.PageResponse;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.ContactRequest;
 import com.careercrack.careercrack.dtos.ContactResponse;
-import com.careercrack.careercrack.dtos.PageResponse;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.mappers.ContactMapper;
 import com.careercrack.careercrack.models.Company;
 import com.careercrack.careercrack.models.Contact;
 import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.ContactRepository;
-import com.careercrack.careercrack.utils.PageRequests;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Pageable;

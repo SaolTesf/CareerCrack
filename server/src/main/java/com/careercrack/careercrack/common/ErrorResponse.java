@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.exceptions;
+package com.careercrack.careercrack.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;

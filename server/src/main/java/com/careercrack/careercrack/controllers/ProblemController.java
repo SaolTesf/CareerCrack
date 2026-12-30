@@ -1,11 +1,11 @@
 package com.careercrack.careercrack.controllers;
 
+import com.careercrack.careercrack.common.PageRequests;
+import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.dtos.CreateProblemRequest;
 import com.careercrack.careercrack.dtos.ProblemResponse;
 import com.careercrack.careercrack.dtos.UpdateProblemRequest;
-import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.services.ProblemService;
-import com.careercrack.careercrack.utils.PageRequests;
 import jakarta.validation.Valid;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;

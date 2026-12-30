@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.services;
 
-import com.careercrack.careercrack.exceptions.BadRequestException;
+import com.careercrack.careercrack.common.BadRequestException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
