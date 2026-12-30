@@ -15,6 +15,7 @@ import com.careercrack.careercrack.document.DocumentMapperImpl;
 import com.careercrack.careercrack.document.DocumentType;
 import com.careercrack.careercrack.transfer.ImportJob;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -153,7 +154,7 @@ class ApplicationMapperTest {
         application.setStatus(ApplicationStatus.APPLIED);
         application.getContacts().add(contact(2L, "zed", acme));
         application.getContacts().add(contact(1L, "Anna", acme));
-        application.recordInitialStatus();
+        application.recordInitialStatus(LocalDate.now());
         ApplicationEvent interview = new ApplicationEvent();
         interview.setId(30L);
         interview.setApplication(application);

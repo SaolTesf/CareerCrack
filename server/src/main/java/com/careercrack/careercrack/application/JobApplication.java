@@ -189,29 +189,29 @@ public class JobApplication {
 
     /**
      * Call once when a new application is created: its history starts with the first status, and one that has
-     * already been sent gets its applied date.
+     * already been sent gets its applied date, which is the day it is where the user is.
      */
-    public void recordInitialStatus() {
+    public void recordInitialStatus(LocalDate today) {
         if (statusHistory.isEmpty()) {
             statusHistory.add(new ApplicationStatusHistory(this, null, status));
         }
-        dateIfSent();
+        dateIfSent(today);
     }
 
     /** Moves the application to a new stage and records it. Sets the applied date the first time it counts as sent. */
-    public void changeStatus(ApplicationStatus newStatus) {
+    public void changeStatus(ApplicationStatus newStatus, LocalDate today) {
         if (newStatus == null || newStatus == status) {
             return;
         }
         statusHistory.add(new ApplicationStatusHistory(this, status, newStatus));
         status = newStatus;
-        dateIfSent();
+        dateIfSent(today);
     }
 
     // today's date, unless it has one, once it is in a stage that means it has been sent
-    private void dateIfSent() {
+    private void dateIfSent(LocalDate today) {
         if (appliedDate == null && SENT_STAGES.contains(status)) {
-            appliedDate = LocalDate.now();
+            appliedDate = today;
         }
     }
 }

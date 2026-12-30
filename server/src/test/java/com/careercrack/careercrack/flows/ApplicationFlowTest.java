@@ -3,15 +3,20 @@ package com.careercrack.careercrack.flows;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Create applications with a new or existing company, move cards, applied date, history, order and filters. */
@@ -72,6 +77,71 @@ class ApplicationFlowTest extends FlowTest {
         for (long application : further) {
             assertThat(LocalDate.parse(appliedDate(user, application))).isBetween(before, LocalDate.now());
         }
+    }
+
+    @Test
+    void theAppliedDateIsTheDayWhereTheUserIs() throws Exception {
+        Account user = register();
+        // 26 hours apart, so the two are never on the same date, whatever the server's own is
+        for (String zone : List.of("Pacific/Kiritimati", "Etc/GMT+12")) {
+            LocalDate before = LocalDate.now(ZoneId.of(zone));
+
+            // every way an application comes to count as sent: created, moved, edited and imported
+            long created = number(
+                    body(sendJson(
+                                    user,
+                                    post("/api/applications").header("X-Time-Zone", zone),
+                                    "{\"companyName\":\"Acme\",\"roleTitle\":\"A\",\"status\":\"APPLIED\"}")
+                            .andExpect(status().isCreated())),
+                    "$.id");
+            long moved = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"B\"}");
+            sendJson(
+                            user,
+                            patch("/api/applications/{id}/status", moved).header("X-Time-Zone", zone),
+                            "{\"status\":\"APPLIED\"}")
+                    .andExpect(status().isOk());
+            long edited = createApplication(user, "{\"companyName\":\"Acme\",\"roleTitle\":\"C\"}");
+            sendJson(
+                            user,
+                            put("/api/applications/{id}", edited).header("X-Time-Zone", zone),
+                            "{\"companyName\":\"Acme\",\"roleTitle\":\"C\",\"status\":\"APPLIED\"}")
+                    .andExpect(status().isOk());
+            String role = "Imported in " + zone;
+            String file = "Company,Role title,Status\nAcme,%s,Applied\n".formatted(role);
+            send(
+                            user,
+                            multipart("/api/imports")
+                                    .file(new MockMultipartFile(
+                                            "file", "a.csv", "text/csv", file.getBytes(StandardCharsets.UTF_8)))
+                                    .header("X-Time-Zone", zone))
+                    .andExpect(status().isCreated());
+            long imported = number(
+                    body(send(user, get("/api/applications").param("search", role))),
+                    "$.content[0].id");
+
+            LocalDate after = LocalDate.now(ZoneId.of(zone));
+            for (long application : List.of(created, moved, edited, imported)) {
+                assertThat(LocalDate.parse(appliedDate(user, application)))
+                        .as(zone)
+                        .isBetween(before, after);
+            }
+        }
+    }
+
+    @Test
+    void aTimeZoneNobodyKnowsLeavesTheServersDate() throws Exception {
+        Account user = register();
+        LocalDate before = LocalDate.now();
+
+        long application = number(
+                body(sendJson(
+                                user,
+                                post("/api/applications").header("X-Time-Zone", "Mars/Olympus_Mons"),
+                                "{\"companyName\":\"Acme\",\"roleTitle\":\"A\",\"status\":\"APPLIED\"}")
+                        .andExpect(status().isCreated())),
+                "$.id");
+
+        assertThat(LocalDate.parse(appliedDate(user, application))).isBetween(before, LocalDate.now());
     }
 
     @Test

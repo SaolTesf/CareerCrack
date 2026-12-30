@@ -83,6 +83,7 @@ describe("apiClient error responses", () => {
 describe("apiClient requests and answers", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   const answer = (body, init) => {
@@ -93,6 +94,7 @@ describe("apiClient requests and answers", () => {
   const storedToken = (token) =>
     vi.stubGlobal("localStorage", { getItem: () => token });
   const sent = (fetch) => fetch.mock.calls[0][1];
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   it("sends the stored token, and JSON as JSON", async () => {
     storedToken("kept");
@@ -105,6 +107,7 @@ describe("apiClient requests and answers", () => {
     expect(fetch.mock.calls[0][0]).toMatch(/\/companies$/);
     expect(sent(fetch).headers).toEqual({
       "Content-Type": "application/json",
+      "X-Time-Zone": zone,
       Authorization: "Bearer kept",
     });
     expect(sent(fetch).body).toBe('{"name":"Acme"}');
@@ -122,6 +125,18 @@ describe("apiClient requests and answers", () => {
     expect(sent(login).headers).not.toHaveProperty("Authorization");
   });
 
+  it("names the user's time zone, so that the server dates things by their day", async () => {
+    storedToken(null);
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      timeZone: "Pacific/Auckland",
+    });
+    const fetch = answer("{}");
+
+    await apiClient.patch("/applications/1/status", { status: "APPLIED" });
+
+    expect(sent(fetch).headers["X-Time-Zone"]).toBe("Pacific/Auckland");
+  });
+
   it("lets the browser name the type of a form", async () => {
     storedToken(null);
     const fetch = answer("{}");
@@ -132,7 +147,7 @@ describe("apiClient requests and answers", () => {
     });
 
     expect(sent(fetch).body).toBe(form);
-    expect(sent(fetch).headers).toEqual({});
+    expect(sent(fetch).headers).toEqual({ "X-Time-Zone": zone });
   });
 
   it("answers with null for no content and for an empty body", async () => {

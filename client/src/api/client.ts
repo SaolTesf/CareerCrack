@@ -85,6 +85,9 @@ export const apiClient = {
       typeof FormData !== "undefined" && rest.body instanceof FormData;
     if (!isForm && !headers["Content-Type"])
       headers["Content-Type"] = "application/json";
+    // so that the server dates things by the user's day rather than its own
+    const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (timeZone) headers["X-Time-Zone"] = timeZone;
     const config = { ...rest, headers };
     const token = localStorage.getItem("authToken");
     if (token && !skipAuth) config.headers.Authorization = `Bearer ${token}`;
