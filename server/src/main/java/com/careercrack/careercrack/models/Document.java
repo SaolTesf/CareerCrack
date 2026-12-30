@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * One specific version of a resume or cover letter. The file lives outside the database; storageKey says where.
@@ -75,7 +75,7 @@ public class Document {
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     // documents sit in a Set on JobApplication, so equality is by id (two unsaved documents are never equal)
     @Override

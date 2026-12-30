@@ -37,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Saves a new password and ends every login made with the old one, in one statement. */
     @Modifying(flushAutomatically = true)
     @Query("update User u set u.hashedPassword = :hash, u.tokenVersion = u.tokenVersion + 1, "
-            + "u.updatedAt = local datetime where u.id = :id")
+            + "u.updatedAt = instant where u.id = :id")
     void changePassword(@Param("id") Long id, @Param("hash") String hash);
 
     /** Ends every login made so far. One statement, so that two at once cannot lose a count. */

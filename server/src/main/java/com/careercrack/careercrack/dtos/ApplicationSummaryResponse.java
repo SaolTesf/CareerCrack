@@ -8,8 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 /** What the list view and the Kanban cards need. The long fields and related records are in ApplicationResponse. */
 @Getter
@@ -32,6 +32,6 @@ public class ApplicationSummaryResponse {
     private LocalDate appliedDate;
     private String source;
     private Integer sortOrder;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 }
