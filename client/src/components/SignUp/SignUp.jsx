@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FaUser, FaIdCard, FaAt, FaLock } from "react-icons/fa";
 import { MdEmail } from "react-icons/md";
 

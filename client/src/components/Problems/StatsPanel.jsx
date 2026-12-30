@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { CATEGORIES } from "../../services/problemCategoryService";
 import { computeProblemStats } from "../../utils/problemStats";
 

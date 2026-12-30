@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { APPLICATION_STATUSES } from "../../../constants/tracker";
 import { StatusBadge } from "../../Shared/Shared";
