@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.document;
 
 import lombok.Getter;
 import lombok.Setter;

@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

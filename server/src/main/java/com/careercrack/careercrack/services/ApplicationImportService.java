@@ -13,6 +13,7 @@ import com.careercrack.careercrack.common.ServerBusyException;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.company.CompanyRepository;
 import com.careercrack.careercrack.config.ImportProperties;
+import com.careercrack.careercrack.document.DocumentFileType;
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
 import com.careercrack.careercrack.dtos.ImportJobResponse;
 import com.careercrack.careercrack.dtos.ImportUndoResponse;

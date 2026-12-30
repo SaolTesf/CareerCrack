@@ -1,10 +1,8 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.careercrack.careercrack.dtos.DocumentResponse;
-import com.careercrack.careercrack.enums.DocumentType;
-import com.careercrack.careercrack.models.Document;
+import com.careercrack.careercrack.document.dto.DocumentResponse;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;

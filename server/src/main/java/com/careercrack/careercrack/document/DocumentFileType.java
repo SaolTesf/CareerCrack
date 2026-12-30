@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import java.util.Locale;
 import java.util.Optional;

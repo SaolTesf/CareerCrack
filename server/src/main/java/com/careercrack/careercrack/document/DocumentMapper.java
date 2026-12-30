@@ -1,8 +1,7 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.document;
 
 import com.careercrack.careercrack.common.CentralMapperConfig;
-import com.careercrack.careercrack.dtos.DocumentResponse;
-import com.careercrack.careercrack.models.Document;
+import com.careercrack.careercrack.document.dto.DocumentResponse;
 import org.mapstruct.Mapper;
 
 @Mapper(config = CentralMapperConfig.class)

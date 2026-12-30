@@ -1,6 +1,6 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.document.dto;
 
-import com.careercrack.careercrack.enums.DocumentType;
+import com.careercrack.careercrack.document.DocumentType;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

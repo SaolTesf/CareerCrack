@@ -1,8 +1,7 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.StorageException;
-import com.careercrack.careercrack.config.StorageProperties;
 import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;

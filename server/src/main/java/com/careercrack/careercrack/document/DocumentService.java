@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import com.careercrack.careercrack.application.JobApplication;
 import com.careercrack.careercrack.application.JobApplicationRepository;
@@ -9,14 +9,9 @@ import com.careercrack.careercrack.common.ConflictException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.common.Text;
-import com.careercrack.careercrack.config.StorageProperties;
-import com.careercrack.careercrack.dtos.DocumentResponse;
-import com.careercrack.careercrack.dtos.DocumentUploadRequest;
-import com.careercrack.careercrack.dtos.UpdateDocumentRequest;
-import com.careercrack.careercrack.enums.DocumentType;
-import com.careercrack.careercrack.mappers.DocumentMapper;
-import com.careercrack.careercrack.models.Document;
-import com.careercrack.careercrack.repositories.DocumentRepository;
+import com.careercrack.careercrack.document.dto.DocumentResponse;
+import com.careercrack.careercrack.document.dto.DocumentUploadRequest;
+import com.careercrack.careercrack.document.dto.UpdateDocumentRequest;
 import com.careercrack.careercrack.user.User;
 import java.io.BufferedInputStream;
 import java.io.IOException;

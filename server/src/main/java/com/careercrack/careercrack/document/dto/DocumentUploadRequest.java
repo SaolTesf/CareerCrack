@@ -1,8 +1,8 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.document.dto;
 
 import com.careercrack.careercrack.common.CrossFieldValidated;
 import com.careercrack.careercrack.common.ValidCrossFields;
-import com.careercrack.careercrack.enums.DocumentType;
+import com.careercrack.careercrack.document.DocumentType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

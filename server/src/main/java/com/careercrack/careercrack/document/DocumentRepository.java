@@ -1,7 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.document;
 
-import com.careercrack.careercrack.enums.DocumentType;
-import com.careercrack.careercrack.models.Document;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

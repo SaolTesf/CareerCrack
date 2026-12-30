@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.document;
 
-import com.careercrack.careercrack.enums.DocumentType;
 import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;

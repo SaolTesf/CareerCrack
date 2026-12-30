@@ -1,12 +1,9 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.document;
 
 import com.careercrack.careercrack.application.dto.ApplicationDocumentsRequest;
-import com.careercrack.careercrack.dtos.DocumentResponse;
-import com.careercrack.careercrack.dtos.DocumentUploadRequest;
-import com.careercrack.careercrack.dtos.UpdateDocumentRequest;
-import com.careercrack.careercrack.enums.DocumentType;
-import com.careercrack.careercrack.services.DocumentDownload;
-import com.careercrack.careercrack.services.DocumentService;
+import com.careercrack.careercrack.document.dto.DocumentResponse;
+import com.careercrack.careercrack.document.dto.DocumentUploadRequest;
+import com.careercrack.careercrack.document.dto.UpdateDocumentRequest;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

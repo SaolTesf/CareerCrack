@@ -1,10 +1,9 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.careercrack.careercrack.common.ResourceNotFoundException;
-import com.careercrack.careercrack.config.StorageProperties;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

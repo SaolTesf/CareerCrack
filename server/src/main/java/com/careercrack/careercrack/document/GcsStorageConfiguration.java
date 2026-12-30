@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.config;
+package com.careercrack.careercrack.document;
 
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.StorageOptions;

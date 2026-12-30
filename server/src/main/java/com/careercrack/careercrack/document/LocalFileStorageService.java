@@ -1,8 +1,7 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.document;
 
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.StorageException;
-import com.careercrack.careercrack.config.StorageProperties;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.InputStream;

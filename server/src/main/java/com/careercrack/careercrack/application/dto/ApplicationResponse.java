@@ -2,7 +2,7 @@ package com.careercrack.careercrack.application.dto;
 
 import com.careercrack.careercrack.company.dto.CompanyResponse;
 import com.careercrack.careercrack.contact.dto.ContactResponse;
-import com.careercrack.careercrack.dtos.DocumentResponse;
+import com.careercrack.careercrack.document.dto.DocumentResponse;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
