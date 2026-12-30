@@ -1,10 +1,10 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.application.ApplicationStatus;
+import com.careercrack.careercrack.application.SalaryPeriod;
+import com.careercrack.careercrack.application.WorkMode;
+import com.careercrack.careercrack.application.dto.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
-import com.careercrack.careercrack.dtos.ApplicationRequest;
-import com.careercrack.careercrack.enums.ApplicationStatus;
-import com.careercrack.careercrack.enums.SalaryPeriod;
-import com.careercrack.careercrack.enums.WorkMode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;

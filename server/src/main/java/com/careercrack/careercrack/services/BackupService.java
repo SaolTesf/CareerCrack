@@ -1,5 +1,10 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.application.ActivityMapper;
+import com.careercrack.careercrack.application.ApplicationActivityRepository;
+import com.careercrack.careercrack.application.ApplicationMapper;
+import com.careercrack.careercrack.application.JobApplicationRepository;
+import com.careercrack.careercrack.application.dto.ActivityResponse;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.company.CompanyMapper;
 import com.careercrack.careercrack.company.CompanyRepository;
@@ -7,13 +12,8 @@ import com.careercrack.careercrack.company.dto.CompanyResponse;
 import com.careercrack.careercrack.contact.ContactMapper;
 import com.careercrack.careercrack.contact.ContactRepository;
 import com.careercrack.careercrack.contact.dto.ContactResponse;
-import com.careercrack.careercrack.dtos.ActivityResponse;
 import com.careercrack.careercrack.dtos.BackupEntry;
 import com.careercrack.careercrack.dtos.BackupResponse;
-import com.careercrack.careercrack.mappers.ActivityMapper;
-import com.careercrack.careercrack.mappers.ApplicationMapper;
-import com.careercrack.careercrack.repositories.ApplicationActivityRepository;
-import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;

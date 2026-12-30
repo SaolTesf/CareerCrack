@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.application.JobApplicationRepository;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
@@ -14,7 +15,6 @@ import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.company.dto.CompanyRequest;
 import com.careercrack.careercrack.company.dto.CompanyResponse;
-import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.user.User;
 import java.util.List;
 import java.util.Optional;

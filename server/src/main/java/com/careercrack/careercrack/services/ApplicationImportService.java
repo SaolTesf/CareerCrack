@@ -1,5 +1,8 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.application.ApplicationService;
+import com.careercrack.careercrack.application.JobApplicationRepository;
+import com.careercrack.careercrack.application.dto.ApplicationRequest;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
@@ -11,7 +14,6 @@ import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.company.CompanyRepository;
 import com.careercrack.careercrack.config.ImportProperties;
 import com.careercrack.careercrack.dtos.ApplicationImportRow;
-import com.careercrack.careercrack.dtos.ApplicationRequest;
 import com.careercrack.careercrack.dtos.ImportJobResponse;
 import com.careercrack.careercrack.dtos.ImportUndoResponse;
 import com.careercrack.careercrack.enums.ImportFormat;
@@ -19,7 +21,6 @@ import com.careercrack.careercrack.enums.ImportStatus;
 import com.careercrack.careercrack.mappers.ImportJobMapper;
 import com.careercrack.careercrack.models.ImportJob;
 import com.careercrack.careercrack.repositories.ImportJobRepository;
-import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.user.User;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;

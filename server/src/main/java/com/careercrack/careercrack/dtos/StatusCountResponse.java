@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.dtos;
 
-import com.careercrack.careercrack.enums.ApplicationStatus;
+import com.careercrack.careercrack.application.ApplicationStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

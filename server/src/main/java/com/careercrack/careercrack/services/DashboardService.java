@@ -1,17 +1,17 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.application.ApplicationEventRepository;
+import com.careercrack.careercrack.application.ApplicationMapper;
+import com.careercrack.careercrack.application.ApplicationStatus;
+import com.careercrack.careercrack.application.EventMapper;
+import com.careercrack.careercrack.application.JobApplicationRepository;
+import com.careercrack.careercrack.application.dto.ApplicationSummaryResponse;
+import com.careercrack.careercrack.application.dto.EventResponse;
 import com.careercrack.careercrack.auth.CurrentUserService;
-import com.careercrack.careercrack.dtos.ApplicationSummaryResponse;
 import com.careercrack.careercrack.dtos.DashboardResponse;
-import com.careercrack.careercrack.dtos.EventResponse;
 import com.careercrack.careercrack.dtos.FunnelResponse;
 import com.careercrack.careercrack.dtos.StatusCountResponse;
 import com.careercrack.careercrack.dtos.WeeklyCountResponse;
-import com.careercrack.careercrack.enums.ApplicationStatus;
-import com.careercrack.careercrack.mappers.ApplicationMapper;
-import com.careercrack.careercrack.mappers.EventMapper;
-import com.careercrack.careercrack.repositories.ApplicationEventRepository;
-import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;

@@ -10,12 +10,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.application.ApplicationEvent;
+import com.careercrack.careercrack.application.ApplicationEventRepository;
+import com.careercrack.careercrack.application.EventType;
+import com.careercrack.careercrack.application.JobApplication;
 import com.careercrack.careercrack.company.Company;
 import com.careercrack.careercrack.config.ReminderProperties;
-import com.careercrack.careercrack.enums.EventType;
-import com.careercrack.careercrack.models.ApplicationEvent;
-import com.careercrack.careercrack.models.JobApplication;
-import com.careercrack.careercrack.repositories.ApplicationEventRepository;
 import com.careercrack.careercrack.user.User;
 import java.time.Clock;
 import java.time.Duration;

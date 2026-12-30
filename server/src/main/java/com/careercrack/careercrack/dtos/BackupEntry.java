@@ -1,5 +1,7 @@
 package com.careercrack.careercrack.dtos;
 
+import com.careercrack.careercrack.application.dto.ActivityResponse;
+import com.careercrack.careercrack.application.dto.ApplicationResponse;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

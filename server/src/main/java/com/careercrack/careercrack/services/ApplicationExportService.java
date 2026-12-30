@@ -1,10 +1,10 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.application.JobApplication;
+import com.careercrack.careercrack.application.JobApplicationRepository;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.enums.ImportFormat;
-import com.careercrack.careercrack.models.JobApplication;
-import com.careercrack.careercrack.repositories.JobApplicationRepository;
 import com.careercrack.careercrack.utils.SpreadsheetText;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

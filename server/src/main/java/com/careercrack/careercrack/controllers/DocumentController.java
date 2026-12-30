@@ -1,6 +1,6 @@
 package com.careercrack.careercrack.controllers;
 
-import com.careercrack.careercrack.dtos.ApplicationDocumentsRequest;
+import com.careercrack.careercrack.application.dto.ApplicationDocumentsRequest;
 import com.careercrack.careercrack.dtos.DocumentResponse;
 import com.careercrack.careercrack.dtos.DocumentUploadRequest;
 import com.careercrack.careercrack.dtos.UpdateDocumentRequest;
