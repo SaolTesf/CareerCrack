@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.problem;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;

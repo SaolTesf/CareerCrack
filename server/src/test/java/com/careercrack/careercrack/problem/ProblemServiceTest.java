@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.problem;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,14 +7,9 @@ import static org.mockito.Mockito.when;
 
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
-import com.careercrack.careercrack.dtos.CreateProblemRequest;
-import com.careercrack.careercrack.dtos.ProblemResponse;
-import com.careercrack.careercrack.dtos.UpdateProblemRequest;
-import com.careercrack.careercrack.mappers.ProblemMapper;
-import com.careercrack.careercrack.models.Problem;
-import com.careercrack.careercrack.models.ProblemCategory;
-import com.careercrack.careercrack.repositories.ProblemCategoryRepository;
-import com.careercrack.careercrack.repositories.ProblemRepository;
+import com.careercrack.careercrack.problem.dto.CreateProblemRequest;
+import com.careercrack.careercrack.problem.dto.ProblemResponse;
+import com.careercrack.careercrack.problem.dto.UpdateProblemRequest;
 import com.careercrack.careercrack.user.User;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;

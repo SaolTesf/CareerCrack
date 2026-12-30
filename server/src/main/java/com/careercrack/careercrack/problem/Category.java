@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.enums;
+package com.careercrack.careercrack.problem;
 
 public enum Category {
     LEETCODE,

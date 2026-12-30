@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.enums.Status;
 import com.careercrack.careercrack.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;

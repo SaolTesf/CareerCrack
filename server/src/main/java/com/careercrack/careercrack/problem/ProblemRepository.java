@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.models.Problem;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

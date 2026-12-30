@@ -1,7 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.models.ProblemTag;
-import com.careercrack.careercrack.models.ProblemTagId;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProblemTagRepository extends JpaRepository<ProblemTag, ProblemTagId> {

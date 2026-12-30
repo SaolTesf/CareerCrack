@@ -1,13 +1,9 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.problem;
 
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
-import com.careercrack.careercrack.dtos.CreateProblemResourceRequest;
-import com.careercrack.careercrack.dtos.ProblemResourceResponse;
-import com.careercrack.careercrack.mappers.ProblemResourceMapper;
-import com.careercrack.careercrack.models.ProblemResource;
-import com.careercrack.careercrack.repositories.ProblemRepository;
-import com.careercrack.careercrack.repositories.ProblemResourceRepository;
+import com.careercrack.careercrack.problem.dto.CreateProblemResourceRequest;
+import com.careercrack.careercrack.problem.dto.ProblemResourceResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +27,7 @@ public class ProblemResourceService {
 
     @Transactional
     public ProblemResourceResponse createProblemResource(CreateProblemResourceRequest createProblemResourceRequest) {
-        com.careercrack.careercrack.models.Problem problem = problemRepository
+        com.careercrack.careercrack.problem.Problem problem = problemRepository
                 .findByIdAndUser_Id(createProblemResourceRequest.getProblemId(), currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
         ProblemResource newProblemResource = new ProblemResource();

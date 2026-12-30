@@ -1,6 +1,7 @@
-package com.careercrack.careercrack.dtos;
+package com.careercrack.careercrack.problem.dto;
 
-import com.careercrack.careercrack.enums.Category;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -10,21 +11,23 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Every field is optional. A field that is left out (null) is not changed.
- * For tags: leave it out to keep the problem's tags as they are; send a list to make the tags exactly that list
- * (an empty list removes them all).
+ * There is no userId in here, on purpose: a problem always belongs to the logged-in user. A client that still
+ * sends one is not refused, the field is just ignored.
  */
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
 @Setter
-public class UpdateProblemRequest {
+public class CreateProblemRequest {
 
-    private Category category;
+    @NotNull(message = "Category is required")
+    private Long categoryId;
 
+    @NotBlank(message = "Title is required")
     @Size(min = 5, max = 255, message = "Title must be between 5 and 255 characters")
     private String title;
 
+    // Only web links: a "javascript:" link saved here would run when somebody clicks it on the page.
     @Size(max = 2048, message = "Link must be at most 2048 characters")
     @Pattern(regexp = "^(https?://\\S+)?$", message = "Link must start with http:// or https://")
     private String externalLink;

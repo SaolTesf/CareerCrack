@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.models.Tag;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

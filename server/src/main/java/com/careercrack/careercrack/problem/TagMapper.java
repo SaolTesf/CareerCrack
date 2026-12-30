@@ -1,7 +1,6 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.dtos.TagResponse;
-import com.careercrack.careercrack.models.Tag;
+import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.List;
 import org.mapstruct.Mapper;
 

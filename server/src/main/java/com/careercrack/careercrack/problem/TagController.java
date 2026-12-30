@@ -1,7 +1,6 @@
-package com.careercrack.careercrack.controllers;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.dtos.TagResponse;
-import com.careercrack.careercrack.services.TagService;
+import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;

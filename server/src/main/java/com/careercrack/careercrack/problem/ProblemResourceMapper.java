@@ -1,7 +1,6 @@
-package com.careercrack.careercrack.mappers;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.dtos.ProblemResourceResponse;
-import com.careercrack.careercrack.models.ProblemResource;
+import com.careercrack.careercrack.problem.dto.ProblemResourceResponse;
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

@@ -1,5 +1,5 @@
 /* Since the ProblemTags table has a composite primary key, this composite key class is necessary */
-package com.careercrack.careercrack.models;
+package com.careercrack.careercrack.problem;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

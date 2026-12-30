@@ -1,4 +1,4 @@
-package com.careercrack.careercrack.services;
+package com.careercrack.careercrack.problem;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,10 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.careercrack.careercrack.common.BadRequestException;
-import com.careercrack.careercrack.dtos.TagResponse;
-import com.careercrack.careercrack.mappers.TagMapper;
-import com.careercrack.careercrack.models.Tag;
-import com.careercrack.careercrack.repositories.TagRepository;
+import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

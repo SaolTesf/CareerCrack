@@ -1,6 +1,5 @@
-package com.careercrack.careercrack.repositories;
+package com.careercrack.careercrack.problem;
 
-import com.careercrack.careercrack.models.ProblemResource;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProblemResourceRepository extends JpaRepository<ProblemResource, Long> {}
