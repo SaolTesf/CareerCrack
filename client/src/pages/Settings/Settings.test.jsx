@@ -38,6 +38,8 @@ it("saves changes to the profile", async () => {
     email: "sam@example.com",
   });
   expect(JSON.parse(localStorage.getItem("user")).firstName).toBe("Samantha");
+  // saving changes the signed-in user, but not who it is, so nothing is reloaded
+  expect(api.sent("GET /users/1")).toHaveLength(1);
 });
 
 it("changes the password and stays signed in with the new token", async () => {
