@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  startTransition,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ApiError, FieldErrors } from "../../api/client";
@@ -41,8 +47,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const handleUnauthorized = () => {
       authService.clearSession();
-      setUser(null);
-      navigate("/login", { replace: true });
+      // Signed out and at the login page in one step. A protected page that saw "signed out" first would
+      // redirect on its own, and drop the message that another redirect carries there.
+      startTransition(() => {
+        setUser(null);
+        navigate("/login", { replace: true });
+      });
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () =>

@@ -117,8 +117,31 @@ it("deletes the account once the username is typed", async () => {
   userEvent.type(dialog.getByRole("textbox"), "sam");
   userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
-  // the notice meant for the login page is lost on the way there today, so it is not asserted
-  await waitFor(() => expect(window.location.pathname).toBe("/login"));
+  expect(
+    await screen.findByText("Your account was deleted"),
+  ).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/login");
   expect(localStorage.getItem("authToken")).toBeNull();
   expect(api.sent("DELETE /users/1")).toHaveLength(1);
+});
+
+it("says at the login page that the account could not be deleted", async () => {
+  fakeApi({ "GET /users/1": sam, "DELETE /users/1": reply(401) });
+  openApp("/settings");
+  userEvent.click(
+    await screen.findByRole("button", { name: "Delete my account" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Delete your account?" }),
+  );
+
+  userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+
+  expect(
+    await screen.findByText(
+      "We couldn't delete the account. Please log in again and retry.",
+    ),
+  ).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/login");
 });

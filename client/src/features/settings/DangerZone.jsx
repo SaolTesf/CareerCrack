@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { userService } from "./userService";
 import { errorText } from "../../shared/errorText";
@@ -77,10 +77,13 @@ export const DangerZone = ({
     try {
       await userService.remove(user.id);
       removeUserData();
-      logout();
-      navigate("/login", {
-        replace: true,
-        state: { message: "Your account was deleted" },
+      // in one step, so that the message reaches the login page (see AuthContext)
+      startTransition(() => {
+        logout();
+        navigate("/login", {
+          replace: true,
+          state: { message: "Your account was deleted" },
+        });
       });
     } catch (failure) {
       const message =
