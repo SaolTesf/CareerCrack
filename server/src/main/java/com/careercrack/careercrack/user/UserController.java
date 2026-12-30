@@ -9,7 +9,6 @@ import com.careercrack.careercrack.user.dto.UpdateUserRequest;
 import com.careercrack.careercrack.user.dto.UserResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,10 +29,9 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
-        Optional<UserResponse> user = userService.findSelfById(id);
+        UserResponse user = userService.findSelfById(id);
         log.info("Fetching user with ID: {}", id);
-        return user.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(user);
     }
 
     @GetMapping("/email-check/{email}")
@@ -67,9 +65,6 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        if (userService.findSelfById(id).isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
         userService.deleteUser(id);
         log.info("Deleted user with ID: {}", id);
         return ResponseEntity.ok().build();

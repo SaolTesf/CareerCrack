@@ -14,7 +14,6 @@ import com.careercrack.careercrack.user.dto.UserResponse;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,23 +42,6 @@ public class UserService {
         this.jwtService = jwtService;
     }
 
-    public List<UserResponse> getAllUsers() {
-        return userMapper.toDto(userRepository.findAll());
-    }
-
-    public Optional<UserResponse> findById(Long id) {
-        return userRepository.findById(id).map(userMapper::toDto);
-    }
-
-    public Optional<UserResponse> findByUserName(String username) {
-        return Optional.ofNullable(userRepository.findByUsername(username)).map(userMapper::toDto);
-    }
-
-    public Optional<UserResponse> findByUserNameAndEmail(String username, String email) {
-        return Optional.ofNullable(userRepository.findByUsernameAndEmail(username, email))
-                .map(userMapper::toDto);
-    }
-
     public Boolean existByEmail(String email) {
         return userRepository.existsByEmail(email);
     }
@@ -75,8 +57,7 @@ public class UserService {
     @Transactional
     public UserResponse updateProfile(Long id, UpdateUserRequest request) {
         requireSelf(id);
-        User existingUser =
-                userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User existingUser = existing(id);
         String email = Text.lowerCase(request.email().trim());
         if (!existingUser.getEmail().equalsIgnoreCase(email)
                 && (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id) || isAnotherUsersName(email, id))) {
@@ -130,13 +111,17 @@ public class UserService {
     @Transactional
     public void deleteUser(Long id) {
         requireSelf(id);
-        userRepository.deleteById(id);
+        userRepository.delete(existing(id));
     }
 
     @Transactional(readOnly = true)
-    public Optional<UserResponse> findSelfById(Long id) {
+    public UserResponse findSelfById(Long id) {
         requireSelf(id);
-        return userRepository.findById(id).map(userMapper::toDto);
+        return userMapper.toDto(existing(id));
+    }
+
+    private User existing(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     private void requireSelf(Long id) {

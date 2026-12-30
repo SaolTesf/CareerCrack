@@ -9,10 +9,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    User findByUsername(String username);
-
-    User findByUsernameAndEmail(String username, String email);
-
     // email addresses and usernames are unique whatever their capital letters, so they are compared that way too
     @Query("select u from User u where lower(u.username) = lower(:username)")
     User getUserByUsername(@Param("username") String username);

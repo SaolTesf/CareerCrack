@@ -148,6 +148,15 @@ class UserServiceTest {
     }
 
     @Test
+    void anAccountThatIsGoneReturnsNotFound() {
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
+        when(userRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findSelfById(7L)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.deleteUser(7L)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
     void updateProfileValidatesNamesAndEmail() {
         assertThat(VALIDATOR.validate(new UpdateUserRequest("", "Smith", "valid@example.com")))
                 .extracting(violation -> violation.getPropertyPath().toString())
