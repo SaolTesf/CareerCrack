@@ -1,13 +1,15 @@
 # CareerCrack
 
-CareerCrack is a full-stack web application for practicing and sharing coding interview problems. It includes a React + Vite frontend (in `client/`) and a Spring Boot backend (in `server/`). The project provides APIs for authentication, problem management, categories, and resources used by the web client.
+CareerCrack is a web application for running a job search and preparing for interviews. It has a React + Vite website (in `client/`) and a Spring Boot API (in `server/`).
 
 ## Features
 
-- User authentication and authorization
-- Create, update, and browse coding problems and categories
-- REST API served by Spring Boot
-- Modern frontend built with React and Vite
+- Job applications on a board or in a list, with companies, contacts, events, notes and a history of stage changes
+- A calendar of interviews and other events, with reminders
+- Resumes and cover letters, kept in versions and attached to applications
+- Import from CSV or Excel (with undo), export, and a backup of your data
+- A dashboard of where the applications stand
+- A tracker for interview problems, with categories, tags and solutions
 
 ## Tech stack
 
@@ -15,14 +17,17 @@ CareerCrack is a full-stack web application for practicing and sharing coding in
 - Backend: Java, Spring Boot, Maven
 - Database: PostgreSQL; the migration scripts in `server/src/main/resources/db/migration` build the schema
 
+The API's code, under `server/src/main/java/com/careercrack/careercrack`, is grouped by feature: `auth`, `user`,
+`problem`, `company`, `contact`, `application`, `document`, `transfer` (import, export and backup), `dashboard` and
+`reminder`, with what they share in `common`. A feature's request and response classes are in its `dto` folder.
+
 ## Local development
 
 Prerequisites:
 
-- Java 25
-- Maven (or use the included `mvnw` wrapper)
-- Node.js 16+ and npm or Yarn
-- PostgreSQL (or another supported RDBMS if configured)
+- Java 25 (Maven comes with the project as `mvnw`)
+- Node.js 24, as in CI (Vite needs at least 20.19 or 22.12), and npm
+- PostgreSQL (CI uses 19)
 
 1. Create the database
 
@@ -64,7 +69,13 @@ cd server
 
 4. Run the frontend
 
-Open a new terminal and start the client dev server:
+The website needs the API's address. Create `client/.env`:
+
+```
+VITE_API_KEY=http://localhost:8080/api
+```
+
+Then open a new terminal and start the client dev server:
 
 ```bash
 cd client
@@ -72,7 +83,8 @@ npm install
 npm run dev
 ```
 
-By default, the frontend dev server (Vite) will proxy API calls to the backend if the client is configured that way. Visit the frontend URL printed by Vite (usually `http://localhost:5173`) to open the app.
+Open the address Vite prints, usually `http://localhost:5173`. It has to be the one in `CLIENT_URLS`, or the API
+refuses the website's requests.
 
 ## Build for production
 
@@ -90,13 +102,14 @@ Frontend:
 ```bash
 cd client
 npm run build
-# Deploy the generated `client/dist` (or `build`) assets to your static host or serve them behind the backend.
+# Deploy the generated `client/build` folder to a static host. The API address in VITE_API_KEY is built into it.
 ```
 
 ## Running tests
 
-- Backend unit/integration tests: `cd server && ./mvnw test`
-- Frontend tests (if present): `cd client && npm test`
+- Server: `cd server && ./mvnw test`. They need a running PostgreSQL and the settings from `server/.env`. They register
+  their own accounts and delete them afterwards, but use a database you are happy to have written to.
+- Website: `cd client && npm test`
 
 ## Formatting and linting
 
