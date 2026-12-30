@@ -33,12 +33,4 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
             """)
     Integer findMaxVersion(
             @Param("userId") Long userId, @Param("docType") DocumentType docType, @Param("name") String name);
-
-    // the versions attached to one application
-    @Query("""
-            select d from JobApplication a join a.documents d
-            where a.id = :applicationId and a.user.id = :userId
-            order by d.docType, d.name, d.version
-            """)
-    List<Document> findAllForApplication(@Param("applicationId") Long applicationId, @Param("userId") Long userId);
 }
