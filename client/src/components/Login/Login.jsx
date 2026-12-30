@@ -51,10 +51,6 @@ export const Login = ({ onSubmit, loading, fieldErrors = {} }) => {
         error={fieldErrors?.password}
       />
 
-      <div className="forgot-password">
-        Forgot Password? <span>Click Here!</span>
-      </div>
-
       <div className="submit-container">
         <button type="submit" className="submit" disabled={loading}>
           Log In

@@ -355,17 +355,8 @@ export default function Applications() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [preferences] = usePreferences();
-  const rememberedView = () => {
-    try {
-      const saved = localStorage.getItem("applications-view");
-      return saved === "board" || saved === "table"
-        ? saved
-        : preferences.defaultApplicationsView;
-    } catch {
-      return preferences.defaultApplicationsView;
-    }
-  };
-  const [view, setView] = useState(rememberedView);
+  // the setting picks the view; switching here lasts until the page is left
+  const [view, setView] = useState(preferences.defaultApplicationsView);
   const [board, setBoard] = useState([]);
   const [page, setPage] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -429,14 +420,6 @@ export default function Applications() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const setMode = (mode) => {
-    setView(mode);
-    try {
-      localStorage.setItem("applications-view", mode);
-    } catch {
-      setError("Could not save your Applications view on this device.");
-    }
-  };
   const openNew = (status) => setModal({ type: "create", status });
   const create = async (body) => {
     const created = await applicationService.create(body);
@@ -532,13 +515,13 @@ export default function Applications() {
         <div className="ap-header-actions">
           <button
             className={`cc-button ${view === "board" ? "primary" : ""}`}
-            onClick={() => setMode("board")}
+            onClick={() => setView("board")}
           >
             Board
           </button>
           <button
             className={`cc-button ${view === "table" ? "primary" : ""}`}
-            onClick={() => setMode("table")}
+            onClick={() => setView("table")}
           >
             Table
           </button>
