@@ -11,10 +11,8 @@ export const sam = {
   email: "sam@example.com",
 };
 
-// apiClient puts this in front of every path, whatever it is set to. Either name, as the variable may be renamed
-const BASE_URL = String(
-  import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_KEY,
-);
+// apiClient puts this in front of every path, whatever it is set to
+const BASE_URL = String(import.meta.env.VITE_API_BASE_URL);
 
 // requests a test made without saying how to answer them
 let unexpected = [];
