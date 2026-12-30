@@ -9,9 +9,11 @@ const CHECK_DELAY = 400;
 const MAX_LISTED_LINES = 5;
 
 // The editor turns every line break into "\n".
-const normalizeBreaks = (code) => code.replace(/\r\n?/g, "\n");
+const normalizeBreaks = (code: string) => code.replace(/\r\n?/g, "\n");
 
-const describeErrors = (errors) => {
+type SyntaxErrors = ReturnType<typeof findSyntaxErrors>;
+
+const describeErrors = (errors: SyntaxErrors) => {
   if (errors.length === 0) return "No syntax errors found";
   const lines = [...new Set(errors.map((e) => e.line))];
   const listed = lines.slice(0, MAX_LISTED_LINES).join(", ");
@@ -23,9 +25,21 @@ const describeErrors = (errors) => {
 };
 
 // Loaded lazily, because CodeMirror is large.
-const CodeEditor = ({ value, language, onChange }) => {
+const CodeEditor = ({
+  value,
+  language,
+  onChange,
+}: {
+  value: string;
+  language: string;
+  onChange: (code: string) => void;
+}) => {
   // Remembers what was checked, so an old result is never shown for newer code.
-  const [checked, setChecked] = useState(null);
+  const [checked, setChecked] = useState<{
+    code: string;
+    language: string;
+    errors: SyntaxErrors;
+  } | null>(null);
 
   const extensions = useMemo(
     () => [
@@ -40,7 +54,7 @@ const CodeEditor = ({ value, language, onChange }) => {
           return errors.map(({ from, to }) => ({
             from,
             to,
-            severity: "error",
+            severity: "error" as const,
             message: "Syntax error",
           }));
         },
@@ -49,7 +63,10 @@ const CodeEditor = ({ value, language, onChange }) => {
     ],
     [language],
   );
-  const handleChange = useCallback((code) => onChange(code), [onChange]);
+  const handleChange = useCallback(
+    (code: string) => onChange(code),
+    [onChange],
+  );
 
   let status = "";
   if (value.trim()) {

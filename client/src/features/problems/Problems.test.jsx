@@ -8,14 +8,15 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { problemService } from "./problemService";
+import { createQueryClient } from "../../api/queryClient";
+import { problemService } from "./api";
 import Problems from "./Problems";
 
-vi.mock("./problemService", () => ({
+vi.mock("./api", async (original) => ({
+  ...(await original()),
   problemService: { getAllMine: vi.fn(), update: vi.fn() },
-}));
-vi.mock("./tagService", () => ({
   tagService: { getAll: vi.fn().mockResolvedValue([]) },
 }));
 
@@ -42,7 +43,11 @@ const load = (changes) => {
     ...problem,
     ...body,
   }));
-  render(<Problems />);
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <Problems />
+    </QueryClientProvider>,
+  );
 };
 
 const expand = async () => {

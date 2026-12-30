@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { APPLICATION_STATUSES } from "../../../shared/constants";
+import {
+  APPLICATION_STATUSES,
+  PROBLEM_STATUSES,
+} from "../../../shared/constants";
 import { StatusBadge } from "../../../shared/ui/Shared";
 import { timeAgo } from "../../../shared/formatters";
 import type { Dashboard } from "../../dashboard/api";
@@ -13,14 +16,6 @@ interface RecentProblem {
   status?: string;
   updatedAt: string;
 }
-
-const PROBLEM_STATUSES = [
-  { value: "TODO", label: "To do" },
-  { value: "ATTEMPTED", label: "Attempted" },
-  { value: "REVIEW", label: "Review" },
-  { value: "SOLVED", label: "Solved" },
-  { value: "MASTERED", label: "Mastered" },
-];
 
 const RecentList = ({
   title,

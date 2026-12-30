@@ -1,9 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { errorText } from "../../shared/errorText";
 import { useDashboard } from "../dashboard/queries";
 import { useDocuments } from "../documents/queries";
-import { problemService } from "../problems/problemService";
+import { useMyProblems } from "../problems/queries";
 
 export type Source = "dashboard" | "problems" | "resumes";
 
@@ -22,13 +21,7 @@ const statusOf = (loading: boolean, failure: unknown): SourceStatus =>
 // the three things the home page shows, each with its own loading and failure
 export const useHomeData = () => {
   const dashboard = useDashboard();
-  const problems = useQuery({
-    queryKey: ["problems", "mine"],
-    queryFn: async () => {
-      const all = await problemService.getAllMine();
-      return Array.isArray(all) ? all : [];
-    },
-  });
+  const problems = useMyProblems();
   const resumes = useDocuments("RESUME");
 
   const reloadDashboard = dashboard.refetch;

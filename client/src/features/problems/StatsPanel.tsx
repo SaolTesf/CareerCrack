@@ -1,19 +1,22 @@
 import { useMemo } from "react";
-import { CATEGORIES } from "./problemCategoryService";
+import { PROBLEM_STATUSES } from "../../shared/constants";
+import type { Problem } from "./api";
+import { CATEGORIES } from "./categories";
 import { computeProblemStats } from "./problemStats";
 
-const STATUSES = [
-  ["TODO", "To do"],
-  ["ATTEMPTED", "Attempted"],
-  ["REVIEW", "Review"],
-  ["SOLVED", "Solved"],
-  ["MASTERED", "Mastered"],
-];
 const DIFFICULTIES = ["easy", "medium", "hard", "hardcore"];
-const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-const Bar = ({ label, done, total }) => (
+const Bar = ({
+  label,
+  done,
+  total,
+}: {
+  label: string;
+  done: number;
+  total: number;
+}) => (
   <div className="pr-bar">
     <div className="pr-bar-label">
       <span>{label}</span>
@@ -27,7 +30,7 @@ const Bar = ({ label, done, total }) => (
   </div>
 );
 
-export const StatsPanel = ({ problems }) => {
+export const StatsPanel = ({ problems }: { problems: Problem[] }) => {
   const s = useMemo(() => computeProblemStats(problems), [problems]);
 
   const noData = <p className="pr-muted">Add a problem to see this fill in.</p>;
@@ -42,8 +45,8 @@ export const StatsPanel = ({ problems }) => {
           </span>
         </div>
         <div className="pr-segments" role="img" aria-label="Problems by status">
-          {STATUSES.map(
-            ([k, label]) =>
+          {PROBLEM_STATUSES.map(
+            ({ value: k, label }) =>
               s.byStatus[k] && (
                 <span
                   key={k}
@@ -55,7 +58,7 @@ export const StatsPanel = ({ problems }) => {
           )}
         </div>
         <ul className="pr-legend">
-          {STATUSES.map(([k, label]) => (
+          {PROBLEM_STATUSES.map(({ value: k, label }) => (
             <li key={k}>
               <i className={`dot s-${k.toLowerCase()}`} />
               {label} <b>{s.byStatus[k] ?? 0}</b>

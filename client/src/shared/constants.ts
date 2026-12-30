@@ -51,6 +51,15 @@ export const IMPORT_STATUSES = [
   { value: "FAILED", label: "Failed", color: "#c45e5e" },
 ] as const satisfies readonly Option[];
 
+// how far you are with a practice problem; the pages color these themselves
+export const PROBLEM_STATUSES = [
+  { value: "TODO", label: "To do" },
+  { value: "ATTEMPTED", label: "Attempted" },
+  { value: "REVIEW", label: "Review" },
+  { value: "SOLVED", label: "Solved" },
+  { value: "MASTERED", label: "Mastered" },
+] as const satisfies readonly { value: string; label: string }[];
+
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]["value"];
 export type WorkMode = (typeof WORK_MODES)[number]["value"];
 export type SalaryPeriod = (typeof SALARY_PERIODS)[number]["value"];

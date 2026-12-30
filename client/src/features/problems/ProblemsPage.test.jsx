@@ -96,7 +96,7 @@ it("adds a problem typed in the first row, and opens it", async () => {
     status: "TODO",
     tags: [],
   });
-  expect(title).toHaveValue("");
+  await waitFor(() => expect(title).toHaveValue(""));
   expect(
     row("Word Ladder").getByRole("button", { name: "Hide details" }),
   ).toBeInTheDocument();

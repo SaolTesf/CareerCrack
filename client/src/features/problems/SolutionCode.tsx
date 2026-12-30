@@ -1,11 +1,18 @@
-import { Component, lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import { CODE_LANGUAGES } from "./codeLanguages";
+import { PROBLEM_TEXT_LIMIT } from "./validate";
 
-const MAX_CODE_LENGTH = 20000;
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
 // Keeps the code editable when the editor download fails.
-class EditorBoundary extends Component {
+class EditorBoundary extends Component<
+  {
+    value: string;
+    onChange: (code: string) => void;
+    children: ReactNode;
+  },
+  { failed: boolean }
+> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -36,6 +43,11 @@ export const SolutionCode = ({
   language,
   onCodeChange,
   onLanguageChange,
+}: {
+  code: string;
+  language: string;
+  onCodeChange: (code: string) => void;
+  onLanguageChange: (language: string) => void;
 }) => (
   <div className="pr-code">
     <div className="pr-code-header">
@@ -73,10 +85,11 @@ export const SolutionCode = ({
           </Suspense>
         </EditorBoundary>
         <small
-          className={`pr-char-count ${code.length > MAX_CODE_LENGTH ? "invalid" : ""}`}
+          className={`pr-char-count ${code.length > PROBLEM_TEXT_LIMIT ? "invalid" : ""}`}
           aria-live="polite"
         >
-          {code.length.toLocaleString()} / 20,000 characters
+          {code.length.toLocaleString()} /{" "}
+          {PROBLEM_TEXT_LIMIT.toLocaleString("en-US")} characters
         </small>
       </div>
     )}
