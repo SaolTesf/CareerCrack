@@ -15,6 +15,7 @@ import Contacts from "./components/Tracker/Contacts";
 import Documents from "./components/Tracker/Documents";
 import ImportExport from "./components/Tracker/ImportExport";
 import { Settings } from "./pages/Settings/Settings";
+import { NotFound } from "./routes/NotFound";
 // Last, because the order of the imports is the order of the styles: the landing
 // page borrows some of the app's, which would otherwise move ahead of the rest.
 import { FrontPage } from "./routes/FrontPage";
@@ -137,6 +138,7 @@ function AppRouter() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
     </>

@@ -33,9 +33,7 @@ class LoginLimitTest extends ApiTest {
 
     @Test
     void theNameAndTheEmailAddressOfOneAccountShareTheCount() throws Exception {
-        String username = uniqueName();
-        // a short ending: the server does not take a longer one for an email address (B3 in the plan)
-        Account user = register(username, username + "@test.io");
+        Account user = register();
         wrongPasswords(user.username(), 10);
 
         login(user.email(), "wrong-password").andExpect(status().isTooManyRequests());

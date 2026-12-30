@@ -10,6 +10,7 @@ import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.ResourceNotFoundException;
 import com.careercrack.careercrack.exceptions.SqlExceptionUtils;
 import com.careercrack.careercrack.validation.PasswordRules;
+import com.careercrack.careercrack.utils.Text;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -72,9 +73,9 @@ public class UserService {
         requireSelf(id);
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        String email = request.email().trim();
+        String email = Text.lowerCase(request.email().trim());
         if (!existingUser.getEmail().equalsIgnoreCase(email)
-                && userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+                && (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id) || isAnotherUsersName(email, id))) {
             throw emailConflict();
         }
 
@@ -134,6 +135,12 @@ public class UserService {
         }
     }
 
+    // an older username may look like an address, and an address always means its owner
+    private boolean isAnotherUsersName(String email, Long id) {
+        User named = userRepository.getUserByUsername(email);
+        return named != null && !named.getId().equals(id);
+    }
+
     private DuplicateResourceException emailConflict() {
         return new DuplicateResourceException("Email is already in use",
                 Map.of("email", "Email is already in use"));
@@ -142,6 +149,7 @@ public class UserService {
     private static boolean isEmailUniqueViolation(SQLException sqlException, String constraintName) {
         return sqlException != null
                 && "23505".equals(sqlException.getSQLState())
-                && (constraintName == null || "users_email_key".equals(constraintName));
+                && (constraintName == null || "users_email_key".equals(constraintName)
+                        || "users_email_lower_key".equals(constraintName));
     }
 }

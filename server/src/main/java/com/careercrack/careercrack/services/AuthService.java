@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.services;
 
+import com.careercrack.careercrack.config.UserDetailsServiceImpl;
 import com.careercrack.careercrack.controllers.AuthController;
 import com.careercrack.careercrack.dtos.UserResponse;
 import com.careercrack.careercrack.exceptions.InvalidCredentialsException;
@@ -7,7 +8,12 @@ import com.careercrack.careercrack.models.User;
 import com.careercrack.careercrack.repositories.UserRepository;
 import com.careercrack.careercrack.exceptions.DuplicateResourceException;
 import com.careercrack.careercrack.mappers.UserMapper;
+import com.careercrack.careercrack.utils.Text;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +23,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
-import java.util.Locale;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -28,18 +34,22 @@ public class AuthService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserService userService;
-    private final EmailService emailService;
+    private final AuthenticationManager authenticationManager;
+    private final UserDetailsServiceImpl userDetailsService;
     private final UserMapper userMapper;
     private final JwtService jwtService;
     private final CurrentUserService currentUserService;
     private final RateLimiter rateLimiter;
 
-    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService, EmailService emailService, UserMapper userMapper,
-                       JwtService jwtService, CurrentUserService currentUserService, RateLimiter rateLimiter) {
+    public AuthService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, UserService userService,
+                       AuthenticationManager authenticationManager, UserDetailsServiceImpl userDetailsService,
+                       UserMapper userMapper, JwtService jwtService, CurrentUserService currentUserService,
+                       RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userService = userService;
-        this.emailService = emailService;
+        this.authenticationManager = authenticationManager;
+        this.userDetailsService = userDetailsService;
         this.userMapper = userMapper;
         this.jwtService = jwtService;
         this.currentUserService = currentUserService;
@@ -47,20 +57,26 @@ public class AuthService {
     }
 
     public AuthController.AuthResponse login(String identifier, String password) {
-        User user = emailService.isEmail(identifier)
-                ? userRepository.getUserByEmail(identifier)
-                : userRepository.getUserByUsername(identifier);
-        String typed = loginBucket(identifier);
+        // only to know whose count to use, and whom to name in the log
+        Optional<User> known = userDetailsService.find(identifier);
+        String typed = loginBucket("login:", identifier);
         // before the password is checked, which is the expensive part
         rateLimiter.attempt(typed, LOGIN_ATTEMPTS, LOGIN_WINDOW);
-        // an account has a count of its own too, or its name and its email address would each allow that many
-        String account = user == null ? null : "login:user:" + user.getId();
-        if (account != null) {
-            rateLimiter.attempt(account, LOGIN_ATTEMPTS, LOGIN_WINDOW);
-        }
-        if(user == null || !passwordEncoder.matches(password, user.getHashedPassword())) {
+        // an account has a count of its own too, or its name and its email address would each allow that many.
+        // An unknown name has a second count as well, so that both take the same work
+        String account = known.map(user -> "login:user:" + user.getId())
+                .orElseGet(() -> loginBucket("login:unknown:", identifier));
+        rateLimiter.attempt(account, LOGIN_ATTEMPTS, LOGIN_WINDOW);
+
+        User user;
+        try {
+            // Spring's check hashes a password even for a name it does not know
+            Authentication login = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(identifier, password));
+            user = ((UserDetailsServiceImpl.Account) login.getPrincipal()).user();
+        } catch (BadCredentialsException e) {
             // never the typed text, which may be somebody's password
-            log.warn("Failed login for user {}", user == null ? "unknown" : user.getId());
+            log.warn("Failed login for user {}", known.map(found -> found.getId().toString()).orElse("unknown"));
             throw new InvalidCredentialsException("Username/Email or password was incorrect");
         }
         rateLimiter.reset(typed);
@@ -71,7 +87,8 @@ public class AuthService {
     }
 
     public AuthController.AuthResponse register(AuthController.RegisterRequest request) {
-        if (userService.existByEmail(request.getEmail())) {
+        // an older username may look like an address, and an address always means its owner, so that one is taken too
+        if (userService.existByEmail(request.getEmail()) || userService.existByUsername(request.getEmail())) {
             throw new DuplicateResourceException("Email is already in use");
         }
         if (userService.existByUsername(request.getUsername())) {
@@ -82,7 +99,7 @@ public class AuthService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
+        user.setEmail(Text.lowerCase(request.getEmail()));
         user.setHashedPassword(passwordEncoder.encode(request.getPlainPassword()));
         UserResponse created = userService.createUser(user);
         return new AuthController.AuthResponse(token(user), created);
@@ -95,11 +112,11 @@ public class AuthService {
     }
 
     // counted for each name or email that is typed, and kept as a hash: people type passwords into the wrong box
-    private static String loginBucket(String identifier) {
+    private static String loginBucket(String prefix, String identifier) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")
-                    .digest(identifier.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
-            return "login:" + HexFormat.of().formatHex(hash);
+                    .digest(Text.lowerCase(identifier).getBytes(StandardCharsets.UTF_8));
+            return prefix + HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java platform has SHA-256", e);
         }

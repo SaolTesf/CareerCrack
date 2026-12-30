@@ -13,7 +13,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 /** A follow-up, interview, assessment or offer deadline. Times are instants because interviews cross time zones. */
 @Entity
@@ -67,11 +66,11 @@ public class ApplicationEvent {
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     @AssertTrue(message = "The reminder must be at or before the event")
     public boolean isReminderNotAfterEvent() {

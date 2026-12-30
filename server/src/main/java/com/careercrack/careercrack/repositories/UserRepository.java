@@ -14,12 +14,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsername(String username);
     User findByUsernameAndEmail(String username, String email);
 
-    User getUserByUsername(String username);
-    User getUserByEmail(String email);
-    boolean existsByEmail(String email);
-    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
-    Boolean existsByUsername(String username);
+    // email addresses and usernames are unique whatever their capital letters, so they are compared that way too
+    @Query("select u from User u where lower(u.username) = lower(:username)")
+    User getUserByUsername(@Param("username") String username);
+
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    User getUserByEmail(@Param("email") String email);
+
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
+    boolean existsByEmail(@Param("email") String email);
+
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email) and u.id <> :id")
+    boolean existsByEmailIgnoreCaseAndIdNot(@Param("email") String email, @Param("id") Long id);
+
+    @Query("select count(u) > 0 from User u where lower(u.username) = lower(:username)")
+    Boolean existsByUsername(@Param("username") String username);
 
     @Query("select u.tokenVersion from User u where u.id = :id")
     Optional<Integer> findTokenVersion(@Param("id") Long id);
@@ -27,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Saves a new password and ends every login made with the old one, in one statement. */
     @Modifying(flushAutomatically = true)
     @Query("update User u set u.hashedPassword = :hash, u.tokenVersion = u.tokenVersion + 1, "
-            + "u.updatedAt = local datetime where u.id = :id")
+            + "u.updatedAt = instant where u.id = :id")
     void changePassword(@Param("id") Long id, @Param("hash") String hash);
 
     /** Ends every login made so far. One statement, so that two at once cannot lose a count. */

@@ -55,6 +55,31 @@ it("opens the login form from the landing page", () => {
   expect(screen.queryByPlaceholderText("first name")).not.toBeInTheDocument();
 });
 
+it("says so when an address leads nowhere", () => {
+  openAt("/no-such-page");
+
+  expect(
+    screen.getByRole("heading", { name: "Page not found" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Go to the start page" }),
+  ).toHaveAttribute("href", "/");
+});
+
+it("offers no password help that does not exist", () => {
+  openAt("/login?mode=login");
+
+  expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
+});
+
+it("shows no search box that does not search", () => {
+  signIn();
+  openAt("/home");
+
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+  expect(screen.queryByPlaceholderText("Search")).not.toBeInTheDocument();
+});
+
 it("still starts on the sign-up form at the plain login address", () => {
   openAt("/login");
 

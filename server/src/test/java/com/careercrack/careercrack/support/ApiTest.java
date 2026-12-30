@@ -1,12 +1,12 @@
 package com.careercrack.careercrack.support;
 
-import com.careercrack.careercrack.repositories.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -33,7 +33,7 @@ public abstract class ApiTest {
     protected WebApplicationContext context;
 
     @Autowired
-    protected UserRepository userRepository;
+    protected JdbcClient jdbc;
 
     protected MockMvc mockMvc;
     private final List<Long> createdUsers = new ArrayList<>();
@@ -51,8 +51,14 @@ public abstract class ApiTest {
 
     @AfterEach
     void deleteCreatedUsers() {
-        createdUsers.forEach(id -> userRepository.findById(id).ifPresent(userRepository::delete));
+        // the database removes everything that belongs to them
+        createdUsers.forEach(id -> jdbc.sql("DELETE FROM careercrack.users WHERE id = ?").param(id).update());
         createdUsers.clear();
+    }
+
+    /** For an account a test registered by its own request. */
+    protected void deleteAfterwards(Long id) {
+        createdUsers.add(id);
     }
 
     protected static String uniqueName() {

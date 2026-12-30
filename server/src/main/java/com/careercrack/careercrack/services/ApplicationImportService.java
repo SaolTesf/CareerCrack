@@ -32,7 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -214,7 +214,7 @@ public class ApplicationImportService {
             boolean nothingWorked = tally.imported == 0 && tally.failed > 0;
             job.setStatus(nothingWorked ? ImportStatus.FAILED : ImportStatus.COMPLETED);
             job.setErrorReport(report.text());
-            job.setCompletedAt(LocalDateTime.now());
+            job.setCompletedAt(Instant.now());
             return importJobMapper.toResponse(importJobRepository.saveAndFlush(job));
         });
     }

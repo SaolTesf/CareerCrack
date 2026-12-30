@@ -7,6 +7,7 @@ import com.careercrack.careercrack.validation.PasswordRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,6 +34,8 @@ public class AuthController {
     @Setter
     public static class LoginRequest {
         @NotBlank(message = "Username or email is required")
+        // no account has a longer one, and whatever is sent here is looked up
+        @Size(max = 255, message = "Username or email is too long")
         private String identifier;
 
         @NotBlank(message = "Password is required")
@@ -53,6 +56,7 @@ public class AuthController {
 
         @NotBlank(message = "Username is required")
         @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+        @Pattern(regexp = "[A-Za-z0-9._-]*", message = "Username may contain only letters, digits, '.', '_' and '-'")
         private String username;
 
         @NotBlank(message = "Email is required")
