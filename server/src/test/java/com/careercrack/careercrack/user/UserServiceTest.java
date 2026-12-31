@@ -13,6 +13,7 @@ import com.careercrack.careercrack.auth.JwtService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.document.DocumentService;
 import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
 import com.careercrack.careercrack.user.dto.UpdateUserRequest;
 import com.careercrack.careercrack.user.dto.UserResponse;
@@ -33,10 +34,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class UserServiceTest {
 
     private static final ValidatorFactory VALIDATOR_FACTORY = Validation.buildDefaultValidatorFactory();
@@ -54,12 +57,16 @@ class UserServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private DocumentService documentService;
+
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private UserService service;
 
     @BeforeEach
     void setUp() {
-        service = new UserService(userRepository, passwordEncoder, userMapper, currentUserService, jwtService);
+        service = new UserService(
+                userRepository, passwordEncoder, userMapper, currentUserService, jwtService, documentService);
     }
 
     @AfterAll
@@ -118,6 +125,22 @@ class UserServiceTest {
         assertThat(user.getEmail()).isEqualTo("alex@example.com");
     }
 
+    @Test
+    void aRacingDuplicateEmailIsLoggedWithoutTheAddress(CapturedOutput output) {
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
+        User user = user(7L, "alex", "old@example.com", "hash");
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        SQLException sqlException = new SQLException("Key (email)=(new@example.com) already exists.", "23505");
+        when(userRepository.saveAndFlush(user))
+                .thenThrow(new DataIntegrityViolationException(
+                        "unique", new ConstraintViolationException("unique", sqlException, "users_email_lower_key")));
+
+        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+                .isInstanceOf(DuplicateResourceException.class);
+
+        assertThat(output.getAll()).contains("users_email_lower_key").doesNotContain("new@example.com");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"users_email_key", "users_email_lower_key"})
     void translatesAnEmailUniqueConstraintRaceToTheSameFieldConflict(String constraint) {
@@ -153,7 +176,6 @@ class UserServiceTest {
         when(userRepository.findById(7L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.findSelfById(7L)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.deleteUser(7L)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

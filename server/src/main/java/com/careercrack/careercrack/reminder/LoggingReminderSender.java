@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The fallback when no mail server is set up: it only writes the reminder to the log, so the whole flow can be tried
- * locally. The email address is masked in the log, and the full text is only logged at DEBUG level.
+ * locally. The email address is masked in the log, and the subject and text are only logged at DEBUG
+ * level.
  */
 @Slf4j
 @Component
@@ -21,11 +22,11 @@ public class LoggingReminderSender implements ReminderSender {
 
     @Override
     public void send(ReminderMessage message) {
+        // the subject names the event and the company, which the user typed
         log.info(
-                "Reminder ready for {} (no mail server is set up, so it was only logged): {}",
-                maskEmail(message.toEmail()),
-                message.subject());
-        log.debug("Reminder text:\n{}", message.body());
+                "Reminder ready for {} (no mail server is set up, so it was only logged)",
+                maskEmail(message.toEmail()));
+        log.debug("Reminder \"{}\":\n{}", message.subject(), message.body());
     }
 
     // saol@example.com becomes s***@example.com

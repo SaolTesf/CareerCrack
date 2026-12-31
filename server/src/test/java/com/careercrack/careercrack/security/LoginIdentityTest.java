@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -113,15 +112,32 @@ class LoginIdentityTest extends ApiTest {
     }
 
     @Test
-    void theAvailabilityChecksIgnoreCapitalsToo() throws Exception {
+    void theProfileRefusesAnotherAccountsAddressInOtherCapitals() throws Exception {
+        Account user = register();
+        Account other = register();
+
+        mockMvc.perform(put("/api/users/{id}", user.id())
+                        .header(HttpHeaders.AUTHORIZATION, user.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "firstName",
+                                "Test",
+                                "lastName",
+                                "User",
+                                "email",
+                                other.email().toUpperCase(Locale.ROOT)))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.fieldErrors.email").value("Email is already in use"));
+    }
+
+    @Test
+    void thereIsNoWayToAskWhetherSomebodyHasAnAccount() throws Exception {
         Account user = register();
 
-        mockMvc.perform(get("/api/users/email-check/{email}", user.email().toUpperCase(Locale.ROOT))
-                        .header(HttpHeaders.AUTHORIZATION, user.bearer()))
-                .andExpect(content().string("true"));
-        mockMvc.perform(get("/api/users/username-check/{name}", user.username().toUpperCase(Locale.ROOT))
-                        .header(HttpHeaders.AUTHORIZATION, user.bearer()))
-                .andExpect(content().string("true"));
+        for (String path : List.of("/api/users/email-check/" + user.email(), "/api/users/username-check/someone")) {
+            mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, user.bearer()))
+                    .andExpect(status().isNotFound());
+        }
     }
 
     @Test

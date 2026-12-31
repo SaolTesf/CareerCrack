@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.ArrayList;
@@ -32,11 +33,14 @@ class TagServiceTest {
     @Mock
     private TagMapper tagMapper;
 
+    @Mock
+    private CurrentUserService currentUserService;
+
     private TagService service;
 
     @BeforeEach
     void setUp() {
-        service = new TagService(tagRepository, tagMapper);
+        service = new TagService(tagRepository, tagMapper, currentUserService);
     }
 
     private static Tag tag(String name) {
@@ -186,13 +190,14 @@ class TagServiceTest {
     // ---- list ----
 
     @Test
-    void getAllTagsMapsEveryTag() {
+    void theListHoldsTheTagsTheSignedInUserMaySee() {
         List<Tag> tags = List.of(tag("a"), tag("b"));
         // a mock, because this test does not care what a TagResponse holds
         TagResponse first = mock(TagResponse.class);
-        when(tagRepository.findAll()).thenReturn(tags);
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
+        when(tagRepository.findVisibleTo(7L)).thenReturn(tags);
         when(tagMapper.toDto(tags)).thenReturn(List.of(first));
 
-        assertThat(service.getAllTags()).containsExactly(first);
+        assertThat(service.getVisibleTags()).containsExactly(first);
     }
 }

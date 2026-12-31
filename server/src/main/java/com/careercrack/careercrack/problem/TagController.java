@@ -21,6 +21,6 @@ public class TagController {
     @GetMapping()
     public ResponseEntity<List<TagResponse>> getAllTags() {
         log.info("Retrieving all tags");
-        return ResponseEntity.ok(tagService.getAllTags());
+        return ResponseEntity.ok(tagService.getVisibleTags());
     }
 }

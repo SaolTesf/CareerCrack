@@ -1,6 +1,7 @@
 import { toApiBody } from "../../shared/formatters";
 
 export const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_BYTES = 72;
 
 export const validateName = (value: unknown) => {
   const name = typeof value === "string" ? value.trim() : "";
@@ -16,16 +17,15 @@ export const validateEmail = (value: unknown) =>
     ? ""
     : "Enter a valid email address";
 
-export const isEmailUnchanged = (value: unknown, original: unknown) =>
-  typeof value === "string" &&
-  typeof original === "string" &&
-  value.trim().toLowerCase() === original.trim().toLowerCase();
-
 export interface PasswordFields {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
 }
+
+// the server reads no further than this, and counts bytes, as BCrypt does
+export const isTooLong = (password: string) =>
+  new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
 
 export const validatePasswordChange = ({
   currentPassword = "",
@@ -36,6 +36,9 @@ export const validatePasswordChange = ({
   if (!currentPassword) errors.currentPassword = "Enter your current password";
   if (newPassword.length < PASSWORD_MIN_LENGTH)
     errors.newPassword = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+  if (isTooLong(newPassword))
+    errors.newPassword =
+      "Password can be at most 72 characters, or fewer with accents or emoji";
   if (newPassword === currentPassword)
     errors.newPassword = "New password must differ from the current password";
   if (confirmPassword !== newPassword)

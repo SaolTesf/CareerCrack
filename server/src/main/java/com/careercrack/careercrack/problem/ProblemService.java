@@ -11,6 +11,7 @@ import com.careercrack.careercrack.problem.dto.UpdateProblemRequest;
 import com.careercrack.careercrack.user.User;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -80,7 +81,7 @@ public class ProblemService {
         if (request.getTitle() != null) problem.setTitle(cleanTitle(request.getTitle()));
         if (request.getExternalLink() != null) problem.setExternalLink(Text.trimToNull(request.getExternalLink()));
         if (request.getDifficulty() != null) problem.setDifficulty(Text.trimToNull(request.getDifficulty()));
-        if (request.getStatus() != null) problem.setStatus(parseStatus(request.getStatus()));
+        if (request.getStatus() != null) problem.setStatus(requireStatus(request.getStatus()));
         if (request.getDescription() != null) problem.setDescription(Text.trimToNull(request.getDescription()));
         if (request.getSolution() != null) problem.setSolution(Text.trimToNull(request.getSolution()));
         applyCode(problem, request.getCode(), request.getCodeLanguage());
@@ -141,6 +142,15 @@ public class ProblemService {
                 || problem.getCodeLanguage().isBlank()) {
             throw new BadRequestException("Choose a language for the code");
         }
+    }
+
+    // a change leaves the status out to keep it. A blank one would take it away, which nothing else can do
+    private static Status requireStatus(String text) {
+        Status status = parseStatus(text);
+        if (status == null) {
+            throw new BadRequestException("Status cannot be blank", Map.of("status", "Status cannot be blank"));
+        }
+        return status;
     }
 
     private static Status parseStatus(String text) {

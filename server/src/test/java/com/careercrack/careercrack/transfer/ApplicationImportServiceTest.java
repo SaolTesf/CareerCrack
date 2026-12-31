@@ -14,7 +14,9 @@ import static org.mockito.Mockito.when;
 import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ServerBusyException;
+import com.careercrack.careercrack.transfer.dto.ApplicationImportRow;
 import com.careercrack.careercrack.user.User;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,10 +25,66 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.PlatformTransactionManager;
 
+@ExtendWith(OutputCaptureExtension.class)
 class ApplicationImportServiceTest {
+
+    @Test
+    void aRowTheDatabaseRefusesIsLoggedWithoutTheValuesInIt(CapturedOutput output) throws Exception {
+        importARowFailingWith(new DataIntegrityViolationException(
+                "Key (name)=(Initech) already exists.", new SQLException("Key (name)=(Initech)", "23505")));
+
+        assertThat(output.getAll())
+                .contains("Import row 2 could not be saved", DataIntegrityViolationException.class.getName(), "23505")
+                .doesNotContain("Initech");
+    }
+
+    @Test
+    void aRowThatFailsForAnotherReasonIsLoggedInFull(CapturedOutput output) throws Exception {
+        importARowFailingWith(new IllegalStateException("the converter broke"));
+
+        assertThat(output.getAll()).contains("Import row 2 could not be saved", "the converter broke");
+    }
+
+    private static void importARowFailingWith(RuntimeException failure) throws Exception {
+        CsvImportReader reader = mock(CsvImportReader.class);
+        ApplicationImportRow row = new ApplicationImportRow();
+        row.setRowNumber(2);
+        when(reader.read(any(), anyInt())).thenReturn(new ParsedImport(List.of(row), List.of()));
+        ImportJobRepository jobs = mock(ImportJobRepository.class);
+        when(jobs.save(any())).thenAnswer(returnsFirstArg());
+        when(jobs.findById(any())).thenReturn(Optional.of(new ImportJob()));
+        when(jobs.saveAndFlush(any())).thenAnswer(returnsFirstArg());
+        CurrentUserService currentUser = mock(CurrentUserService.class);
+        when(currentUser.getCurrentUser()).thenReturn(new User());
+        PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
+        // the row fails as it is saved
+        when(transactions.getTransaction(any()))
+                .thenReturn(null)
+                .thenThrow(failure)
+                .thenReturn(null);
+        ApplicationImportService service = new ApplicationImportService(
+                jobs,
+                null,
+                null,
+                null,
+                reader,
+                null,
+                null,
+                mock(ImportJobMapper.class),
+                new ImportProperties(),
+                currentUser,
+                transactions);
+        MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
+
+        service.importFile(file, true);
+    }
 
     @Test
     void anUploadThatWaitsTooLongIsToldThatTheServerIsBusy() throws Exception {

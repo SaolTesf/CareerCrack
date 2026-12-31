@@ -27,9 +27,6 @@ const retype = (field, text) => {
   userEvent.clear(field);
   userEvent.type(field, text);
 };
-const TAKEN = "That email is already in use";
-const checkOf = (name) => `GET /users/email-check/${name}%40example.com`;
-const slow = { timeout: 2000 };
 
 beforeEach(() => signIn());
 
@@ -47,47 +44,34 @@ it("offers to load the profile again when it cannot be read", async () => {
   expect(api.sent("GET /users/1")).toHaveLength(2);
 });
 
-it("asks whether a new email is taken once the typing stops", async () => {
-  const api = await openSettings({
-    [checkOf("taken")]: true,
-    [checkOf("free")]: false,
-  });
-
-  retype(input(/^Email/), "taken@example.com");
-  expect(await screen.findByText(TAKEN, {}, slow)).toBeInTheDocument();
-  expect(button("Save")).toBeDisabled();
-
-  retype(input(/^Email/), "free@example.com");
-  expect(screen.queryByText(TAKEN)).not.toBeInTheDocument();
-  await waitFor(() => expect(api.sent(checkOf("free"))).toHaveLength(1), slow);
-  await waitFor(() => expect(button("Save")).toBeEnabled());
-  expect(api.sent(checkOf("taken"))).toHaveLength(1);
-});
-
-it("asks nothing about the email it already has, or half of one", async () => {
+it("asks nothing about an email while it is typed", async () => {
   // a request the fake server was not told about fails the test
   await openSettings({});
 
-  retype(input(/^Email/), "SAM@example.com");
+  retype(input(/^Email/), "somebody@example.com");
   await wait(600);
-  retype(input(/^Email/), "sam@");
-  await wait(600);
+  expect(button("Save")).toBeEnabled();
 
+  retype(input(/^Email/), "sam@");
   expect(input(/^Email/)).toHaveAttribute("aria-invalid", "true");
   expect(button("Save")).toBeDisabled();
 });
 
-it("says when the email cannot be checked, and leaves saving to the server", async () => {
+it("says that the email is taken once the profile is saved", async () => {
   await openSettings({
-    [checkOf("new")]: reply(500, { message: "Cannot check now" }),
+    "PUT /users/1": reply(409, {
+      message: "Email is already in use",
+      fieldErrors: { email: "Email is already in use" },
+    }),
   });
 
-  retype(input(/^Email/), "new@example.com");
+  retype(input(/^Email/), "taken@example.com");
+  userEvent.click(button("Save"));
 
   expect(
-    await screen.findByText("Cannot check now", {}, slow),
+    await screen.findByText("Email is already in use"),
   ).toBeInTheDocument();
-  expect(button("Save")).toBeEnabled();
+  expect(input(/^Email/)).toHaveAttribute("aria-invalid", "true");
 });
 
 it("shows what the server refuses about a profile, and can start over", async () => {
@@ -156,6 +140,24 @@ it("shows why a password was not changed, and empties the fields", async () => {
   expect(input(/^Confirm new password/)).toHaveValue("");
 });
 
+it("says why a password that is too long cannot be sent", async () => {
+  await openSettings();
+  const why = () =>
+    screen.queryByText(
+      "Password can be at most 72 characters, or fewer with accents or emoji",
+    );
+  retype(input(/^Current password/), "old-password");
+
+  retype(input(/^New password/), "é".repeat(36)); // 72 bytes
+  expect(why()).not.toBeInTheDocument();
+
+  userEvent.type(input(/^New password/), "é"); // 74 bytes in 37 characters
+  expect(why()).toBeInTheDocument();
+  expect(input(/^New password/)).toHaveAttribute("aria-invalid", "true");
+  // the button is off, so sending could not be what shows the reason
+  expect(button("Change password")).toBeDisabled();
+});
+
 it("goes back to the password heading after a change, and can show what is typed", async () => {
   await openSettings({ "PUT /users/me/password": { token: "new-token" } });
 
@@ -220,6 +222,12 @@ const openDelete = () => {
   userEvent.click(button("Delete my account"));
   return within(screen.getByRole("dialog", { name: "Delete your account?" }));
 };
+const passwordIn = (dialog) => dialog.getByLabelText(/^Your password/);
+const confirmDelete = (dialog, password = "my-password") => {
+  userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(passwordIn(dialog), password);
+  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+};
 
 it("keeps focus in the delete dialog, and gives it back on cancel", async () => {
   await openSettings({});
@@ -227,6 +235,7 @@ it("keeps focus in the delete dialog, and gives it back on cancel", async () => 
   const dialog = openDelete();
   expect(dialog.getByRole("textbox")).toHaveFocus();
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(passwordIn(dialog), "my-password");
   // Delete is the last control in the dialog, so Tab wraps to the first
   dialog.getByRole("button", { name: "Delete" }).focus();
   userEvent.tab();
@@ -236,33 +245,91 @@ it("keeps focus in the delete dialog, and gives it back on cancel", async () => 
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(button("Delete my account")).toHaveFocus();
-  expect(openDelete().getByRole("textbox")).toHaveValue("");
+  const reopened = openDelete();
+  expect(reopened.getByRole("textbox")).toHaveValue("");
+  expect(passwordIn(reopened)).toHaveValue("");
+});
+
+it("tells a password manager whose password the delete dialog asks for", async () => {
+  await openSettings();
+  const dialog = openDelete();
+  const password = passwordIn(dialog);
+
+  // without it, a browser takes the box before the password for the username and fills in the confirmation
+  const username = password
+    .closest("label")
+    .parentElement.querySelector('input[autocomplete="username"]');
+  expect(username).toHaveValue(sam.username);
+  expect(username).not.toBeVisible();
+  expect(
+    username.compareDocumentPosition(password) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(dialog.getByRole("textbox")).toHaveFocus();
 });
 
 it("keeps the dialog open when the account cannot be deleted", async () => {
   await openSettings({
-    "DELETE /users/1": reply(500, { message: "Not now" }),
+    "POST /users/me/delete": reply(500, { message: "Not now" }),
+  });
+  const dialog = openDelete();
+
+  confirmDelete(dialog);
+
+  expect(await dialog.findByText("Not now")).toBeInTheDocument();
+  // what was typed as the password is not kept, so it is typed again
+  expect(passwordIn(dialog)).toHaveValue("");
+  userEvent.type(passwordIn(dialog), "my-password");
+  expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled();
+});
+
+it("asks for the password before the account can be deleted", async () => {
+  const api = await openSettings({
+    "POST /users/me/delete": reply(204),
+    "POST /auth/logout": reply(204),
   });
   const dialog = openDelete();
 
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  expect(passwordIn(dialog)).toHaveAttribute("type", "password");
+  expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
+  userEvent.type(passwordIn(dialog), "my-password");
   userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
-  expect(await dialog.findByText("Not now")).toBeInTheDocument();
-  expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled();
+  await screen.findByText("Your account was deleted");
+  expect(api.sent("POST /users/me/delete")[0].body).toEqual({
+    password: "my-password",
+  });
+});
+
+it("says that the password is wrong, and stays signed in", async () => {
+  await openSettings({
+    "POST /users/me/delete": reply(400, {
+      message: "Password is incorrect",
+      fieldErrors: { password: "Password is incorrect" },
+    }),
+  });
+  const dialog = openDelete();
+
+  confirmDelete(dialog, "not-my-password");
+
+  expect(await dialog.findByText("Password is incorrect")).toBeInTheDocument();
+  expect(dialog.getAllByRole("alert")).toHaveLength(1);
+  expect(passwordIn(dialog)).toHaveValue("");
+  expect(dialog.getByRole("textbox")).toHaveValue("sam");
+  expect(localStorage.getItem("authToken")).not.toBeNull();
 });
 
 it("clears what this device kept about a deleted account", async () => {
   localStorage.setItem("careercrack.prefs.1", "{}");
   localStorage.setItem("careercrack.prefs.2", "{}");
   await openSettings({
-    "DELETE /users/1": reply(204),
+    "POST /users/me/delete": reply(204),
     "POST /auth/logout": reply(204),
   });
   const dialog = openDelete();
 
-  userEvent.type(dialog.getByRole("textbox"), "sam");
-  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  confirmDelete(dialog);
 
   await screen.findByText("Your account was deleted");
   expect(localStorage.getItem("careercrack.prefs.1")).toBeNull();

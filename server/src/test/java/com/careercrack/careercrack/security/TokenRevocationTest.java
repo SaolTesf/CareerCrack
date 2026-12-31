@@ -1,7 +1,6 @@
 package com.careercrack.careercrack.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -110,8 +109,11 @@ class TokenRevocationTest extends ApiTest {
     @Test
     void aTokenOfADeletedAccountDoesNotOpenANewAccountWithTheSameName() throws Exception {
         Account first = register();
-        mockMvc.perform(delete("/api/users/{id}", first.id()).header(HttpHeaders.AUTHORIZATION, first.bearer()))
-                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/users/me/delete")
+                        .header(HttpHeaders.AUTHORIZATION, first.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
 
         register(first.username());
 

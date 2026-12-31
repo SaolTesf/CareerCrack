@@ -31,15 +31,25 @@ Prerequisites:
 
 1. Create the database
 
-`server/db.sql` creates the user `career_user`, the database `careercrack` and its schema:
+`server/db.sql` creates the database `careercrack`, its schema and two users: `career_user` owns the tables and
+changes them, and `career_app` only reads and writes rows:
 
 ```bash
-psql -d postgres -v password=choose-a-password -f server/db.sql
+psql -d postgres -v password=choose-a-password -v app_password=choose-another -f server/db.sql
 ```
 
 The application creates and updates the tables itself when it starts, from the files in
-`server/src/main/resources/db/migration` (Flyway). Hibernate only checks that they match the code, so every change to
-the schema needs a new migration file.
+`server/src/main/resources/db/migration` (Flyway), and signs in as `career_user` for that. Hibernate only checks that
+they match the code, so every change to the schema needs a new migration file.
+
+After the backend has started once (step 3), take the migration history away from `career_app`:
+
+```bash
+psql -h localhost -U career_user -d careercrack -v owner=career_user -v app=career_app -f server/db-app-rights.sql
+```
+
+A database that was set up before keeps working with its one user. `server/db-app-rights.sql` says how to add the
+second one.
 
 2. Configure the backend
 
@@ -47,8 +57,12 @@ Create `server/.env`:
 
 ```
 JDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/careercrack?currentSchema=careercrack
-JDBC_DATABASE_USERNAME=career_user
-JDBC_DATABASE_PASSWORD=choose-a-password
+# the application reads and writes rows as this user
+JDBC_DATABASE_USERNAME=career_app
+JDBC_DATABASE_PASSWORD=choose-another
+# the owner of the tables, which creates and changes them. Without these two, the user above does that too
+FLYWAY_DB_USERNAME=career_user
+FLYWAY_DB_PASSWORD=choose-a-password
 # at least 32 random bytes in Base64, for example from: openssl rand -base64 48
 JWT_SECRET=your-secret
 JWT_EXPIRATION=86400000

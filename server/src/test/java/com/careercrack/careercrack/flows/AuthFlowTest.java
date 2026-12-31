@@ -1,7 +1,6 @@
 package com.careercrack.careercrack.flows;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -153,7 +152,8 @@ class AuthFlowTest extends FlowTest {
                 {"companyId":%d,"roleTitle":"Engineer"}
                 """.formatted(company));
 
-        send(user, delete("/api/users/{id}", user.id())).andExpect(status().isOk());
+        sendJson(user, post("/api/users/me/delete"), "{\"password\":\"" + PASSWORD + "\"}")
+                .andExpect(status().isNoContent());
 
         send(user, get("/api/companies")).andExpect(status().isUnauthorized());
         login(user.username(), PASSWORD).andExpect(status().isUnauthorized());

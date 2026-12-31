@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.problem;
 
+import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.ArrayList;
@@ -19,16 +20,18 @@ public class TagService {
 
     private final TagRepository tagRepository;
     private final TagMapper tagMapper;
+    private final CurrentUserService currentUserService;
 
-    public TagService(TagRepository tagRepository, TagMapper tagMapper) {
+    public TagService(TagRepository tagRepository, TagMapper tagMapper, CurrentUserService currentUserService) {
         this.tagRepository = tagRepository;
         this.tagMapper = tagMapper;
+        this.currentUserService = currentUserService;
     }
 
+    /** The standard tags, and those the user has on a problem of their own. */
     @Transactional(readOnly = true)
-    public List<TagResponse> getAllTags() {
-        List<Tag> tags = tagRepository.findAll();
-        return tagMapper.toDto(tags);
+    public List<TagResponse> getVisibleTags() {
+        return tagMapper.toDto(tagRepository.findVisibleTo(currentUserService.getCurrentUserId()));
     }
 
     /**

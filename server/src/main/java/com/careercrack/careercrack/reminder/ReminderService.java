@@ -126,7 +126,7 @@ public class ReminderService {
             log.warn(
                     "The reminder for event {} could not be sent, it will be tried again: {}",
                     reminder.eventId(),
-                    e.getMessage());
+                    withoutAddresses(e.getMessage()));
             try {
                 transactions.executeWithoutResult(
                         status -> eventRepository.releaseReminder(reminder.eventId(), claimedAt));
@@ -138,6 +138,11 @@ public class ReminderService {
             }
             return false;
         }
+    }
+
+    // a mail server's refusal quotes the address it was for
+    private static String withoutAddresses(String text) {
+        return text == null ? null : text.replaceAll("\\S+@\\S+", "***");
     }
 
     // ---- the message ----

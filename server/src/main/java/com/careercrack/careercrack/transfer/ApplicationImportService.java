@@ -11,6 +11,7 @@ import com.careercrack.careercrack.common.PageRequests;
 import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.ServerBusyException;
+import com.careercrack.careercrack.common.SqlExceptionUtils;
 import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.company.CompanyRepository;
 import com.careercrack.careercrack.document.DocumentFileType;
@@ -173,7 +174,7 @@ public class ApplicationImportService {
             report.add("Row " + row.getRowNumber() + ": " + e.getMessage());
         } catch (RuntimeException e) {
             // the details may name tables or columns, so they go to the log and not into the report
-            log.warn("Import row {} could not be saved", row.getRowNumber(), e);
+            log.warn("Import row {} could not be saved", row.getRowNumber(), SqlExceptionUtils.forLog(e));
             tally.failed++;
             report.add("Row " + row.getRowNumber() + ": could not be saved");
         }

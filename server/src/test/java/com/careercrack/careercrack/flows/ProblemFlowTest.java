@@ -54,8 +54,10 @@ class ProblemFlowTest extends FlowTest {
         send(user, delete("/api/problems/{id}/tags", id).param("name", "flow test one"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("The problem does not have the tag 'flow test one'"));
+        // a tag that somebody typed is listed for them only while one of their problems has it
         assertThat(FlowTest.<List<String>>read(fetch(user, "/api/tags"), "$[*].name"))
-                .contains("flow test one", "flow test two");
+                .contains("flow test two")
+                .doesNotContain("flow test one");
 
         send(user, delete("/api/problems/{id}", id)).andExpect(status().isNoContent());
         send(user, get("/api/problems/{id}", id))
@@ -92,7 +94,27 @@ class ProblemFlowTest extends FlowTest {
     }
 
     @Test
-    void aLinkCanBeSavedWithAProblem() throws Exception {
+    void aStatusCannotBeBlankedOut() throws Exception {
+        Account user = register();
+        long problem = number(
+                body(sendJson(user, post("/api/problems"), """
+                {"categoryId":%d,"title":"Kept status","status":"solved"}
+                """.formatted(categoryId()))
+                        .andExpect(status().isCreated())),
+                "$.id");
+
+        for (String blank : List.of("    ", "\u2003\u2003\u2003\u2003")) {
+            sendJson(user, put("/api/problems/{id}", problem), "{\"status\":\"" + blank + "\"}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.status").value("Status cannot be blank"));
+        }
+
+        assertThat(FlowTest.<String>read(fetch(user, "/api/problems/" + problem), "$.status"))
+                .isEqualTo("SOLVED");
+    }
+
+    @Test
+    void thereIsNoPlaceToSaveLinksApartFromTheProblem() throws Exception {
         Account user = register();
         long problem = number(
                 body(sendJson(user, post("/api/problems"), """
@@ -102,12 +124,7 @@ class ProblemFlowTest extends FlowTest {
                 "$.id");
 
         sendJson(user, post("/api/problem-resources"), """
-                {"problemId":%d,"resourceType":"video","url":"https://example.com/walk","description":"Walkthrough"}
-                """.formatted(problem))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.problemId").value(problem))
-                .andExpect(jsonPath("$.resourceType").value("video"))
-                .andExpect(jsonPath("$.url").value("https://example.com/walk"))
-                .andExpect(jsonPath("$.description").value("Walkthrough"));
+                {"problemId":%d,"url":"https://example.com/walk"}
+                """.formatted(problem)).andExpect(status().isNotFound());
     }
 }

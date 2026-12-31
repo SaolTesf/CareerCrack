@@ -22,7 +22,8 @@ public class CorsConfig {
         configuration.setAllowedOrigins(List.of(clientUrls));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setAllowCredentials(true);
+        // the website signs its requests with a token in a header, so no cookies are wanted from another origin
+        configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

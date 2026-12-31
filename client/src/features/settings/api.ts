@@ -29,20 +29,8 @@ export const userService = {
       localStorage.setItem("authToken", data.token);
   },
 
-  remove(id: number) {
-    return apiClient.delete<void>(`/users/${id}`);
-  },
-
-  // useful for live validation on the signup form -> returns boolean
-  usernameExists(username: string) {
-    return apiClient.get<boolean>(
-      `/users/username-check/${encodeURIComponent(username)}`,
-    );
-  },
-
-  emailExists(email: string) {
-    return apiClient.get<boolean>(
-      `/users/email-check/${encodeURIComponent(email)}`,
-    );
+  // a POST, because some proxies drop the body of a DELETE request
+  remove(password: string) {
+    return apiClient.post<void>("/users/me/delete", { password });
   },
 };

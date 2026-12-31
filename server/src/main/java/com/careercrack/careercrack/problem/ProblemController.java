@@ -47,13 +47,11 @@ public class ProblemController {
             @RequestParam(defaultValue = "true") boolean ascending) {
         // size is capped at 100, so ?size=1000000 cannot make the server load the whole table
         Pageable pageable = PageRequests.of(page, size, sortBy, ascending, SORT_FIELDS);
-        log.info("Retrieving {} problems for page {}, sorting by {} and ascending {}", size, page, sortBy, ascending);
         return ResponseEntity.ok(problemService.getAllProblems(pageable));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ProblemResponse> getProblemById(@PathVariable Long id) {
-        log.info("Retrieving problem with id {}", id);
         return ResponseEntity.ok(problemService.findById(id));
     }
 
@@ -83,7 +81,7 @@ public class ProblemController {
     // DELETE /api/problems/{problemId}/tags?name=arrays: takes the tag off this problem, the tag itself stays
     @DeleteMapping("/{problemId}/tags")
     public ResponseEntity<ProblemResponse> deleteProblemTag(@PathVariable Long problemId, @RequestParam String name) {
-        log.info("Removing tag '{}' from problem {}", name, problemId);
+        log.info("Removing a tag from problem {}", problemId);
         return ResponseEntity.ok(problemService.deleteProblemTag(problemId, name));
     }
 }
