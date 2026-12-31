@@ -59,6 +59,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       window.removeEventListener("auth:unauthorized", handleUnauthorized);
   }, [navigate]);
 
+  // Another tab of this browser may sign in or out. This one follows, so that what it shows and what it sends
+  // belong to the same user.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      const ofTheLogin = [null, "authToken", "user"];
+      if (ofTheLogin.includes(event.key)) setUser(storedUser());
+    };
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
+  }, []);
+
   // signing in and signing up differ only in what is sent
   const start = async (request: () => Promise<AuthAnswer>) => {
     try {
