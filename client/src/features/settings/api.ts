@@ -19,11 +19,14 @@ export const userService = {
 
   // the change ends every earlier login, so this device carries on with the new token
   async changePassword(currentPassword: string, newPassword: string) {
+    const sentWith = localStorage.getItem("authToken");
     const data = await apiClient.put<{ token?: string } | null>(
       "/users/me/password",
       { currentPassword, newPassword },
     );
-    if (data?.token) localStorage.setItem("authToken", data.token);
+    // not if this browser has signed out, or in again, since the request left
+    if (data?.token && localStorage.getItem("authToken") === sentWith)
+      localStorage.setItem("authToken", data.token);
   },
 
   remove(id: number) {

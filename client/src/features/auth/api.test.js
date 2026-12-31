@@ -67,3 +67,22 @@ it("carries on with the new token after a password change", async () => {
 
   expect(localStorage.getItem("authToken")).toBe("new-token");
 });
+
+it("stores no token when a password change is answered after logging out", async () => {
+  let answer;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url) =>
+      String(url).endsWith("/password")
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve(reply(204)),
+    ),
+  );
+
+  const changing = userService.changePassword("old-password", "new-password");
+  authService.logout();
+  answer(reply(200, { token: "new-token" }));
+  await changing;
+
+  expect(localStorage.getItem("authToken")).toBeNull();
+});
