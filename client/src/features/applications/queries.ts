@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readAgain } from "../../api/queryClient";
 import type { ApiError } from "../../api/client";
+import { isRecordId } from "../../shared/ids";
 import { useLastData } from "../../shared/useLastData";
 import type { ListParams } from "../../shared/useListParams";
 import {
@@ -122,6 +123,7 @@ export const useApplicationPage = (id: string) => {
   const query = useQuery({
     queryKey: applicationKeys.page(id),
     queryFn: () => fetchPage(id),
+    enabled: isRecordId(id),
   });
   return {
     application: query.data?.application,

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { isRecordId } from "../../shared/ids";
 import { errorMessage } from "../../shared/errorText";
 import { formatInstant } from "../../shared/formatters";
 import { isWebLink } from "../../shared/links";
@@ -48,7 +49,7 @@ export default function Companies() {
   const [followed, setFollowed] = useState<string | null>(null);
   if (linkedId !== followed) {
     setFollowed(linkedId);
-    if (linkedId) setOpenId(linkedId);
+    if (linkedId && isRecordId(linkedId)) setOpenId(linkedId);
   }
   const companies = page?.content || [];
   const openCompany = useCompany(

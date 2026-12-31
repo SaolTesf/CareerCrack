@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
+import { isRecordId } from "../../shared/ids";
 import { APPLICATION_STATUSES } from "../../shared/constants";
 import { errorMessage } from "../../shared/errorText";
 import { formatSalaryRange } from "../../shared/formatters";
@@ -44,7 +45,7 @@ export default function ApplicationDetail() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [editing, setEditing] = useState(false);
   const { application, history, loading, failure } = useApplicationPage(id);
-  const notFound = failure?.status === 404;
+  const notFound = !isRecordId(id) || failure?.status === 404;
   // an application that is not there is shown as such, not as an alert
   const [error, setError] = useAlert(notFound ? null : failure);
   const changeStage = useChangeStage(id);
