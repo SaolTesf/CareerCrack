@@ -30,6 +30,10 @@ CI runs the tests, the build, the format check, the linter, the type check and `
 | `src/features/<name>` | One feature: its pages and components, `api.ts` for requests and types, `queries.ts` for data |
 | `src/test`            | What the flow tests share                                                                     |
 
+A feature may use another's hooks but not its parts, with a few exceptions. They stay with their own feature because
+`shared` imports nothing from a feature: the `CompanyPicker`, `ContactForm` and `EventForm` components, and the file
+downloads in `transfer/api.ts` and `documents/api.ts`.
+
 ## How pages get their data
 
 Pages read and change server data through the hooks in their feature's `queries.ts`, which use
