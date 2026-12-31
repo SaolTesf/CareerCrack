@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.careercrack.careercrack.support.ApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.web.filter.FormContentFilter;
 
 /** Nobody, signed in or not, can make the server read an endless request. */
 class RequestSizeTest extends ApiTest {
@@ -25,6 +27,12 @@ class RequestSizeTest extends ApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(padded.formatted(user.username(), PASSWORD, "x".repeat(2_000_000))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void noFilterReadsAFormBodyBeforeTheRequestIsChecked() {
+        // Spring's filter for form bodies on PUT, PATCH and DELETE has no size limit, and no controller reads forms
+        assertThat(context.getBeansOfType(FormContentFilter.class)).isEmpty();
     }
 
     @Test
