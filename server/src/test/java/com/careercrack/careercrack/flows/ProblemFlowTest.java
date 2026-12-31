@@ -92,6 +92,26 @@ class ProblemFlowTest extends FlowTest {
     }
 
     @Test
+    void aStatusCannotBeBlankedOut() throws Exception {
+        Account user = register();
+        long problem = number(
+                body(sendJson(user, post("/api/problems"), """
+                {"categoryId":%d,"title":"Kept status","status":"solved"}
+                """.formatted(categoryId()))
+                        .andExpect(status().isCreated())),
+                "$.id");
+
+        for (String blank : List.of("    ", "\u2003\u2003\u2003\u2003")) {
+            sendJson(user, put("/api/problems/{id}", problem), "{\"status\":\"" + blank + "\"}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.status").value("Status cannot be blank"));
+        }
+
+        assertThat(FlowTest.<String>read(fetch(user, "/api/problems/" + problem), "$.status"))
+                .isEqualTo("SOLVED");
+    }
+
+    @Test
     void aLinkCanBeSavedWithAProblem() throws Exception {
         Account user = register();
         long problem = number(
