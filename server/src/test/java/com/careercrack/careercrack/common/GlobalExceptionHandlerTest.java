@@ -161,8 +161,32 @@ class GlobalExceptionHandlerTest {
         assertSafeBody(response);
         assertThat(appender.list).hasSize(1);
         ILoggingEvent log = appender.list.getFirst();
-        assertThat(log.getFormattedMessage()).contains("SQLState=99999", "driverMessage=");
+        assertThat(log.getFormattedMessage()).contains("SQLState=99999").doesNotContain("driver detail");
+        // where it happened is kept, without the messages, which quote what was sent
         assertThat(log.getThrowableProxy()).isNotNull();
+        assertThat(log.getThrowableProxy().getMessage()).isEqualTo(DataIntegrityViolationException.class.getName());
+        for (var thrown = log.getThrowableProxy(); thrown != null; thrown = thrown.getCause()) {
+            assertThat(thrown.getMessage()).doesNotContain("driver detail", "persistence failure");
+        }
+    }
+
+    @Test
+    void anUnexpectedDatabaseErrorIsLoggedWithoutItsMessages() {
+        ResponseEntity<ErrorResponse> response = handler.handleGeneric(
+                new IllegalStateException("could not save", new SQLException("driver detail", "XX000")));
+
+        assertResponse(response, HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong");
+        assertThat(appender.list).hasSize(1);
+        var thrown = appender.list.getFirst().getThrowableProxy();
+        assertThat(thrown.getMessage()).isEqualTo(IllegalStateException.class.getName());
+        assertThat(thrown.getCause().getMessage()).isEqualTo(SQLException.class.getName());
+    }
+
+    @Test
+    void anyOtherUnexpectedErrorIsLoggedInFull() {
+        handler.handleGeneric(new IllegalStateException("the disk is full"));
+
+        assertThat(appender.list.getFirst().getThrowableProxy().getMessage()).isEqualTo("the disk is full");
     }
 
     private ResponseEntity<ErrorResponse> handle(String sqlState, String constraintName, String method) {
@@ -192,7 +216,8 @@ class GlobalExceptionHandlerTest {
     private void assertCauseLogged(String sqlState) {
         assertThat(appender.list).hasSize(1);
         assertThat(appender.list.getFirst().getFormattedMessage())
-                .contains("SQLState=" + sqlState, "driverMessage=driver detail");
+                .contains("SQLState=" + sqlState)
+                .doesNotContain("driver detail");
         assertThat(appender.list.getFirst().getThrowableProxy()).isNull();
     }
 }

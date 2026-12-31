@@ -25,7 +25,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request.getIdentifier(), request.getPassword());
-        logger.info("User {} logged in successfully", request.getIdentifier());
+        logger.info("User {} logged in", response.getUser().getId());
         return ResponseEntity.ok(response);
     }
 
@@ -33,9 +33,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         AuthResponse response =
                 authService.register(request); // throws an error that will be caught so no need for null check here
-        logger.info(
-                "User {} created successfully. Initiating Login",
-                response.getUser().getUsername());
+        logger.info("User {} registered", response.getUser().getId());
         return ResponseEntity.ok(response);
     }
 

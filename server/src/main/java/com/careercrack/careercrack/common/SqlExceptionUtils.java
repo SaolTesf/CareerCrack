@@ -57,6 +57,27 @@ public final class SqlExceptionUtils {
         return fallback;
     }
 
+    /**
+     * The same failure without its messages, for the log: those of a database error quote the values it refused. The
+     * kinds of error and where they were thrown are kept.
+     */
+    public static Throwable withoutMessages(Throwable thrown) {
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Throwable copy = null;
+        Throwable last = null;
+        for (Throwable cause = thrown; cause != null && visited.add(cause); cause = cause.getCause()) {
+            Throwable next = new Throwable(cause.getClass().getName());
+            next.setStackTrace(cause.getStackTrace());
+            if (last == null) {
+                copy = next;
+            } else {
+                last.initCause(next);
+            }
+            last = next;
+        }
+        return copy;
+    }
+
     public static String findConstraintName(List<Throwable> causes) {
         for (Throwable cause : causes) {
             if (cause instanceof ConstraintViolationException violation) {

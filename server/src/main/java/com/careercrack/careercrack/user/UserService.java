@@ -75,10 +75,9 @@ public class UserService {
             String constraintName = SqlExceptionUtils.findConstraintName(causes);
             if (isEmailUniqueViolation(sqlException, constraintName)) {
                 log.warn(
-                        "Data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                        "Data integrity violation: SQLState={}, constraint={}",
                         sqlException.getSQLState(),
-                        constraintName,
-                        sqlException.getMessage());
+                        constraintName);
                 throw emailConflict();
             }
             throw exception;

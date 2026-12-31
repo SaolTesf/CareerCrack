@@ -116,8 +116,6 @@ public class GlobalExceptionHandler {
         SQLException sqlException = SqlExceptionUtils.findSqlException(causes);
         String sqlState = sqlException == null ? null : sqlException.getSQLState();
         String constraintName = SqlExceptionUtils.findConstraintName(causes);
-        String driverMessage =
-                sqlException == null ? ex.getMostSpecificCause().getMessage() : sqlException.getMessage();
 
         HttpStatus status;
         String message;
@@ -142,11 +140,10 @@ public class GlobalExceptionHandler {
                     message = "This record is still used by other records";
                 } else {
                     log.error(
-                            "Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                            "Unmapped data integrity violation: SQLState={}, constraint={}",
                             sqlState,
                             constraintName,
-                            driverMessage,
-                            ex);
+                            SqlExceptionUtils.withoutMessages(ex));
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                             .body(new ErrorResponse(
                                     HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -182,11 +179,10 @@ public class GlobalExceptionHandler {
             }
             default -> {
                 log.error(
-                        "Unmapped data integrity violation: SQLState={}, constraint={}, driverMessage={}",
+                        "Unmapped data integrity violation: SQLState={}, constraint={}",
                         sqlState,
                         constraintName,
-                        driverMessage,
-                        ex);
+                        SqlExceptionUtils.withoutMessages(ex));
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                         .body(new ErrorResponse(
                                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -195,11 +191,8 @@ public class GlobalExceptionHandler {
             }
         }
 
-        log.warn(
-                "Data integrity violation: SQLState={}, constraint={}, driverMessage={}",
-                sqlState,
-                constraintName,
-                driverMessage);
+        // without the driver's message, which quotes the values that were refused
+        log.warn("Data integrity violation: SQLState={}, constraint={}", sqlState, constraintName);
         return ResponseEntity.status(status)
                 .body(new ErrorResponse(status.value(), status.getReasonPhrase(), message, fieldErrors));
     }
@@ -291,7 +284,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
-        log.error("Unhandled exception", ex);
+        // a database error quotes the values it was given, so only where it happened is logged
+        boolean fromDatabase = SqlExceptionUtils.findSqlException(SqlExceptionUtils.causesOf(ex)) != null;
+        log.error("Unhandled exception", fromDatabase ? SqlExceptionUtils.withoutMessages(ex) : ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse(
                         HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error", "Something went wrong"));

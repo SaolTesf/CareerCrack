@@ -29,9 +29,7 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
-        UserResponse user = userService.findSelfById(id);
-        log.info("Fetching user with ID: {}", id);
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(userService.findSelfById(id));
     }
 
     @GetMapping("/email-check/{email}")

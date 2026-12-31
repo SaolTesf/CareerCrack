@@ -29,10 +29,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.PlatformTransactionManager;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ReminderServiceTest {
 
@@ -199,6 +201,20 @@ class ReminderServiceTest {
         service.sendDueReminders();
 
         verify(eventRepository, never()).releaseReminder(anyLong(), any(Instant.class));
+    }
+
+    @Test
+    void aRefusedAddressIsNotLogged(CapturedOutput output) {
+        due(event(11L, "Technical interview"));
+        doThrow(new RuntimeException("550 <saol@example.com>: Recipient address rejected"))
+                .when(sender)
+                .send(any(ReminderMessage.class));
+
+        service.sendDueReminders();
+
+        assertThat(output.getAll())
+                .contains("event 11", "Recipient address rejected")
+                .doesNotContain("saol@example.com");
     }
 
     @Test

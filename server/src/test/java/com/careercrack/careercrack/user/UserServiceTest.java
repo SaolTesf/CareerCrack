@@ -33,10 +33,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class UserServiceTest {
 
     private static final ValidatorFactory VALIDATOR_FACTORY = Validation.buildDefaultValidatorFactory();
@@ -116,6 +118,22 @@ class UserServiceTest {
 
         verify(userRepository, never()).existsByEmailIgnoreCaseAndIdNot(any(), any());
         assertThat(user.getEmail()).isEqualTo("alex@example.com");
+    }
+
+    @Test
+    void aRacingDuplicateEmailIsLoggedWithoutTheAddress(CapturedOutput output) {
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
+        User user = user(7L, "alex", "old@example.com", "hash");
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        SQLException sqlException = new SQLException("Key (email)=(new@example.com) already exists.", "23505");
+        when(userRepository.saveAndFlush(user))
+                .thenThrow(new DataIntegrityViolationException(
+                        "unique", new ConstraintViolationException("unique", sqlException, "users_email_lower_key")));
+
+        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+                .isInstanceOf(DuplicateResourceException.class);
+
+        assertThat(output.getAll()).contains("users_email_lower_key").doesNotContain("new@example.com");
     }
 
     @ParameterizedTest
