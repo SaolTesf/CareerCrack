@@ -7,6 +7,7 @@ import {
   captureDownloads,
   download,
   fakeApi,
+  held,
   openApp,
   reply,
   signIn,
@@ -282,4 +283,28 @@ it.each([
     expect(
       screen.getByRole("button", { name: "Upload document" }),
     ).toBeEnabled();
+});
+
+it("shows a file uploaded while the list was still loading", async () => {
+  const first = held();
+  let documents = [];
+  let asked = 0;
+  fakeApi({
+    "GET /documents": () => (asked++ ? documents : first.promise),
+    "POST /documents": () => {
+      documents = [resume(1, 1)];
+      return reply(201, documents[0]);
+    },
+  });
+  openApp("/documents");
+  await screen.findByRole("button", { name: "Upload document" });
+
+  choose(pdf("resume-v1.pdf"));
+  userEvent.type(nameField(), "Backend resume");
+  upload();
+  await waitFor(() => expect(nameField()).toHaveValue(""));
+  // the answer to the first request was made before the upload
+  first.release([]);
+
+  expect(await screen.findByText("1 version")).toBeInTheDocument();
 });

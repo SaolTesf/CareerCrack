@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import { useLastData } from "../../shared/useLastData";
 import type { ListParams } from "../../shared/useListParams";
 import { companyKeys } from "../companies/queries";
@@ -36,8 +37,8 @@ const useReloadContacts = () => {
   const queryClient = useQueryClient();
   // not waited for: the form closes as soon as the contact is saved
   return () => {
-    void queryClient.invalidateQueries({ queryKey: contactKeys.lists });
-    void queryClient.invalidateQueries({ queryKey: companyKeys.contacts });
+    void readAgain(queryClient, contactKeys.lists);
+    void readAgain(queryClient, companyKeys.contacts);
   };
 };
 

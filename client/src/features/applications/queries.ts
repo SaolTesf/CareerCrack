@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import type { ApiError } from "../../api/client";
 import { useLastData } from "../../shared/useLastData";
 import type { ListParams } from "../../shared/useListParams";
@@ -56,8 +57,8 @@ export const useApplicationList = (
 const useReloadLists = () => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: applicationKeys.board });
-    void queryClient.invalidateQueries({ queryKey: applicationKeys.lists });
+    void readAgain(queryClient, applicationKeys.board);
+    void readAgain(queryClient, applicationKeys.lists);
   };
 };
 
@@ -133,7 +134,7 @@ export const useApplicationPage = (id: string) => {
 const useReloadPage = (id: string) => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: applicationKeys.page(id) });
+    void readAgain(queryClient, applicationKeys.page(id));
   };
 };
 
@@ -207,7 +208,7 @@ export const useDeleteApplication = () => {
 const useReloadLinks = () => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: applicationKeys.pages });
+    void readAgain(queryClient, applicationKeys.pages);
   };
 };
 
@@ -250,9 +251,7 @@ export const useActivities = (applicationId: number, page: number) => {
 const useReloadActivities = (applicationId: number) => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({
-      queryKey: applicationKeys.activities(applicationId),
-    });
+    void readAgain(queryClient, applicationKeys.activities(applicationId));
   };
 };
 

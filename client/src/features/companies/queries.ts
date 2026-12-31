@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import { useLastData } from "../../shared/useLastData";
 import type { ListParams } from "../../shared/useListParams";
 import { companyService, type Company, type CompanyBody } from "./api";
@@ -65,7 +66,7 @@ export const useSaveCompany = () => {
       // the open company shows what the server stored at once
       if (id) queryClient.setQueryData(companyKeys.detail(id), saved);
       // not waited for: the form closes as soon as the company is saved
-      void queryClient.invalidateQueries({ queryKey: companyKeys.lists });
+      void readAgain(queryClient, companyKeys.lists);
     },
   });
 };
@@ -75,7 +76,7 @@ export const useDeleteCompany = () => {
   return useMutation({
     mutationFn: (id: number) => companyService.remove(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyKeys.lists });
+      void readAgain(queryClient, companyKeys.lists);
     },
   });
 };

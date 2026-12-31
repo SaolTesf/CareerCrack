@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import type { DocumentType } from "../../shared/constants";
 import { documentService, type DocumentDetails } from "./api";
 
@@ -22,7 +23,7 @@ export const useDocuments = (type?: DocumentType) => {
 const useReload = () => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: documentKeys.all });
+    void readAgain(queryClient, documentKeys.all);
   };
 };
 

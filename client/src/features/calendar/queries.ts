@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import { useLastData } from "../../shared/useLastData";
 import type { Dashboard } from "../dashboard/api";
 import { dashboardKeys } from "../dashboard/queries";
@@ -83,7 +84,7 @@ export const useCompleteEvent = () => {
       }));
     try {
       show(await eventService.setCompleted(event.id, completed));
-      void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+      void readAgain(queryClient, dashboardKeys.all);
     } catch (error) {
       show(event);
       // only this one goes back: others may have been ticked off meanwhile
@@ -110,7 +111,7 @@ export const useCompleteEvent = () => {
 const useReload = () => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: eventKeys.lists });
+    void readAgain(queryClient, eventKeys.lists);
   };
 };
 

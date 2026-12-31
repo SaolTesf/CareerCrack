@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain } from "../../api/queryClient";
 import { useLastData } from "../../shared/useLastData";
 import { importService } from "./api";
 
@@ -23,7 +24,7 @@ export const useImports = (page: number) => {
 const useReload = () => {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: importKeys.all });
+    void readAgain(queryClient, importKeys.all);
   };
 };
 
