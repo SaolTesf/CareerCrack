@@ -54,8 +54,10 @@ class ProblemFlowTest extends FlowTest {
         send(user, delete("/api/problems/{id}/tags", id).param("name", "flow test one"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("The problem does not have the tag 'flow test one'"));
+        // a tag that somebody typed is listed for them only while one of their problems has it
         assertThat(FlowTest.<List<String>>read(fetch(user, "/api/tags"), "$[*].name"))
-                .contains("flow test one", "flow test two");
+                .contains("flow test two")
+                .doesNotContain("flow test one");
 
         send(user, delete("/api/problems/{id}", id)).andExpect(status().isNoContent());
         send(user, get("/api/problems/{id}", id))

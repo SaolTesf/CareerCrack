@@ -24,4 +24,8 @@ public class Tag {
     @NotNull
     @Size(max = 50)
     private String name;
+
+    // one of the standard tags, which everybody sees. Only a migration sets it
+    @Column(name = "is_default", insertable = false, updatable = false)
+    private boolean isDefault;
 }
