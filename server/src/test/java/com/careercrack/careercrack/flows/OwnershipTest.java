@@ -209,10 +209,6 @@ class OwnershipTest extends FlowTest {
                 """.formatted(categoryId(), marker))
                         .andExpect(status().isCreated())),
                 "$.id");
-        sendJson(user, request(HttpMethod.POST, "/api/problem-resources"), """
-                {"problemId":%d,"url":"https://example.com/%s"}
-                """.formatted(problem, marker))
-                .andExpect(status().isCreated());
         long importJob = number(
                 body(importFile(
                                 user,

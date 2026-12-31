@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.auth.dto;
 
+import com.careercrack.careercrack.common.NewPassword;
 import com.careercrack.careercrack.common.PasswordRules;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -27,9 +28,11 @@ public class RegisterRequest {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Please provide a valid email address")
+    @Size(max = 255, message = "Email must be at most 255 characters")
     private String email;
 
     @NotBlank(message = "Password is required")
     @Size(min = PasswordRules.MIN_LENGTH, message = "Password must be at least 8 characters")
+    @NewPassword
     private String plainPassword;
 }

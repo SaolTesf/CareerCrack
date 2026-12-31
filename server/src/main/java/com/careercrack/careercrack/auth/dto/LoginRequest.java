@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.auth.dto;
 
+import com.careercrack.careercrack.common.PasswordRules;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -14,5 +15,6 @@ public class LoginRequest {
     private String identifier;
 
     @NotBlank(message = "Password is required")
+    @Size(max = PasswordRules.MAX_INPUT_LENGTH, message = "Password is too long")
     private String password;
 }

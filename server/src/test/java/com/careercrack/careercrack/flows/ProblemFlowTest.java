@@ -112,7 +112,7 @@ class ProblemFlowTest extends FlowTest {
     }
 
     @Test
-    void aLinkCanBeSavedWithAProblem() throws Exception {
+    void thereIsNoPlaceToSaveLinksApartFromTheProblem() throws Exception {
         Account user = register();
         long problem = number(
                 body(sendJson(user, post("/api/problems"), """
@@ -122,12 +122,7 @@ class ProblemFlowTest extends FlowTest {
                 "$.id");
 
         sendJson(user, post("/api/problem-resources"), """
-                {"problemId":%d,"resourceType":"video","url":"https://example.com/walk","description":"Walkthrough"}
-                """.formatted(problem))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.problemId").value(problem))
-                .andExpect(jsonPath("$.resourceType").value("video"))
-                .andExpect(jsonPath("$.url").value("https://example.com/walk"))
-                .andExpect(jsonPath("$.description").value("Walkthrough"));
+                {"problemId":%d,"url":"https://example.com/walk"}
+                """.formatted(problem)).andExpect(status().isNotFound());
     }
 }

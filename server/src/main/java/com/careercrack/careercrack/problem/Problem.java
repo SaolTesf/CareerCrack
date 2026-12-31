@@ -85,8 +85,4 @@ public class Problem {
             joinColumns = @JoinColumn(name = "problem_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private List<Tag> tags = new ArrayList<>();
-
-    // One problem can have many resources
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "problem")
-    private List<ProblemResource> problemResources = new ArrayList<>();
 }
