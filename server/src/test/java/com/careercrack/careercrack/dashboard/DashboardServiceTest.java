@@ -17,6 +17,7 @@ import com.careercrack.careercrack.application.JobApplicationRepository;
 import com.careercrack.careercrack.application.dto.ApplicationSummaryResponse;
 import com.careercrack.careercrack.application.dto.EventResponse;
 import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.common.UserDay;
 import com.careercrack.careercrack.dashboard.dto.DashboardResponse;
 import com.careercrack.careercrack.dashboard.dto.FunnelResponse;
 import com.careercrack.careercrack.dashboard.dto.StatusCountResponse;
@@ -37,6 +38,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Pageable;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -91,6 +95,7 @@ class DashboardServiceTest {
                 applicationMapper,
                 eventMapper,
                 currentUserService,
+                new UserDay(),
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 
@@ -179,6 +184,22 @@ class DashboardServiceTest {
     }
 
     // ---- applications per week ----
+
+    @Test
+    void thisWeekIsTheWeekOfTheUsersOwnDate() {
+        // Sunday evening in UTC is already Monday the 23rd in Sydney
+        service = serviceAt(Instant.parse("2026-11-22T22:00:00Z"));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(UserDay.TIME_ZONE_HEADER, "Australia/Sydney");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            List<WeeklyCountResponse> weeks = service.get().getAppliedPerWeek();
+
+            assertThat(weeks.get(11).getWeekStart()).isEqualTo(LocalDate.of(2026, 11, 23));
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+    }
 
     @Test
     void appliedPerWeekCoversTheLast12WeeksOldestFirstWithZerosAndIgnoresTheFuture() {

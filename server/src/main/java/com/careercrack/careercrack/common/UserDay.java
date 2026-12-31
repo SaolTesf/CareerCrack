@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.common;
 
+import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -17,20 +18,25 @@ public class UserDay {
     public static final String TIME_ZONE_HEADER = "X-Time-Zone";
 
     public LocalDate today() {
-        return LocalDate.now(zone());
+        return today(Clock.systemDefaultZone());
     }
 
-    private static ZoneId zone() {
+    /** The same by a given clock, whose own zone is used when the request names none. */
+    public LocalDate today(Clock clock) {
+        return LocalDate.now(clock.withZone(zone(clock.getZone())));
+    }
+
+    private static ZoneId zone(ZoneId unnamed) {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
             String name = attributes.getRequest().getHeader(TIME_ZONE_HEADER);
             if (name != null) {
                 try {
                     return ZoneId.of(name);
                 } catch (DateTimeException unknown) {
-                    // the server's own date is used
+                    // the date in the clock's own zone is used
                 }
             }
         }
-        return ZoneId.systemDefault();
+        return unnamed;
     }
 }
