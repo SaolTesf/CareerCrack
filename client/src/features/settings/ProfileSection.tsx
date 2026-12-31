@@ -3,13 +3,8 @@ import type { ApiError, FieldErrors } from "../../api/client";
 import { errorText } from "../../shared/errorText";
 import { FieldError } from "../../shared/ui/Shared";
 import type { User } from "../auth/api";
-import { useEmailCheck, useProfile, useSaveProfile } from "./queries";
-import {
-  isEmailUnchanged,
-  profileSaveBody,
-  validateEmail,
-  validateName,
-} from "./settingsUtils";
+import { useProfile, useSaveProfile } from "./queries";
+import { profileSaveBody, validateEmail, validateName } from "./settingsUtils";
 
 type Notify = (message: string, type?: "error" | "success") => void;
 type UpdateUser = (partial: Partial<User>) => void;
@@ -48,13 +43,6 @@ const ProfileForm = ({
     form.firstName !== saved.firstName ||
     form.lastName !== saved.lastName ||
     form.email !== saved.email;
-  const emailCheck = useEmailCheck(
-    !form.email ||
-      validationErrors.email ||
-      isEmailUnchanged(form.email, saved.email)
-      ? null
-      : form.email.trim(),
-  );
 
   const change =
     (field: keyof Fields) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -145,26 +133,12 @@ const ProfileForm = ({
           autoComplete="email"
           value={form.email}
           onChange={change("email")}
-          aria-invalid={Boolean(
-            validationErrors.email || emailCheck.taken || serverErrors.email,
-          )}
+          aria-invalid={Boolean(validationErrors.email || serverErrors.email)}
         />
         <FieldError
-          errors={{
-            ...validationErrors,
-            ...serverErrors,
-            email:
-              serverErrors.email ||
-              (emailCheck.taken ? "That email is already in use" : ""),
-          }}
+          errors={{ ...validationErrors, ...serverErrors }}
           name="email"
         />
-        {emailCheck.checking ? <small>Checking email…</small> : null}
-        {emailCheck.failure ? (
-          <small className="st-inline-error" role="alert">
-            {errorText(emailCheck.failure)}
-          </small>
-        ) : null}
       </label>
       <label>
         Username
@@ -185,13 +159,7 @@ const ProfileForm = ({
         <button
           type="submit"
           className="st-button st-primary"
-          disabled={
-            !dirty ||
-            !formIsValid ||
-            emailCheck.taken ||
-            emailCheck.checking ||
-            saving
-          }
+          disabled={!dirty || !formIsValid || saving}
         >
           {saving ? "Saving…" : "Save"}
         </button>

@@ -17,11 +17,6 @@ export const validateEmail = (value: unknown) =>
     ? ""
     : "Enter a valid email address";
 
-export const isEmailUnchanged = (value: unknown, original: unknown) =>
-  typeof value === "string" &&
-  typeof original === "string" &&
-  value.trim().toLowerCase() === original.trim().toLowerCase();
-
 export interface PasswordFields {
   currentPassword: string;
   newPassword: string;

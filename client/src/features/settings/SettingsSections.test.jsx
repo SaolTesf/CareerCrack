@@ -27,9 +27,6 @@ const retype = (field, text) => {
   userEvent.clear(field);
   userEvent.type(field, text);
 };
-const TAKEN = "That email is already in use";
-const checkOf = (name) => `GET /users/email-check/${name}%40example.com`;
-const slow = { timeout: 2000 };
 
 beforeEach(() => signIn());
 
@@ -47,47 +44,31 @@ it("offers to load the profile again when it cannot be read", async () => {
   expect(api.sent("GET /users/1")).toHaveLength(2);
 });
 
-it("asks whether a new email is taken once the typing stops", async () => {
-  const api = await openSettings({
-    [checkOf("taken")]: true,
-    [checkOf("free")]: false,
-  });
-
-  retype(input(/^Email/), "taken@example.com");
-  expect(await screen.findByText(TAKEN, {}, slow)).toBeInTheDocument();
-  expect(button("Save")).toBeDisabled();
-
-  retype(input(/^Email/), "free@example.com");
-  expect(screen.queryByText(TAKEN)).not.toBeInTheDocument();
-  await waitFor(() => expect(api.sent(checkOf("free"))).toHaveLength(1), slow);
-  await waitFor(() => expect(button("Save")).toBeEnabled());
-  expect(api.sent(checkOf("taken"))).toHaveLength(1);
-});
-
-it("asks nothing about the email it already has, or half of one", async () => {
+it("asks nothing about an email while it is typed", async () => {
   // a request the fake server was not told about fails the test
   await openSettings({});
 
-  retype(input(/^Email/), "SAM@example.com");
-  await wait(600);
-  retype(input(/^Email/), "sam@");
+  retype(input(/^Email/), "somebody@example.com");
   await wait(600);
 
-  expect(input(/^Email/)).toHaveAttribute("aria-invalid", "true");
-  expect(button("Save")).toBeDisabled();
+  expect(button("Save")).toBeEnabled();
 });
 
-it("says when the email cannot be checked, and leaves saving to the server", async () => {
+it("says that the email is taken once the profile is saved", async () => {
   await openSettings({
-    [checkOf("new")]: reply(500, { message: "Cannot check now" }),
+    "PUT /users/1": reply(409, {
+      message: "Email is already in use",
+      fieldErrors: { email: "Email is already in use" },
+    }),
   });
 
-  retype(input(/^Email/), "new@example.com");
+  retype(input(/^Email/), "taken@example.com");
+  userEvent.click(button("Save"));
 
   expect(
-    await screen.findByText("Cannot check now", {}, slow),
+    await screen.findByText("Email is already in use"),
   ).toBeInTheDocument();
-  expect(button("Save")).toBeEnabled();
+  expect(input(/^Email/)).toHaveAttribute("aria-invalid", "true");
 });
 
 it("shows what the server refuses about a profile, and can start over", async () => {

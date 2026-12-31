@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   isDeleteConfirmed,
-  isEmailUnchanged,
   profileSaveBody,
   validatePasswordChange,
 } from "./settingsUtils";
@@ -62,15 +61,6 @@ describe("Settings helpers", () => {
         confirmPassword: "new-password",
       }),
     ).toEqual({});
-  });
-
-  it("compares unchanged email addresses case-insensitively", () => {
-    expect(isEmailUnchanged(" Alex@Example.com ", "alex@example.com")).toBe(
-      true,
-    );
-    expect(isEmailUnchanged("other@example.com", "alex@example.com")).toBe(
-      false,
-    );
   });
 
   it("requires exact, case-sensitive username confirmation", () => {

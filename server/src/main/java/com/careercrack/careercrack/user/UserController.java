@@ -33,20 +33,6 @@ public class UserController {
         return ResponseEntity.ok(userService.findSelfById(id));
     }
 
-    @GetMapping("/email-check/{email}")
-    public ResponseEntity<Boolean> existsByEmail(@PathVariable String email) {
-        Boolean exists = userService.existByEmail(email);
-        log.info("Email existence check for {}: {}", email, exists);
-        return ResponseEntity.ok(exists);
-    }
-
-    @GetMapping("/username-check/{username}")
-    public ResponseEntity<Boolean> existByUsername(@PathVariable String username) {
-        Boolean exist = userService.existByUsername(username);
-        log.info("Username existence check for {}: {}", username, exist);
-        return ResponseEntity.ok(exist);
-    }
-
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {

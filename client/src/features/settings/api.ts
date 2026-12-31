@@ -33,17 +33,4 @@ export const userService = {
   remove(password: string) {
     return apiClient.post<void>("/users/me/delete", { password });
   },
-
-  // useful for live validation on the signup form -> returns boolean
-  usernameExists(username: string) {
-    return apiClient.get<boolean>(
-      `/users/username-check/${encodeURIComponent(username)}`,
-    );
-  },
-
-  emailExists(email: string) {
-    return apiClient.get<boolean>(
-      `/users/email-check/${encodeURIComponent(email)}`,
-    );
-  },
 };
