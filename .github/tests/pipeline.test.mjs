@@ -144,6 +144,33 @@ test("the Firebase tool has an exact version and a complete lock file", () => {
   assert.deepEqual(unverified, []);
 });
 
+test("every page of the site is sent with its security headers", () => {
+  const { hosting } = JSON.parse(read("client/firebase.json"));
+  const everywhere = Object.fromEntries(
+    hosting.headers
+      .filter(({ source }) => source === "**")
+      .flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+  );
+  assert.deepEqual(everywhere, {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    // only the site's own scripts run. The code editor needs inline styles
+    "Content-Security-Policy": [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join("; "),
+  });
+});
+
 test("Dependabot watches every lock file, build file and the actions", () => {
   const watched = [
     ...read(".github/dependabot.yml").matchAll(
