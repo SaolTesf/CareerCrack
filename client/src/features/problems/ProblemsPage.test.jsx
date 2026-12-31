@@ -338,3 +338,19 @@ it("steps back when the last page empties", async () => {
   expect(await screen.findByText("Problem 01")).toBeInTheDocument();
   expect(screen.getByText("Showing 1 to 10 of 10")).toBeInTheDocument();
 });
+
+it.each(["data:text/html,hello", "javascript:alert(1)"])(
+  "makes no link of a saved address that is not a web page (%s)",
+  async (address) => {
+    server([
+      problem(1, "Two Sum", { externalLink: address }),
+      problem(2, "LRU Cache", { externalLink: "https://example.com/lru" }),
+    ]);
+    await openPage();
+
+    expect(
+      row("LRU Cache").getByRole("link", { name: "Open problem link" }),
+    ).toHaveAttribute("href", "https://example.com/lru");
+    expect(row("Two Sum").queryByRole("link")).not.toBeInTheDocument();
+  },
+);

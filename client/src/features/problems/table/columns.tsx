@@ -4,6 +4,7 @@ import {
   FaChevronRight,
   FaExternalLinkAlt,
 } from "react-icons/fa";
+import { isWebLink } from "../../../shared/links";
 import type { Problem } from "../api";
 import { DeleteButton } from "./DeleteButton";
 import { EditableCell } from "./EditableCell";
@@ -62,10 +63,10 @@ export const columns: ColumnDef<Problem>[] = [
             value={row.original.title}
             onSave={(title) => update(row.original.id, { title })}
           />
-          {row.original.externalLink && (
+          {isWebLink(row.original.externalLink) && (
             <a
               className="pr-link"
-              href={row.original.externalLink}
+              href={row.original.externalLink!}
               target="_blank"
               rel="noreferrer"
               aria-label="Open problem link"
