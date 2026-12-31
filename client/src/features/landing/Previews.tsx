@@ -1,3 +1,4 @@
+import type { CSSProperties, ReactNode } from "react";
 import { FaRegStar, FaStar } from "react-icons/fa";
 import { StatusBadge } from "../../shared/ui/Shared";
 import {
@@ -5,6 +6,7 @@ import {
   DOCUMENT_TYPES,
   EVENT_TYPES,
   IMPORT_STATUSES,
+  type ApplicationStatus,
 } from "../../shared/constants";
 import { SAMPLE_SOLUTION } from "./landingData";
 import "../../shared/ui/tracker.css"; // brings the badges
@@ -12,14 +14,24 @@ import "../problems/Problems.css"; // brings the practice colors
 
 // Still pictures of the app's screens, drawn with sample data. Screen readers
 // get the one-line description instead of the made-up details.
-const Preview = ({ label, className = "", children }) => (
+const Preview = ({
+  label,
+  className = "",
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) => (
   <div className={`lp-panel ${className}`} role="img" aria-label={label}>
     {children}
   </div>
 );
 
-const colorOf = (types, value) =>
-  types.find((type) => type.value === value).color;
+const colorOf = (
+  types: readonly { value: string; color: string }[],
+  value: string,
+) => types.find((type) => type.value === value)!.color;
 
 export const RecordPreview = () => (
   <Preview
@@ -146,13 +158,15 @@ export const TimelinePreview = () => (
 );
 
 const MONTH_LENGTH = 31; // the sample month starts on a Sunday
-const EVENTS = [
-  [5, "FOLLOW_UP", "Email Dana", "Google", "9:00 AM"],
-  [10, "INTERVIEW", "Phone screen", "Google", "10:30 AM"],
-  [13, "ASSESSMENT", "Assessment", "Amazon", "5:00 PM"],
-  [19, "INTERVIEW", "On-site", "Google", "1:00 PM"],
-  [31, "OFFER_DEADLINE", "Reply to offer", "Google", "5:00 PM"],
-].map(([day, type, title, company, time]) => ({
+const EVENTS = (
+  [
+    [5, "FOLLOW_UP", "Email Dana", "Google", "9:00 AM"],
+    [10, "INTERVIEW", "Phone screen", "Google", "10:30 AM"],
+    [13, "ASSESSMENT", "Assessment", "Amazon", "5:00 PM"],
+    [19, "INTERVIEW", "On-site", "Google", "1:00 PM"],
+    [31, "OFFER_DEADLINE", "Reply to offer", "Google", "5:00 PM"],
+  ] as const
+).map(([day, type, title, company, time]) => ({
   day,
   title,
   company,
@@ -181,7 +195,7 @@ export const CalendarPreview = () => (
             {event && (
               <span
                 className="lp-event"
-                style={{ "--badge-color": event.color }}
+                style={{ "--badge-color": event.color } as CSSProperties}
               >
                 {event.title}
                 <small>{event.company}</small>
@@ -194,7 +208,10 @@ export const CalendarPreview = () => (
     <div className="lp-agenda">
       {EVENTS.map((event) => (
         <div className="lp-row" key={event.day}>
-          <span className="lp-event" style={{ "--badge-color": event.color }}>
+          <span
+            className="lp-event"
+            style={{ "--badge-color": event.color } as CSSProperties}
+          >
             {event.title}
           </span>
           <small>
@@ -240,7 +257,7 @@ export const InterviewLogPreview = () => (
 );
 
 // The same colors the app's editor gives to keywords and numbers.
-const CodeLine = ({ text }) =>
+const CodeLine = ({ text }: { text: string }) =>
   text
     .split(/(\b(?:def|for|in|if|else|return)\b|\b\d+\b)/)
     .map((part, index) =>
@@ -296,7 +313,7 @@ export const PracticePreview = () => (
   </Preview>
 );
 
-const BY_STAGE = {
+const BY_STAGE: Record<ApplicationStatus, number> = {
   BOOKMARKED: 8,
   APPLIED: 13,
   INTERVIEWING: 3,
@@ -309,10 +326,20 @@ const REACHED = [
   ["Applied", 32],
   ["Interviewed", 7],
   ["Offers", 1],
-];
+] as const;
 const PER_WEEK = [2, 4, 3, 5, 2, 0, 3, 4, 2, 3, 1, 3];
 
-const Bar = ({ name, count, most, color }) => (
+const Bar = ({
+  name,
+  count,
+  most,
+  color,
+}: {
+  name: string;
+  count: number;
+  most: number;
+  color?: string;
+}) => (
   <div className="lp-bar">
     <span>{name}</span>
     <span className="lp-track">

@@ -1,8 +1,16 @@
-import { useEffect, useLayoutEffect } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import logo from "../../shared/assets/CareerCrack-logo530.png";
 import { CODE_LANGUAGES } from "../problems/codeLanguages";
-import { APPLICATION_STATUSES } from "../../shared/constants";
+import {
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+} from "../../shared/constants";
 import { FEATURES } from "./landingData";
 import { PipelineSteps } from "./PipelineSteps";
 import {
@@ -29,15 +37,25 @@ const LANGUAGES = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(
   CODE_LANGUAGES.map((language) => language.label),
 );
 
-const PRACTICE_STEPS = [
-  ["To do", "s-todo", 14],
-  ["Attempted", "s-attempted", 6],
-  ["Review", "s-review", 5],
-  ["Solved", "s-solved", 18],
-  ["Mastered", "s-mastered", 9],
-].map(([label, className, count]) => ({ label, className, count }));
+const PRACTICE_STEPS = (
+  [
+    ["To do", "s-todo", 14],
+    ["Attempted", "s-attempted", 6],
+    ["Review", "s-review", 5],
+    ["Solved", "s-solved", 18],
+    ["Mastered", "s-mastered", 9],
+  ] as const
+).map(([label, className, count]) => ({ label, className, count }));
 
-const stageSteps = (...values) =>
+// a colored step under the screens, with its name on it
+interface Step {
+  label: string;
+  color?: string;
+  className?: string;
+  count?: number;
+}
+
+const stageSteps = (...values: ApplicationStatus[]): Step[] =>
   APPLICATION_STATUSES.filter((stage) => values.includes(stage.value));
 
 const SignUpLink = () => (
@@ -47,7 +65,17 @@ const SignUpLink = () => (
 );
 const LogInLink = () => <Link to="/login?mode=login">Log in</Link>;
 
-const Section = ({ id, className = "", title, children }) => (
+const Section = ({
+  id,
+  className = "",
+  title,
+  children,
+}: {
+  id: string;
+  className?: string;
+  title: string;
+  children: ReactNode;
+}) => (
   <section
     id={id}
     className={`lp-section ${className}`}
@@ -60,12 +88,16 @@ const Section = ({ id, className = "", title, children }) => (
 
 // App screens standing on colored steps. Each step has its name on it, because
 // some of the colors look the same to people who are color-blind.
-const Scene = ({ steps, children }) => (
+const Scene = ({ steps, children }: { steps: Step[]; children: ReactNode }) => (
   <div className="lp-scene">
     <div className="lp-scene-panels">{children}</div>
     <div className="lp-ledge">
       {steps.map(({ label, color, className, count }) => (
-        <p key={label} className={className} style={{ "--step": color }}>
+        <p
+          key={label}
+          className={className}
+          style={{ "--step": color } as CSSProperties}
+        >
           {label} {count && <b>{count}</b>}
         </p>
       ))}
@@ -268,7 +300,7 @@ export const Landing = () => {
                 key={value}
                 className="lp-step"
                 data-stage={value}
-                style={{ "--step": color }}
+                style={{ "--step": color } as CSSProperties}
               >
                 <p className="lp-step-face">{label}</p>
                 {value === "OFFER_RECEIVED" && (

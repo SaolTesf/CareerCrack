@@ -1,8 +1,22 @@
 // The companies are real, so that this looks like an actual job search. The
 // applications, people and numbers are made up.
 
+import type { ApplicationStatus } from "../../shared/constants";
+
+export interface SampleCard {
+  id: string;
+  role: string;
+  company: string;
+  stages: ApplicationStatus[];
+}
+
 // A card lists every stage it has been through. The last one is where it is now.
-const card = (id, role, company, ...stages) => ({ id, role, company, stages });
+const card = (
+  id: string,
+  role: string,
+  company: string,
+  ...stages: ApplicationStatus[]
+): SampleCard => ({ id, role, company, stages });
 
 export const SAMPLE_CARDS = [
   card("nvidia", "Full-Stack Engineer", "NVIDIA", "BOOKMARKED"),
