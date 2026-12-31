@@ -6,8 +6,6 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
-    // JavaScript files may stay next to TypeScript files until each feature is converted; they are not checked
-    "allowJs": true,
     "noEmit": true,
     "isolatedModules": true,
     "skipLibCheck": true,
