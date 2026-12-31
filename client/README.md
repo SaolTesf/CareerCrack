@@ -1,70 +1,51 @@
-# Getting Started with Create React App
+# CareerCrack website
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 19 and TypeScript, built with Vite. It talks to the Spring Boot API in [`../server`](../server).
 
-## Available Scripts
+To set it up and run it, see the [README at the root](../README.md). The website needs the API's address in
+`client/.env`, as `VITE_API_BASE_URL`.
 
-In the project directory, you can run:
+## Commands
 
-### `npm start`
+| Command                | What it does                              |
+| ---------------------- | ----------------------------------------- |
+| `npm run dev`          | Development server                        |
+| `npm run build`        | Production build, into `build/`           |
+| `npm run preview`      | Serves that build                         |
+| `npm test`             | Tests (Vitest)                            |
+| `npm run typecheck`    | Type check                                |
+| `npm run lint`         | ESLint                                    |
+| `npm run format`       | Formats the code                          |
+| `npm run format:check` | Checks the formatting without changing it |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+CI runs the tests, the build, the format check, the linter, the type check and `npm audit`.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Where things are
 
-### `npm test`
+| Folder                | What is in it                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `src/app`             | The frame around the pages: routes, navigation bar, login check, data cache                   |
+| `src/api`             | The one HTTP client, query strings, and the data library's settings                           |
+| `src/shared`          | What more than one feature uses: status lists, formatters, error text, hooks, UI pieces       |
+| `src/features/<name>` | One feature: its pages and components, `api.ts` for requests and types, `queries.ts` for data |
+| `src/test`            | What the flow tests share                                                                     |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## How pages get their data
 
-### `npm run build`
+Pages read and change server data through the hooks in their feature's `queries.ts`, which use
+[TanStack Query](https://tanstack.com/query). A change then updates the cache, or marks what it made stale so that it
+is read again.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- Data is asked for when a page opens and forgotten when it closes. Nothing is retried, and nothing is read again just
+  because the window gets focus. See `src/api/queryClient.ts`.
+- Every sign-in gets its own cache (`src/app/SessionQueries.tsx`), so what one account loaded is never shown to the
+  next.
+- Work out what you can while rendering. Setting state from an effect is a lint error.
+- A saved address becomes a link only if `isWebLink` (`src/shared/links.ts`) allows it.
+- The API is told the user's time zone, so that "today" on the server is the user's today.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Tests
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Tests sit next to the code and are written in JavaScript; the type check does not cover them. The flow tests render
+the whole app with `src/test/flows.jsx`, which stands in for the API and fails a test that makes a request it was not
+told about.
