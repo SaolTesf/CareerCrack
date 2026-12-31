@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ConflictException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.common.StorageException;
 import com.careercrack.careercrack.document.dto.DocumentResponse;
 import com.careercrack.careercrack.document.dto.DocumentUploadRequest;
 import com.careercrack.careercrack.document.dto.UpdateDocumentRequest;
@@ -36,10 +38,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class DocumentServiceTest {
 
@@ -303,6 +309,24 @@ class DocumentServiceTest {
 
         verify(documentRepository).delete(existing);
         verify(storage).delete("key-11");
+    }
+
+    @Test
+    void theFilesOfAUserGoOnlyOnceTheDeletionIsSavedEvenIfOneOfThemCannot(CapturedOutput output) {
+        when(documentRepository.findStorageKeys(7L)).thenReturn(List.of("key-1", "key-2"));
+        doThrow(new StorageException("unreachable", null)).when(storage).delete("key-1");
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.deleteFilesAfterCommit(7L);
+            verify(storage, never()).delete(any(String.class));
+            TransactionSynchronizationUtils.invokeAfterCommit(TransactionSynchronizationManager.getSynchronizations());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(storage).delete("key-2");
+        assertThat(output.getAll()).contains("Could not delete the stored file key-1");
     }
 
     @Test

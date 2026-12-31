@@ -23,6 +23,10 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     // how many documents the user keeps, for the upload limit
     long countByUser_Id(Long userId);
 
+    // where the user's files are stored, to delete them with the account
+    @Query("select d.storageKey from Document d where d.user.id = :userId")
+    List<String> findStorageKeys(@Param("userId") Long userId);
+
     // true if the user already has this exact version under this name (the database also refuses duplicates)
     boolean existsByUser_IdAndDocTypeAndNameAndVersion(Long userId, DocumentType docType, String name, Integer version);
 

@@ -13,6 +13,7 @@ import com.careercrack.careercrack.auth.JwtService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.DuplicateResourceException;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.document.DocumentService;
 import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
 import com.careercrack.careercrack.user.dto.UpdateUserRequest;
 import com.careercrack.careercrack.user.dto.UserResponse;
@@ -56,12 +57,16 @@ class UserServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private DocumentService documentService;
+
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private UserService service;
 
     @BeforeEach
     void setUp() {
-        service = new UserService(userRepository, passwordEncoder, userMapper, currentUserService, jwtService);
+        service = new UserService(
+                userRepository, passwordEncoder, userMapper, currentUserService, jwtService, documentService);
     }
 
     @AfterAll
@@ -171,7 +176,6 @@ class UserServiceTest {
         when(userRepository.findById(7L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.findSelfById(7L)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.deleteUser(7L)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

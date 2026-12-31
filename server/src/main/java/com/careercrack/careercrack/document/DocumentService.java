@@ -19,7 +19,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -29,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
  * Uploaded resumes and cover letters. Each upload is one version: uploading under a name that already exists
  * becomes the next version of it. The files live behind FileStorageService; the database holds only the details.
  */
+@Slf4j
 @Service
 public class DocumentService {
 
@@ -183,6 +186,15 @@ public class DocumentService {
     }
 
     /**
+     * Removes the files of all the user's documents once the current transaction has committed. For deleting the
+     * account, which takes the rows with it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteFilesAfterCommit(Long userId) {
+        documentRepository.findStorageKeys(userId).forEach(this::deleteFileAfterCommit);
+    }
+
+    /**
      * Replaces the documents attached to an application with exactly the ones listed, and returns them.
      * An application can have at most one resume and one cover letter: the versions that were actually sent.
      */
@@ -232,11 +244,20 @@ public class DocumentService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    storage.delete(storageKey);
+                    deleteFile(storageKey);
                 }
             });
         } else {
+            deleteFile(storageKey);
+        }
+    }
+
+    // the row is gone by now, so a file that stays behind must neither fail the request nor stop the other files
+    private void deleteFile(String storageKey) {
+        try {
             storage.delete(storageKey);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete the stored file {}", storageKey, e);
         }
     }
 }

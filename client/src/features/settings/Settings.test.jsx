@@ -102,7 +102,7 @@ it("downloads a backup of the account", async () => {
 it("deletes the account once the username is typed", async () => {
   const api = fakeApi({
     "GET /users/1": sam,
-    "DELETE /users/1": reply(204),
+    "POST /users/me/delete": reply(204),
     "POST /auth/logout": reply(204),
   });
   openApp("/settings");
@@ -115,6 +115,7 @@ it("deletes the account once the username is typed", async () => {
   expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
 
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
   userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
   expect(
@@ -122,11 +123,11 @@ it("deletes the account once the username is typed", async () => {
   ).toBeInTheDocument();
   expect(window.location.pathname).toBe("/login");
   expect(localStorage.getItem("authToken")).toBeNull();
-  expect(api.sent("DELETE /users/1")).toHaveLength(1);
+  expect(api.sent("POST /users/me/delete")).toHaveLength(1);
 });
 
 it("says at the login page that the account could not be deleted", async () => {
-  fakeApi({ "GET /users/1": sam, "DELETE /users/1": reply(401) });
+  fakeApi({ "GET /users/1": sam, "POST /users/me/delete": reply(401) });
   openApp("/settings");
   userEvent.click(
     await screen.findByRole("button", { name: "Delete my account" }),
@@ -136,6 +137,7 @@ it("says at the login page that the account could not be deleted", async () => {
   );
 
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
   userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
   expect(

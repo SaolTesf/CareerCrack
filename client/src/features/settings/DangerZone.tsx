@@ -2,7 +2,7 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ApiError } from "../../api/client";
 import { errorText } from "../../shared/errorText";
-import { Modal } from "../../shared/ui/Shared";
+import { FieldError, Modal } from "../../shared/ui/Shared";
 import type { User } from "../auth/api";
 import { useDeleteAccount } from "./queries";
 import { isDeleteConfirmed } from "./settingsUtils";
@@ -22,6 +22,8 @@ export const DangerZone = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [typedUsername, setTypedUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const modalRoot = useRef<HTMLDivElement>(null);
@@ -63,6 +65,8 @@ export const DangerZone = ({
     if (deleting) return;
     setOpen(false);
     setTypedUsername("");
+    setPassword("");
+    setPasswordError("");
     setError("");
   };
 
@@ -84,8 +88,9 @@ export const DangerZone = ({
   const deleteAccount = async () => {
     if (!user) return;
     setError("");
+    setPasswordError("");
     try {
-      await deletion.mutateAsync(user.id);
+      await deletion.mutateAsync(password);
       removeUserData(user.id);
       // in one step, so that the message reaches the login page (see AuthContext)
       startTransition(() => {
@@ -96,7 +101,11 @@ export const DangerZone = ({
         });
       });
     } catch (failure) {
-      const { status } = failure as ApiError;
+      const { status, fieldErrors } = failure as ApiError;
+      if (fieldErrors?.password) {
+        setPasswordError(fieldErrors.password);
+        return;
+      }
       const message =
         status === 401 || status === 404
           ? "We couldn't delete the account. Please log in again and retry."
@@ -106,6 +115,9 @@ export const DangerZone = ({
       } else {
         setError(message);
       }
+    } finally {
+      deletion.reset();
+      setPassword("");
     }
   };
 
@@ -156,6 +168,23 @@ export const DangerZone = ({
                   aria-label="Type your username to confirm account deletion"
                 />
               </label>
+              <label>
+                Your password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setPasswordError("");
+                  }}
+                  aria-invalid={Boolean(passwordError)}
+                />
+                <FieldError
+                  errors={{ password: passwordError }}
+                  name="password"
+                />
+              </label>
               {error ? (
                 <p className="st-inline-error" role="alert">
                   {error}
@@ -176,6 +205,7 @@ export const DangerZone = ({
                   onClick={deleteAccount}
                   disabled={
                     deleting ||
+                    !password ||
                     !isDeleteConfirmed(typedUsername, user?.username || "")
                   }
                 >

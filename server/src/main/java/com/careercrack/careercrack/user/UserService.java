@@ -8,6 +8,7 @@ import com.careercrack.careercrack.common.PasswordRules;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
 import com.careercrack.careercrack.common.SqlExceptionUtils;
 import com.careercrack.careercrack.common.Text;
+import com.careercrack.careercrack.document.DocumentService;
 import com.careercrack.careercrack.user.dto.ChangePasswordRequest;
 import com.careercrack.careercrack.user.dto.UpdateUserRequest;
 import com.careercrack.careercrack.user.dto.UserResponse;
@@ -28,18 +29,21 @@ public class UserService {
     private final UserMapper userMapper;
     private final CurrentUserService currentUserService;
     private final JwtService jwtService;
+    private final DocumentService documentService;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             UserMapper userMapper,
             CurrentUserService currentUserService,
-            JwtService jwtService) {
+            JwtService jwtService,
+            DocumentService documentService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.currentUserService = currentUserService;
         this.jwtService = jwtService;
+        this.documentService = documentService;
     }
 
     public Boolean existByEmail(String email) {
@@ -107,10 +111,20 @@ public class UserService {
                 user.getId(), userRepository.findTokenVersion(user.getId()).orElseThrow());
     }
 
+    /**
+     * Deletes the signed-in account with everything in it, uploaded files included. There is no way back, so it asks for
+     * the password again.
+     */
     @Transactional
-    public void deleteUser(Long id) {
-        requireSelf(id);
-        userRepository.delete(existing(id));
+    public void deleteAccount(String password) {
+        User user = currentUserService.getCurrentUser();
+        if (!passwordEncoder.matches(password, user.getHashedPassword())) {
+            throw new BadRequestException("Password is incorrect", Map.of("password", "Password is incorrect"));
+        }
+        // first, so that a file being uploaded right now is saved and listed, or never saved at all
+        userRepository.lockById(user.getId());
+        documentService.deleteFilesAfterCommit(user.getId());
+        userRepository.delete(user);
     }
 
     @Transactional(readOnly = true)

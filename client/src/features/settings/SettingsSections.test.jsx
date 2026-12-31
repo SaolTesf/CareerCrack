@@ -220,6 +220,12 @@ const openDelete = () => {
   userEvent.click(button("Delete my account"));
   return within(screen.getByRole("dialog", { name: "Delete your account?" }));
 };
+const passwordIn = (dialog) => dialog.getByLabelText(/^Your password/);
+const confirmDelete = (dialog, password = "my-password") => {
+  userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(passwordIn(dialog), password);
+  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+};
 
 it("keeps focus in the delete dialog, and gives it back on cancel", async () => {
   await openSettings({});
@@ -227,6 +233,7 @@ it("keeps focus in the delete dialog, and gives it back on cancel", async () => 
   const dialog = openDelete();
   expect(dialog.getByRole("textbox")).toHaveFocus();
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  userEvent.type(passwordIn(dialog), "my-password");
   // Delete is the last control in the dialog, so Tab wraps to the first
   dialog.getByRole("button", { name: "Delete" }).focus();
   userEvent.tab();
@@ -236,33 +243,73 @@ it("keeps focus in the delete dialog, and gives it back on cancel", async () => 
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(button("Delete my account")).toHaveFocus();
-  expect(openDelete().getByRole("textbox")).toHaveValue("");
+  const reopened = openDelete();
+  expect(reopened.getByRole("textbox")).toHaveValue("");
+  expect(passwordIn(reopened)).toHaveValue("");
 });
 
 it("keeps the dialog open when the account cannot be deleted", async () => {
   await openSettings({
-    "DELETE /users/1": reply(500, { message: "Not now" }),
+    "POST /users/me/delete": reply(500, { message: "Not now" }),
+  });
+  const dialog = openDelete();
+
+  confirmDelete(dialog);
+
+  expect(await dialog.findByText("Not now")).toBeInTheDocument();
+  // what was typed as the password is not kept, so it is typed again
+  expect(passwordIn(dialog)).toHaveValue("");
+  userEvent.type(passwordIn(dialog), "my-password");
+  expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled();
+});
+
+it("asks for the password before the account can be deleted", async () => {
+  const api = await openSettings({
+    "POST /users/me/delete": reply(204),
+    "POST /auth/logout": reply(204),
   });
   const dialog = openDelete();
 
   userEvent.type(dialog.getByRole("textbox"), "sam");
+  expect(passwordIn(dialog)).toHaveAttribute("type", "password");
+  expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
+  userEvent.type(passwordIn(dialog), "my-password");
   userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
-  expect(await dialog.findByText("Not now")).toBeInTheDocument();
-  expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled();
+  await screen.findByText("Your account was deleted");
+  expect(api.sent("POST /users/me/delete")[0].body).toEqual({
+    password: "my-password",
+  });
+});
+
+it("says that the password is wrong, and stays signed in", async () => {
+  await openSettings({
+    "POST /users/me/delete": reply(400, {
+      message: "Password is incorrect",
+      fieldErrors: { password: "Password is incorrect" },
+    }),
+  });
+  const dialog = openDelete();
+
+  confirmDelete(dialog, "not-my-password");
+
+  expect(await dialog.findByText("Password is incorrect")).toBeInTheDocument();
+  expect(dialog.getAllByRole("alert")).toHaveLength(1);
+  expect(passwordIn(dialog)).toHaveValue("");
+  expect(dialog.getByRole("textbox")).toHaveValue("sam");
+  expect(localStorage.getItem("authToken")).not.toBeNull();
 });
 
 it("clears what this device kept about a deleted account", async () => {
   localStorage.setItem("careercrack.prefs.1", "{}");
   localStorage.setItem("careercrack.prefs.2", "{}");
   await openSettings({
-    "DELETE /users/1": reply(204),
+    "POST /users/me/delete": reply(204),
     "POST /auth/logout": reply(204),
   });
   const dialog = openDelete();
 
-  userEvent.type(dialog.getByRole("textbox"), "sam");
-  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  confirmDelete(dialog);
 
   await screen.findByText("Your account was deleted");
   expect(localStorage.getItem("careercrack.prefs.1")).toBeNull();

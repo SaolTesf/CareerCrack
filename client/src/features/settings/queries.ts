@@ -55,4 +55,8 @@ export const useChangePassword = () =>
   });
 
 export const useDeleteAccount = () =>
-  useMutation({ mutationFn: (id: number) => userService.remove(id) });
+  useMutation({
+    mutationFn: (password: string) => userService.remove(password),
+    // the password is dropped once it has been answered
+    gcTime: 0,
+  });

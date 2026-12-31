@@ -29,8 +29,9 @@ export const userService = {
       localStorage.setItem("authToken", data.token);
   },
 
-  remove(id: number) {
-    return apiClient.delete<void>(`/users/${id}`);
+  // a POST, because some proxies drop the body of a DELETE request
+  remove(password: string) {
+    return apiClient.post<void>("/users/me/delete", { password });
   },
 
   // useful for live validation on the signup form -> returns boolean

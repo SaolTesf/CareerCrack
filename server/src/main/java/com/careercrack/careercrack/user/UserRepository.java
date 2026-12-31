@@ -28,6 +28,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u.tokenVersion from User u where u.id = :id")
     Optional<Integer> findTokenVersion(@Param("id") Long id);
 
+    /**
+     * Holds the account's row until the transaction ends. Waits for anything that is being attached to the account, and
+     * lets nothing more be attached.
+     */
+    @Query(value = "select id from careercrack.users where id = :id for update", nativeQuery = true)
+    Long lockById(@Param("id") Long id);
+
     /** Saves a new password and ends every login made with the old one, in one statement. */
     @Modifying(flushAutomatically = true)
     @Query("update User u set u.hashedPassword = :hash, u.tokenVersion = u.tokenVersion + 1, "

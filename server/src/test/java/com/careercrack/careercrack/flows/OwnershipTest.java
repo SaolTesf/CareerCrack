@@ -112,7 +112,8 @@ class OwnershipTest extends FlowTest {
         return List.of(
                 new Attempt("GET", "/api/users/" + victim.id(), null, 404),
                 new Attempt("PUT", "/api/users/" + victim.id(), profile, 404),
-                new Attempt("DELETE", "/api/users/" + victim.id(), null, 404),
+                // no request deletes an account by its number
+                new Attempt("DELETE", "/api/users/" + victim.id(), null, 405),
                 new Attempt("GET", "/api/companies/" + v.company(), null, 404),
                 new Attempt("PUT", "/api/companies/" + v.company(), "{\"name\":\"Taken\"}", 404),
                 new Attempt("DELETE", "/api/companies/" + v.company(), null, 404),
