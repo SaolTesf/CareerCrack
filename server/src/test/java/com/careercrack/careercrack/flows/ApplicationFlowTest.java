@@ -115,9 +115,7 @@ class ApplicationFlowTest extends FlowTest {
                                             "file", "a.csv", "text/csv", file.getBytes(StandardCharsets.UTF_8)))
                                     .header("X-Time-Zone", zone))
                     .andExpect(status().isCreated());
-            long imported = number(
-                    body(send(user, get("/api/applications").param("search", role))),
-                    "$.content[0].id");
+            long imported = number(body(send(user, get("/api/applications").param("search", role))), "$.content[0].id");
 
             LocalDate after = LocalDate.now(ZoneId.of(zone));
             for (long application : List.of(created, moved, edited, imported)) {
