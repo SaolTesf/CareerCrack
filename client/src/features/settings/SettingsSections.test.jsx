@@ -50,8 +50,11 @@ it("asks nothing about an email while it is typed", async () => {
 
   retype(input(/^Email/), "somebody@example.com");
   await wait(600);
-
   expect(button("Save")).toBeEnabled();
+
+  retype(input(/^Email/), "sam@");
+  expect(input(/^Email/)).toHaveAttribute("aria-invalid", "true");
+  expect(button("Save")).toBeDisabled();
 });
 
 it("says that the email is taken once the profile is saved", async () => {
@@ -245,6 +248,24 @@ it("keeps focus in the delete dialog, and gives it back on cancel", async () => 
   const reopened = openDelete();
   expect(reopened.getByRole("textbox")).toHaveValue("");
   expect(passwordIn(reopened)).toHaveValue("");
+});
+
+it("tells a password manager whose password the delete dialog asks for", async () => {
+  await openSettings();
+  const dialog = openDelete();
+  const password = passwordIn(dialog);
+
+  // without it, a browser takes the box before the password for the username and fills in the confirmation
+  const username = password
+    .closest("label")
+    .parentElement.querySelector('input[autocomplete="username"]');
+  expect(username).toHaveValue(sam.username);
+  expect(username).not.toBeVisible();
+  expect(
+    username.compareDocumentPosition(password) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(dialog.getByRole("textbox")).toHaveFocus();
 });
 
 it("keeps the dialog open when the account cannot be deleted", async () => {

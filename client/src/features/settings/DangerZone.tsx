@@ -168,6 +168,14 @@ export const DangerZone = ({
                   aria-label="Type your username to confirm account deletion"
                 />
               </label>
+              {/* so that a password manager does not take the box above for the username and fill it in */}
+              <input
+                type="text"
+                autoComplete="username"
+                value={user?.username ?? ""}
+                readOnly
+                hidden
+              />
               <label>
                 Your password
                 <input
