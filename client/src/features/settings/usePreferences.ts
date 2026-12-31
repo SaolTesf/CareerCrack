@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useAuth } from "../auth/AuthContext";
 
 export interface Preferences {
@@ -73,57 +73,46 @@ export const writePreferences = (
 export const usePreferences = () => {
   const { user } = useAuth();
   const userId = user?.id;
-  const [prefs, setPrefs] = useState(() => readPreferences(userId));
-  const prefsRef = useRef(prefs);
 
-  useEffect(() => {
-    const next = readPreferences(userId);
-    prefsRef.current = next;
-    setPrefs(next);
-  }, [userId]);
-
-  useEffect(() => {
-    const refresh = (event: Event) => {
-      if (
-        event.type === "storage" &&
-        (event as StorageEvent).key !== preferenceKey(userId)
-      )
-        return;
-      if (
-        event.type === PREFERENCES_EVENT &&
-        (event as CustomEvent<{ key: string }>).detail?.key !==
-          preferenceKey(userId)
-      )
-        return;
-      const next = readPreferences(userId);
-      prefsRef.current = next;
-      setPrefs(next);
-    };
-    window.addEventListener("storage", refresh);
-    window.addEventListener(PREFERENCES_EVENT, refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener(PREFERENCES_EVENT, refresh);
-    };
-  }, [userId]);
+  // told of changes made in this tab and in the others
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const refresh = (event: Event) => {
+        const key =
+          event.type === "storage"
+            ? (event as StorageEvent).key
+            : (event as CustomEvent<{ key: string }>).detail?.key;
+        if (key === preferenceKey(userId)) changed();
+      };
+      window.addEventListener("storage", refresh);
+      window.addEventListener(PREFERENCES_EVENT, refresh);
+      return () => {
+        window.removeEventListener("storage", refresh);
+        window.removeEventListener(PREFERENCES_EVENT, refresh);
+      };
+    },
+    [userId],
+  );
+  // as text, so that React can tell whether anything changed
+  const stored = useSyncExternalStore(subscribe, () =>
+    JSON.stringify(readPreferences(userId)),
+  );
+  const prefs = useMemo(() => JSON.parse(stored) as Preferences, [stored]);
 
   const setPref = useCallback(
     (name: keyof Preferences, value: unknown) => {
       if (!userId || !Object.hasOwn(DEFAULT_PREFERENCES, name)) return false;
-      const next = normalizePreferences({ ...prefsRef.current, [name]: value });
+      const next = normalizePreferences({
+        ...readPreferences(userId),
+        [name]: value,
+      });
       if (next[name] !== value) return false;
       if (!writePreferences(userId, next)) return false;
-      prefsRef.current = next;
-      setPrefs(next);
-      try {
-        window.dispatchEvent(
-          new CustomEvent(PREFERENCES_EVENT, {
-            detail: { key: preferenceKey(userId) },
-          }),
-        );
-      } catch {
-        return true;
-      }
+      window.dispatchEvent(
+        new CustomEvent(PREFERENCES_EVENT, {
+          detail: { key: preferenceKey(userId) },
+        }),
+      );
       return true;
     },
     [userId],

@@ -1,4 +1,12 @@
-export const SessionSection = ({ user, onLogout }) => (
+import type { User } from "../auth/api";
+
+export const SessionSection = ({
+  user,
+  onLogout,
+}: {
+  user: User | null;
+  onLogout: () => void;
+}) => (
   <section className="st-card" id="session" aria-labelledby="st-session-title">
     <h2 id="st-session-title">Session</h2>
     <p>

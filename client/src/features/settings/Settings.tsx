@@ -24,9 +24,12 @@ const SECTION_LINKS = [
 export const Settings = () => {
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    type: "error" | "success";
+  } | null>(null);
   const [backupLoading, setBackupLoading] = useState(false);
-  const toastTimer = useRef();
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(
     () => () => {
@@ -35,11 +38,14 @@ export const Settings = () => {
     [],
   );
 
-  const notify = useCallback((message, type = "error") => {
-    clearTimeout(toastTimer.current);
-    setToast({ message, type });
-    toastTimer.current = setTimeout(() => setToast(null), 4000);
-  }, []);
+  const notify = useCallback(
+    (message: string, type: "error" | "success" = "error") => {
+      clearTimeout(toastTimer.current);
+      setToast({ message, type });
+      toastTimer.current = setTimeout(() => setToast(null), 4000);
+    },
+    [],
+  );
 
   const downloadBackup = async () => {
     setBackupLoading(true);

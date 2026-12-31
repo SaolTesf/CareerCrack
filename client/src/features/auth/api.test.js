@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { authService } from "./api";
-import { userService } from "../settings/userService";
+import { userService } from "../settings/api";
 
 const reply = (status, body) => ({
   ok: status < 400,

@@ -1,8 +1,10 @@
 import { startTransition, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { userService } from "./userService";
+import type { ApiError } from "../../api/client";
 import { errorText } from "../../shared/errorText";
 import { Modal } from "../../shared/ui/Shared";
+import type { User } from "../auth/api";
+import { useDeleteAccount } from "./queries";
 import { isDeleteConfirmed } from "./settingsUtils";
 
 export const DangerZone = ({
@@ -11,23 +13,31 @@ export const DangerZone = ({
   downloadBackup,
   backupLoading,
   onNotify,
+}: {
+  user: User | null;
+  logout: () => void;
+  downloadBackup: () => void;
+  backupLoading: boolean;
+  onNotify: (message: string) => void;
 }) => {
   const [open, setOpen] = useState(false);
   const [typedUsername, setTypedUsername] = useState("");
-  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const modalRoot = useRef(null);
-  const deleteTrigger = useRef(null);
+  const modalRoot = useRef<HTMLDivElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const deletion = useDeleteAccount();
+  const deleting = deletion.isPending;
 
   useEffect(() => {
     if (!open) return undefined;
     const root = modalRoot.current;
+    const trigger = deleteTrigger.current;
     root?.querySelector("input")?.focus();
-    const trapFocus = (event) => {
+    const trapFocus = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || !root) return;
       const controls = [
-        ...root.querySelectorAll(
+        ...root.querySelectorAll<HTMLElement>(
           'button:not(:disabled), input:not(:disabled), a[href], select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
         ),
       ];
@@ -45,7 +55,7 @@ export const DangerZone = ({
     document.addEventListener("keydown", trapFocus);
     return () => {
       document.removeEventListener("keydown", trapFocus);
-      deleteTrigger.current?.focus();
+      trigger?.focus();
     };
   }, [open]);
 
@@ -56,9 +66,9 @@ export const DangerZone = ({
     setError("");
   };
 
-  const removeUserData = () => {
+  const removeUserData = (userId: number) => {
     try {
-      const suffix = `.${user.id}`;
+      const suffix = `.${userId}`;
       for (let index = localStorage.length - 1; index >= 0; index -= 1) {
         const key = localStorage.key(index);
         if (key?.startsWith("careercrack.") && key.endsWith(suffix))
@@ -72,11 +82,11 @@ export const DangerZone = ({
   };
 
   const deleteAccount = async () => {
-    setDeleting(true);
+    if (!user) return;
     setError("");
     try {
-      await userService.remove(user.id);
-      removeUserData();
+      await deletion.mutateAsync(user.id);
+      removeUserData(user.id);
       // in one step, so that the message reaches the login page (see AuthContext)
       startTransition(() => {
         logout();
@@ -86,17 +96,16 @@ export const DangerZone = ({
         });
       });
     } catch (failure) {
+      const { status } = failure as ApiError;
       const message =
-        failure?.status === 401 || failure?.status === 404
+        status === 401 || status === 404
           ? "We couldn't delete the account. Please log in again and retry."
           : errorText(failure);
-      if (failure?.status === 401) {
+      if (status === 401) {
         navigate("/login", { replace: true, state: { message } });
       } else {
         setError(message);
       }
-    } finally {
-      setDeleting(false);
     }
   };
 

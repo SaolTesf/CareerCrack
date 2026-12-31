@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { usePreferences } from "./usePreferences";
+import { usePreferences, type Preferences } from "./usePreferences";
 
-export const PreferencesSection = ({ onNotify }) => {
+export const PreferencesSection = ({
+  onNotify,
+}: {
+  onNotify: (message: string) => void;
+}) => {
   const [preferences, setPreference] = usePreferences();
   const [saved, setSaved] = useState("");
-  const timer = useRef();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const change = (name, value) => {
+  const change = (name: keyof Preferences, value: string | number) => {
     if (!setPreference(name, value)) {
       onNotify("Could not save this preference on this device.");
       return;

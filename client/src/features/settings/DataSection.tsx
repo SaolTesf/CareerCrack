@@ -4,11 +4,17 @@ import { exportService } from "../transfer/api";
 import { errorText } from "../../shared/errorText";
 import { saveBlob } from "../../shared/ui/Shared";
 
-export const DataSection = ({ downloadBackup, backupLoading }) => {
+export const DataSection = ({
+  downloadBackup,
+  backupLoading,
+}: {
+  downloadBackup: () => void;
+  backupLoading: boolean;
+}) => {
   const [downloading, setDownloading] = useState("");
   const [error, setError] = useState("");
 
-  const downloadApplications = async (format) => {
+  const downloadApplications = async (format: "csv" | "xlsx") => {
     setDownloading(format);
     setError("");
     try {
