@@ -45,6 +45,19 @@ export const useApplicationEvents = (applicationId: number) => {
 const without = (events: CalendarEvent[] = [], id: number) =>
   events.filter((event) => event.id !== id);
 
+// puts one event back into a list kept in order of time, leaving the rest of the list as it is now
+const putBack = (
+  events: CalendarEvent[] = [],
+  event: CalendarEvent | undefined,
+  newestFirst = false,
+) => {
+  if (!event || events.some((other) => other.id === event.id)) return events;
+  const order = newestFirst ? -1 : 1;
+  return [...events, event].sort(
+    (a, b) => order * (Date.parse(a.eventAt) - Date.parse(b.eventAt)),
+  );
+};
+
 // Ticks an event off, or back on. What is on screen shows it at once, and takes it back if the server refuses.
 // Not a useMutation, which sends its request a moment later: this one goes out on the click itself.
 export const useCompleteEvent = () => {
@@ -54,22 +67,40 @@ export const useCompleteEvent = () => {
       { queryKey: eventKeys.lists },
       (list) => list?.map((event) => (event.id === shown?.id ? shown : event)),
     );
+  const changeDashboard = (change: (now: Dashboard) => Partial<Dashboard>) =>
+    queryClient.setQueryData<Dashboard>(
+      dashboardKeys.all,
+      (now) => now && { ...now, ...change(now) },
+    );
   return async (event: CalendarEvent, completed: boolean) => {
-    const dashboard = queryClient.getQueryData<Dashboard>(dashboardKeys.all);
+    const before = queryClient.getQueryData<Dashboard>(dashboardKeys.all);
     show({ ...event, completed });
     // the dashboard lists only what is still to do
-    if (dashboard && completed)
-      queryClient.setQueryData<Dashboard>(dashboardKeys.all, {
-        ...dashboard,
-        upcomingEvents: without(dashboard.upcomingEvents, event.id),
-        overdueEvents: without(dashboard.overdueEvents, event.id),
-      });
+    if (completed)
+      changeDashboard((now) => ({
+        upcomingEvents: without(now.upcomingEvents, event.id),
+        overdueEvents: without(now.overdueEvents, event.id),
+      }));
     try {
       show(await eventService.setCompleted(event.id, completed));
       void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     } catch (error) {
       show(event);
-      if (dashboard) queryClient.setQueryData(dashboardKeys.all, dashboard);
+      // only this one goes back: others may have been ticked off meanwhile
+      const was = (events: CalendarEvent[] = []) =>
+        events.find((other) => other.id === event.id);
+      if (completed)
+        changeDashboard((now) => ({
+          upcomingEvents: putBack(
+            now.upcomingEvents,
+            was(before?.upcomingEvents),
+          ),
+          overdueEvents: putBack(
+            now.overdueEvents,
+            was(before?.overdueEvents),
+            true,
+          ),
+        }));
       throw error;
     }
   };

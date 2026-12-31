@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
-import { fakeApi, openApp, page, reply, signIn } from "../../test/flows";
+import { fakeApi, held, openApp, page, reply, signIn } from "../../test/flows";
 
 const inHours = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
 const event = (id, title, hours) => ({
@@ -163,4 +163,60 @@ it("keeps the checklist dismissed for this account", async () => {
   expect(localStorage.getItem("careercrack.onboardingDismissed.1")).toBe(
     "true",
   );
+});
+
+const tick = (title) =>
+  screen.findByRole("checkbox", { name: `Mark ${title} done` });
+const twoEvents = () =>
+  dashboard([event(1, "Phone screen", 24), event(2, "Thank-you note", 30)]);
+
+it("brings back every event that could not be ticked off, however they overlap", async () => {
+  const phone = held();
+  const note = held();
+  fakeApi(
+    routes({
+      "GET /dashboard": twoEvents(),
+      "PATCH /events/1/complete": phone.promise,
+      "PATCH /events/2/complete": note.promise,
+    }),
+  );
+  openApp("/home");
+
+  userEvent.click(await tick("Phone screen"));
+  userEvent.click(await tick("Thank-you note"));
+  phone.release(reply(500, { message: "The first was refused" }));
+  await screen.findByText("The first was refused");
+  note.release(reply(500, { message: "The second was refused" }));
+  await screen.findByText("The second was refused");
+
+  expect(await tick("Phone screen")).toBeInTheDocument();
+  expect(await tick("Thank-you note")).toBeInTheDocument();
+});
+
+it("keeps one event ticked off when another is then refused", async () => {
+  const phone = held();
+  let data = twoEvents();
+  fakeApi(
+    routes({
+      "GET /dashboard": () => data,
+      "PATCH /events/1/complete": phone.promise,
+      "PATCH /events/2/complete": () => {
+        data = dashboard([event(1, "Phone screen", 24)]);
+        return {};
+      },
+    }),
+  );
+  openApp("/home");
+
+  userEvent.click(await tick("Phone screen"));
+  userEvent.click(await tick("Thank-you note"));
+  // read again after the second one, the first still being to do
+  await tick("Phone screen");
+  phone.release(reply(500, { message: "Could not save that" }));
+
+  expect(await screen.findByText("Could not save that")).toBeInTheDocument();
+  expect(await tick("Phone screen")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("checkbox", { name: "Mark Thank-you note done" }),
+  ).not.toBeInTheDocument();
 });
