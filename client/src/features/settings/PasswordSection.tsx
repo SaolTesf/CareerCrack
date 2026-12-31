@@ -4,6 +4,7 @@ import { errorText } from "../../shared/errorText";
 import { FieldError } from "../../shared/ui/Shared";
 import { useChangePassword } from "./queries";
 import {
+  isTooLong,
   PASSWORD_MIN_LENGTH,
   validatePasswordChange,
   type PasswordFields,
@@ -35,6 +36,12 @@ export const PasswordSection = ({
   const changePassword = useChangePassword();
   const saving = changePassword.isPending;
   const validationErrors = validatePasswordChange(form);
+  // a password that is too long turns the button off, so the reason is shown while it is typed
+  const errorFor = (field: keyof PasswordFields) =>
+    errors[field] ||
+    (showValidation || (field === "newPassword" && isTooLong(form.newPassword))
+      ? (validationErrors[field] ?? "")
+      : "");
 
   const setField =
     (field: keyof PasswordFields) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -93,9 +100,7 @@ export const PasswordSection = ({
                 }
                 value={form[field]}
                 onChange={setField(field)}
-                aria-invalid={Boolean(
-                  errors[field] || (showValidation && validationErrors[field]),
-                )}
+                aria-invalid={Boolean(errorFor(field))}
               />
               <button
                 type="button"
@@ -111,15 +116,7 @@ export const PasswordSection = ({
                 {show[field] ? "Hide" : "Show"}
               </button>
             </span>
-            <FieldError
-              errors={{
-                ...errors,
-                [field]:
-                  errors[field] ||
-                  (showValidation ? (validationErrors[field] ?? "") : ""),
-              }}
-              name={field}
-            />
+            <FieldError errors={{ [field]: errorFor(field) }} name={field} />
           </label>
         ))}
         {message ? (

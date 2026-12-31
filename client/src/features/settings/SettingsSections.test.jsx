@@ -137,6 +137,24 @@ it("shows why a password was not changed, and empties the fields", async () => {
   expect(input(/^Confirm new password/)).toHaveValue("");
 });
 
+it("says why a password that is too long cannot be sent", async () => {
+  await openSettings();
+  const why = () =>
+    screen.queryByText(
+      "Password can be at most 72 characters, or fewer with accents or emoji",
+    );
+  retype(input(/^Current password/), "old-password");
+
+  retype(input(/^New password/), "é".repeat(36)); // 72 bytes
+  expect(why()).not.toBeInTheDocument();
+
+  userEvent.type(input(/^New password/), "é"); // 74 bytes in 37 characters
+  expect(why()).toBeInTheDocument();
+  expect(input(/^New password/)).toHaveAttribute("aria-invalid", "true");
+  // the button is off, so sending could not be what shows the reason
+  expect(button("Change password")).toBeDisabled();
+});
+
 it("goes back to the password heading after a change, and can show what is typed", async () => {
   await openSettings({ "PUT /users/me/password": { token: "new-token" } });
 

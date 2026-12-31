@@ -23,6 +23,10 @@ export interface PasswordFields {
   confirmPassword: string;
 }
 
+// the server reads no further than this, and counts bytes, as BCrypt does
+export const isTooLong = (password: string) =>
+  new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
+
 export const validatePasswordChange = ({
   currentPassword = "",
   newPassword = "",
@@ -32,8 +36,7 @@ export const validatePasswordChange = ({
   if (!currentPassword) errors.currentPassword = "Enter your current password";
   if (newPassword.length < PASSWORD_MIN_LENGTH)
     errors.newPassword = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
-  // the server reads no further than this, and counts bytes, as BCrypt does
-  if (new TextEncoder().encode(newPassword).length > PASSWORD_MAX_BYTES)
+  if (isTooLong(newPassword))
     errors.newPassword =
       "Password can be at most 72 characters, or fewer with accents or emoji";
   if (newPassword === currentPassword)
