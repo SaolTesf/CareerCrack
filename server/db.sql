@@ -4,6 +4,9 @@
 -- Choose a password for each, and put the same ones in server/.env:
 --
 --   psql -d postgres -v password=choose-a-password -v app_password=choose-another -f server/db.sql
+--
+-- After the backend has started once, run db-app-rights.sql as career_user, so that career_app loses its access to
+-- the migration history, which did not exist yet.
 
 \set ON_ERROR_STOP on
 

@@ -42,6 +42,12 @@ The application creates and updates the tables itself when it starts, from the f
 `server/src/main/resources/db/migration` (Flyway), and signs in as `career_user` for that. Hibernate only checks that
 they match the code, so every change to the schema needs a new migration file.
 
+After the backend has started once (step 3), take the migration history away from `career_app`:
+
+```bash
+psql -h localhost -U career_user -d careercrack -v owner=career_user -v app=career_app -f server/db-app-rights.sql
+```
+
 A database that was set up before keeps working with its one user. `server/db-app-rights.sql` says how to add the
 second one.
 

@@ -51,6 +51,17 @@ jobs:
         run: |
           export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
           ./mvnw -B test
+      - name: Run the server tests as a database user that only reads and writes rows
+        working-directory: server
+        run: |
+          export PGHOST=localhost PGDATABASE=careercrack
+          PGPASSWORD=postgres psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE career_app LOGIN PASSWORD 'ci-only'"
+          PGPASSWORD=postgres psql -U postgres -v owner=postgres -v app=career_app -f db-app-rights.sql
+          export JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          JDBC_DATABASE_USERNAME=career_app JDBC_DATABASE_PASSWORD=ci-only \
+            FLYWAY_DB_USERNAME=postgres FLYWAY_DB_PASSWORD=postgres ./mvnw -B test
+          PGPASSWORD=ci-only psql -U career_app -c 'DROP TABLE careercrack.tags CASCADE' 2>&1 \
+            | grep 'must be owner of table tags'
 
   test-client:
     runs-on: ubuntu-latest

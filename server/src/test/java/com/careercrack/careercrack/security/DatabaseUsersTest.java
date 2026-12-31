@@ -38,6 +38,15 @@ class DatabaseUsersTest {
         assertThat(environment.getProperty("spring.flyway.password")).isEqualTo("app-secret");
     }
 
+    @Test
+    void migrationsFollowTheApplicationsUserHoweverItIsGiven() throws IOException {
+        StandardEnvironment environment =
+                settings(Map.of("spring.datasource.username", "pool", "spring.datasource.password", "pool-secret"));
+
+        assertThat(environment.getProperty("spring.flyway.user")).isEqualTo("pool");
+        assertThat(environment.getProperty("spring.flyway.password")).isEqualTo("pool-secret");
+    }
+
     // application.properties with only the given variables: not those of the machine the tests run on
     private static StandardEnvironment settings(Map<String, Object> variables) throws IOException {
         StandardEnvironment environment = new StandardEnvironment();
