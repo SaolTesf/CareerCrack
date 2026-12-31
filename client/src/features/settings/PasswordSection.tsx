@@ -64,6 +64,7 @@ export const PasswordSection = ({
       setErrors(fieldErrors || {});
       if (!fieldErrors) setMessage(errorText(error));
     } finally {
+      changePassword.reset();
       setForm(EMPTY_PASSWORDS);
       setShowValidation(false);
     }

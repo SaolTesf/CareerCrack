@@ -50,6 +50,8 @@ export const useChangePassword = () =>
       currentPassword: string;
       newPassword: string;
     }) => userService.changePassword(currentPassword, newPassword),
+    // what was typed is dropped once it has been answered
+    gcTime: 0,
   });
 
 export const useDeleteAccount = () =>
