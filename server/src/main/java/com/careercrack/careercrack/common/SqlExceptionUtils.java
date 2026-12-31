@@ -59,14 +59,14 @@ public final class SqlExceptionUtils {
 
     /**
      * The same failure without its messages, for the log: those of a database error quote the values it refused. The
-     * kinds of error and where they were thrown are kept.
+     * kinds of error, where they were thrown, the database's error code and the name of the refusing rule are kept.
      */
     public static Throwable withoutMessages(Throwable thrown) {
         Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         Throwable copy = null;
         Throwable last = null;
         for (Throwable cause = thrown; cause != null && visited.add(cause); cause = cause.getCause()) {
-            Throwable next = new Throwable(cause.getClass().getName());
+            Throwable next = new Throwable(describe(cause));
             next.setStackTrace(cause.getStackTrace());
             if (last == null) {
                 copy = next;
@@ -76,6 +76,22 @@ public final class SqlExceptionUtils {
             last = next;
         }
         return copy;
+    }
+
+    private static String describe(Throwable cause) {
+        String description = cause.getClass().getName();
+        if (cause instanceof SQLException sqlException && sqlException.getSQLState() != null) {
+            description += " SQLState=" + sqlException.getSQLState();
+        }
+        if (cause instanceof ConstraintViolationException violation && violation.getConstraintName() != null) {
+            description += " constraint=" + violation.getConstraintName();
+        }
+        return description;
+    }
+
+    /** What to log for a failure: a database error without its messages, anything else as it is. */
+    public static Throwable forLog(Throwable thrown) {
+        return findSqlException(causesOf(thrown)) == null ? thrown : withoutMessages(thrown);
     }
 
     public static String findConstraintName(List<Throwable> causes) {

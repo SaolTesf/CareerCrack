@@ -284,8 +284,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         // a database error quotes the values it was given, so only where it happened is logged
-        boolean fromDatabase = SqlExceptionUtils.findSqlException(SqlExceptionUtils.causesOf(ex)) != null;
-        log.error("Unhandled exception", fromDatabase ? SqlExceptionUtils.withoutMessages(ex) : ex);
+        log.error("Unhandled exception", SqlExceptionUtils.forLog(ex));
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse(
                         HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal Server Error", "Something went wrong"));

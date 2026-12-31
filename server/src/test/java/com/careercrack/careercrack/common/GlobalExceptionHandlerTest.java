@@ -179,7 +179,17 @@ class GlobalExceptionHandlerTest {
         assertThat(appender.list).hasSize(1);
         var thrown = appender.list.getFirst().getThrowableProxy();
         assertThat(thrown.getMessage()).isEqualTo(IllegalStateException.class.getName());
-        assertThat(thrown.getCause().getMessage()).isEqualTo(SQLException.class.getName());
+        assertThat(thrown.getCause().getMessage()).isEqualTo(SQLException.class.getName() + " SQLState=XX000");
+    }
+
+    @Test
+    void theNameOfTheRefusingRuleStaysInTheLog() {
+        SQLException refused = new SQLException("driver detail", "23505");
+        handler.handleGeneric(new ConstraintViolationException("database constraint", refused, "users_email_key"));
+
+        var thrown = appender.list.getFirst().getThrowableProxy();
+        assertThat(thrown.getMessage())
+                .isEqualTo(ConstraintViolationException.class.getName() + " constraint=users_email_key");
     }
 
     @Test

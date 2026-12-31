@@ -173,9 +173,8 @@ public class ApplicationImportService {
             tally.failed++;
             report.add("Row " + row.getRowNumber() + ": " + e.getMessage());
         } catch (RuntimeException e) {
-            // the details may name tables or columns, so they go to the log and not into the report. The messages
-            // go to neither, because a database error quotes the row's values
-            log.warn("Import row {} could not be saved", row.getRowNumber(), SqlExceptionUtils.withoutMessages(e));
+            // the details may name tables or columns, so they go to the log and not into the report
+            log.warn("Import row {} could not be saved", row.getRowNumber(), SqlExceptionUtils.forLog(e));
             tally.failed++;
             report.add("Row " + row.getRowNumber() + ": could not be saved");
         }

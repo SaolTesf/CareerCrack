@@ -16,6 +16,7 @@ import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.ServerBusyException;
 import com.careercrack.careercrack.transfer.dto.ApplicationImportRow;
 import com.careercrack.careercrack.user.User;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,23 @@ import org.springframework.transaction.PlatformTransactionManager;
 class ApplicationImportServiceTest {
 
     @Test
-    void aRowThatCannotBeSavedIsLoggedWithoutTheValuesInIt(CapturedOutput output) throws Exception {
+    void aRowTheDatabaseRefusesIsLoggedWithoutTheValuesInIt(CapturedOutput output) throws Exception {
+        importARowFailingWith(new DataIntegrityViolationException(
+                "Key (name)=(Initech) already exists.", new SQLException("Key (name)=(Initech)", "23505")));
+
+        assertThat(output.getAll())
+                .contains("Import row 2 could not be saved", DataIntegrityViolationException.class.getName(), "23505")
+                .doesNotContain("Initech");
+    }
+
+    @Test
+    void aRowThatFailsForAnotherReasonIsLoggedInFull(CapturedOutput output) throws Exception {
+        importARowFailingWith(new IllegalStateException("the converter broke"));
+
+        assertThat(output.getAll()).contains("Import row 2 could not be saved", "the converter broke");
+    }
+
+    private static void importARowFailingWith(RuntimeException failure) throws Exception {
         CsvImportReader reader = mock(CsvImportReader.class);
         ApplicationImportRow row = new ApplicationImportRow();
         row.setRowNumber(2);
@@ -47,10 +64,10 @@ class ApplicationImportServiceTest {
         CurrentUserService currentUser = mock(CurrentUserService.class);
         when(currentUser.getCurrentUser()).thenReturn(new User());
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-        // the row is refused as it is saved, with a message that quotes it
+        // the row fails as it is saved
         when(transactions.getTransaction(any()))
                 .thenReturn(null)
-                .thenThrow(new DataIntegrityViolationException("Key (name)=(Initech) already exists."))
+                .thenThrow(failure)
                 .thenReturn(null);
         ApplicationImportService service = new ApplicationImportService(
                 jobs,
@@ -67,10 +84,6 @@ class ApplicationImportServiceTest {
         MockMultipartFile file = new MockMultipartFile("file", "a.csv", "text/csv", "Company,Role title\n".getBytes());
 
         service.importFile(file, true);
-
-        assertThat(output.getAll())
-                .contains("Import row 2 could not be saved", DataIntegrityViolationException.class.getName())
-                .doesNotContain("Initech");
     }
 
     @Test
