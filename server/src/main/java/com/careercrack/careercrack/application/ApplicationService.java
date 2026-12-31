@@ -12,6 +12,7 @@ import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.PageRequests;
 import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.common.UserDay;
 import com.careercrack.careercrack.company.Company;
 import com.careercrack.careercrack.company.CompanyService;
 import com.careercrack.careercrack.contact.Contact;
@@ -59,6 +60,7 @@ public class ApplicationService {
     private final StatusHistoryMapper statusHistoryMapper;
     private final ContactMapper contactMapper;
     private final CurrentUserService currentUserService;
+    private final UserDay userDay;
 
     public ApplicationService(
             JobApplicationRepository applicationRepository,
@@ -68,7 +70,8 @@ public class ApplicationService {
             ApplicationMapper applicationMapper,
             StatusHistoryMapper statusHistoryMapper,
             ContactMapper contactMapper,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            UserDay userDay) {
         this.applicationRepository = applicationRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.contactRepository = contactRepository;
@@ -77,6 +80,7 @@ public class ApplicationService {
         this.statusHistoryMapper = statusHistoryMapper;
         this.contactMapper = contactMapper;
         this.currentUserService = currentUserService;
+        this.userDay = userDay;
     }
 
     // ---- read ----
@@ -167,7 +171,7 @@ public class ApplicationService {
         ApplicationStatus status = request.getStatus() != null ? request.getStatus() : ApplicationStatus.BOOKMARKED;
         application.setStatus(status);
         application.setSortOrder(applicationRepository.findMaxSortOrder(user.getId(), status) + 1);
-        application.recordInitialStatus();
+        application.recordInitialStatus(userDay.today());
 
         return applicationRepository.save(application);
     }
@@ -254,7 +258,7 @@ public class ApplicationService {
      * Moves an application to a stage and a position (null = bottom). A different stage is recorded in the history.
      */
     private void changeStage(JobApplication application, Long userId, ApplicationStatus newStatus, Integer position) {
-        application.changeStatus(newStatus);
+        application.changeStatus(newStatus, userDay.today());
         placeInColumn(application, userId, newStatus, position);
     }
 

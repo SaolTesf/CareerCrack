@@ -68,7 +68,7 @@ jobs:
         run: |
           npm ci
           npm test
-          VITE_API_KEY=/api npm run build
+          VITE_API_BASE_URL=/api npm run build
 
   # Pull requests only: nothing here is needed to deploy.
   checks:
@@ -100,6 +100,9 @@ jobs:
       - name: Website lint
         working-directory: client
         run: npm run lint
+      - name: Website type check
+        working-directory: client
+        run: npm run typecheck
       - name: Website package audit
         working-directory: client
         run: npm audit
@@ -135,7 +138,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - working-directory: client
-        run: npm ci && VITE_API_KEY=/api npm run build
+        run: npm ci && VITE_API_BASE_URL=/api npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: site
         with:

@@ -72,7 +72,7 @@ cd server
 The website needs the API's address. Create `client/.env`:
 
 ```
-VITE_API_KEY=http://localhost:8080/api
+VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
 Then open a new terminal and start the client dev server:
@@ -102,7 +102,7 @@ Frontend:
 ```bash
 cd client
 npm run build
-# Deploy the generated `client/build` folder to a static host. The API address in VITE_API_KEY is built into it.
+# Deploy the generated `client/build` folder to a static host. The API address in VITE_API_BASE_URL is built into it.
 ```
 
 ## Running tests

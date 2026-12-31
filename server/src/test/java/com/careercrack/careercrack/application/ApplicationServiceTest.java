@@ -21,6 +21,7 @@ import com.careercrack.careercrack.auth.CurrentUserService;
 import com.careercrack.careercrack.common.BadRequestException;
 import com.careercrack.careercrack.common.PageResponse;
 import com.careercrack.careercrack.common.ResourceNotFoundException;
+import com.careercrack.careercrack.common.UserDay;
 import com.careercrack.careercrack.company.Company;
 import com.careercrack.careercrack.company.CompanyService;
 import com.careercrack.careercrack.contact.Contact;
@@ -125,7 +126,8 @@ class ApplicationServiceTest {
                 applicationMapper,
                 statusHistoryMapper,
                 contactMapper,
-                currentUserService);
+                currentUserService,
+                new UserDay());
     }
 
     // ---- helpers ----

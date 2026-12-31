@@ -8,6 +8,7 @@ import com.careercrack.careercrack.application.JobApplicationRepository;
 import com.careercrack.careercrack.application.dto.ApplicationSummaryResponse;
 import com.careercrack.careercrack.application.dto.EventResponse;
 import com.careercrack.careercrack.auth.CurrentUserService;
+import com.careercrack.careercrack.common.UserDay;
 import com.careercrack.careercrack.dashboard.dto.DashboardResponse;
 import com.careercrack.careercrack.dashboard.dto.FunnelResponse;
 import com.careercrack.careercrack.dashboard.dto.StatusCountResponse;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Everything the dashboard page shows, in one request. It is only reads: six small queries, all for the logged-in user.
- * Dates and times are UTC, so "this week" starts on the Monday of the server's UTC date.
+ * Times are UTC. "This week" is the one the user's own date falls in, as it is for the dates on applications.
  */
 @Service
 public class DashboardService {
@@ -45,6 +46,7 @@ public class DashboardService {
     private final ApplicationMapper applicationMapper;
     private final EventMapper eventMapper;
     private final CurrentUserService currentUserService;
+    private final UserDay userDay;
     private final Clock clock;
 
     @Autowired
@@ -53,13 +55,15 @@ public class DashboardService {
             ApplicationEventRepository eventRepository,
             ApplicationMapper applicationMapper,
             EventMapper eventMapper,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            UserDay userDay) {
         this(
                 applicationRepository,
                 eventRepository,
                 applicationMapper,
                 eventMapper,
                 currentUserService,
+                userDay,
                 Clock.systemUTC());
     }
 
@@ -70,12 +74,14 @@ public class DashboardService {
             ApplicationMapper applicationMapper,
             EventMapper eventMapper,
             CurrentUserService currentUserService,
+            UserDay userDay,
             Clock clock) {
         this.applicationRepository = applicationRepository;
         this.eventRepository = eventRepository;
         this.applicationMapper = applicationMapper;
         this.eventMapper = eventMapper;
         this.currentUserService = currentUserService;
+        this.userDay = userDay;
         this.clock = clock;
     }
 
@@ -83,7 +89,7 @@ public class DashboardService {
     public DashboardResponse get() {
         Long userId = currentUserService.getCurrentUserId();
         Instant now = clock.instant();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = userDay.today(clock);
 
         return new DashboardResponse(
                 funnel(userId),
