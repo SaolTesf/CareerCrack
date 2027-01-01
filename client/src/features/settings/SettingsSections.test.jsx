@@ -214,6 +214,19 @@ it("tells a password manager whose password the profile asks for", async () => {
   expect(passwordField()).toHaveAttribute("autocomplete", "current-password");
 });
 
+it("says why nothing was sent when the password form is not filled in", async () => {
+  // a request the fake server was not told about fails the test
+  await openSettings();
+
+  userEvent.click(button("Change password"));
+
+  expect(screen.getByText("Enter your current password")).toBeInTheDocument();
+  expect(
+    screen.getByText("Password must be at least 8 characters"),
+  ).toBeInTheDocument();
+  expect(input(/^Current password/)).toHaveAttribute("aria-invalid", "true");
+});
+
 const fillPasswords = (current, next, again = next) => {
   retype(input(/^Current password/), current);
   retype(input(/^New password/), next);
@@ -225,12 +238,17 @@ it("shows why a password was not changed, and empties the fields", async () => {
     message: "Validation failed",
     fieldErrors: { currentPassword: "That is not your password" },
   });
-  await openSettings({ "PUT /users/me/password": () => answer });
+  const api = await openSettings({ "PUT /users/me/password": () => answer });
 
   fillPasswords("old-password", "short");
-  expect(button("Change password")).toBeDisabled();
+  userEvent.click(button("Change password"));
+  expect(
+    screen.getByText("Password must be at least 8 characters"),
+  ).toBeInTheDocument();
   fillPasswords("old-password", "brand-new-password", "something-else");
-  expect(button("Change password")).toBeDisabled();
+  userEvent.click(button("Change password"));
+  expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
+  expect(api.sent("PUT /users/me/password")).toHaveLength(0);
 
   fillPasswords("wrong-password", "brand-new-password");
   userEvent.click(button("Change password"));
@@ -261,8 +279,9 @@ it("says why a password that is too long cannot be sent", async () => {
   userEvent.type(input(/^New password/), "é"); // 74 bytes in 37 characters
   expect(why()).toBeInTheDocument();
   expect(input(/^New password/)).toHaveAttribute("aria-invalid", "true");
-  // the button is off, so sending could not be what shows the reason
-  expect(button("Change password")).toBeDisabled();
+  // the reason shows before anything is pressed, and pressing sends nothing
+  userEvent.click(button("Change password"));
+  expect(why()).toBeInTheDocument();
 });
 
 it("goes back to the password heading after a change, and can show what is typed", async () => {
