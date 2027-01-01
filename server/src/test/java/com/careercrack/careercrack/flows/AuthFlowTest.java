@@ -103,15 +103,15 @@ class AuthFlowTest extends FlowTest {
         Account other = register();
 
         sendJson(user, put("/api/users/{id}", user.id()), """
-                {"firstName":"Grace","lastName":"Hopper","email":"%s.new@test.example"}
-                """.formatted(user.username()))
+                {"firstName":"Grace","lastName":"Hopper","email":"%s.new@test.example","currentPassword":"%s"}
+                """.formatted(user.username(), PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Grace"))
                 .andExpect(jsonPath("$.email").value(user.username() + ".new@test.example"))
                 .andExpect(jsonPath("$.username").value(user.username()));
         sendJson(user, put("/api/users/{id}", user.id()), """
-                {"firstName":"Grace","lastName":"Hopper","email":"%s"}
-                """.formatted(other.email()))
+                {"firstName":"Grace","lastName":"Hopper","email":"%s","currentPassword":"%s"}
+                """.formatted(other.email(), PASSWORD))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.fieldErrors.email").value("Email is already in use"));
 
@@ -119,6 +119,44 @@ class AuthFlowTest extends FlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lastName").value("Hopper"))
                 .andExpect(jsonPath("$.email").value(user.username() + ".new@test.example"));
+    }
+
+    @Test
+    void theEmailAddressChangesOnlyWithThePassword() throws Exception {
+        Account user = register();
+        String address = uniqueName() + "@test.example";
+
+        changeEmail(user, address, "")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.currentPassword")
+                        .value("Enter your password to change your email address"));
+        changeEmail(user, address, "not-the-password")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.currentPassword").value("Current password is incorrect"));
+        login(address, PASSWORD).andExpect(status().isUnauthorized());
+
+        changeEmail(user, address, PASSWORD).andExpect(status().isOk());
+        login(address, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void thePasswordCannotBeGuessedThroughTheProfile() throws Exception {
+        Account user = register();
+        String address = uniqueName() + "@test.example";
+
+        for (int guess = 0; guess < 10; guess++) {
+            changeEmail(user, address, "guess-number-" + guess).andExpect(status().isBadRequest());
+        }
+
+        changeEmail(user, address, PASSWORD).andExpect(status().isTooManyRequests());
+        // the same count as a password change, so there are not ten more guesses there
+        changePassword(user, PASSWORD, NEW_PASSWORD).andExpect(status().isTooManyRequests());
+    }
+
+    private ResultActions changeEmail(Account user, String email, String password) throws Exception {
+        return sendJson(user, put("/api/users/{id}", user.id()), """
+                {"firstName":"Grace","lastName":"Hopper","email":"%s","currentPassword":"%s"}
+                """.formatted(email, password));
     }
 
     @Test

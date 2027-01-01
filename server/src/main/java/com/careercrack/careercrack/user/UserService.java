@@ -63,9 +63,12 @@ public class UserService {
         requireSelf(id);
         User existingUser = existing(id);
         String email = Text.lowerCase(request.email().trim());
-        if (!existingUser.getEmail().equalsIgnoreCase(email)
-                && (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id) || isAnotherUsersName(email, id))) {
-            throw emailConflict();
+        if (!existingUser.getEmail().equalsIgnoreCase(email)) {
+            // the address signs the account in, so changing it takes the password
+            requirePasswordForNewAddress(existingUser, request.currentPassword());
+            if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id) || isAnotherUsersName(email, id)) {
+                throw emailConflict();
+            }
         }
 
         existingUser.setFirstName(request.firstName().trim());
@@ -93,8 +96,7 @@ public class UserService {
     public String changePassword(ChangePasswordRequest request) {
         User user = currentUserService.getCurrentUser();
         if (!passwordEncoder.matches(request.currentPassword(), user.getHashedPassword())) {
-            throw new BadRequestException(
-                    "Current password is incorrect", Map.of("currentPassword", "Current password is incorrect"));
+            throw currentPasswordError("Current password is incorrect");
         }
         if (request.newPassword().length() < PasswordRules.MIN_LENGTH) {
             throw new BadRequestException(
@@ -141,6 +143,19 @@ public class UserService {
         if (!id.equals(currentUserService.getCurrentUserId())) {
             throw new ResourceNotFoundException("User not found");
         }
+    }
+
+    private void requirePasswordForNewAddress(User user, String password) {
+        if (password == null || password.isEmpty()) {
+            throw currentPasswordError("Enter your password to change your email address");
+        }
+        if (!passwordEncoder.matches(password, user.getHashedPassword())) {
+            throw currentPasswordError("Current password is incorrect");
+        }
+    }
+
+    private BadRequestException currentPasswordError(String message) {
+        return new BadRequestException(message, Map.of("currentPassword", message));
     }
 
     // an older username may look like an address, and an address always means its owner

@@ -20,6 +20,8 @@ export const useSaveProfile = () =>
   useMutation({
     mutationFn: ({ id, body }: { id: number; body: ProfileBody }) =>
       userService.update(id, body),
+    // the body may hold a password, which must not stay in the cache
+    gcTime: 0,
   });
 
 export const useChangePassword = () =>

@@ -83,8 +83,8 @@ class UserServiceTest {
         when(userRepository.saveAndFlush(user)).thenReturn(user);
         when(userMapper.toDto(user)).thenReturn(new UserResponse(7L, "Alexandra", "Smith", "alex", "new@example.com"));
 
-        UserResponse response =
-                service.updateProfile(7L, new UpdateUserRequest(" Alexandra ", " Smith ", " new@example.com "));
+        UserResponse response = service.updateProfile(
+                7L, new UpdateUserRequest(" Alexandra ", " Smith ", " new@example.com ", "unchanged"));
 
         assertThat(response.getEmail()).isEqualTo("new@example.com");
         assertThat(user.getFirstName()).isEqualTo("Alexandra");
@@ -98,12 +98,13 @@ class UserServiceTest {
     @Test
     void rejectsEmailUsedByAnotherAccountWithAFieldError() {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
-        User user = user(7L, "alex", "old@example.com", "hash");
+        User user = user(7L, "alex", "old@example.com", passwordEncoder.encode("my-password"));
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("taken@example.com", 7L))
                 .thenReturn(true);
 
-        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "taken@example.com")))
+        assertThatThrownBy(() -> service.updateProfile(
+                        7L, new UpdateUserRequest("Alex", "Smith", "taken@example.com", "my-password")))
                 .isInstanceOfSatisfying(DuplicateResourceException.class, error -> {
                     assertThat(error.getMessage()).isEqualTo("Email is already in use");
                     assertThat(error.getFieldErrors()).containsEntry("email", "Email is already in use");
@@ -119,7 +120,7 @@ class UserServiceTest {
         when(userRepository.saveAndFlush(user)).thenReturn(user);
         when(userMapper.toDto(user)).thenReturn(new UserResponse(7L, "Alex", "Smith", "alex", "alex@example.com"));
 
-        service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "alex@example.com"));
+        service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "alex@example.com", null));
 
         verify(userRepository, never()).existsByEmailIgnoreCaseAndIdNot(any(), any());
         assertThat(user.getEmail()).isEqualTo("alex@example.com");
@@ -128,14 +129,15 @@ class UserServiceTest {
     @Test
     void aRacingDuplicateEmailIsLoggedWithoutTheAddress(CapturedOutput output) {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
-        User user = user(7L, "alex", "old@example.com", "hash");
+        User user = user(7L, "alex", "old@example.com", passwordEncoder.encode("my-password"));
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         SQLException sqlException = new SQLException("Key (email)=(new@example.com) already exists.", "23505");
         when(userRepository.saveAndFlush(user))
                 .thenThrow(new DataIntegrityViolationException(
                         "unique", new ConstraintViolationException("unique", sqlException, "users_email_lower_key")));
 
-        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+        assertThatThrownBy(() -> service.updateProfile(
+                        7L, new UpdateUserRequest("Alex", "Smith", "new@example.com", "my-password")))
                 .isInstanceOf(DuplicateResourceException.class);
 
         assertThat(output.getAll()).contains("users_email_lower_key").doesNotContain("new@example.com");
@@ -145,7 +147,7 @@ class UserServiceTest {
     @ValueSource(strings = {"users_email_key", "users_email_lower_key"})
     void translatesAnEmailUniqueConstraintRaceToTheSameFieldConflict(String constraint) {
         when(currentUserService.getCurrentUserId()).thenReturn(7L);
-        User user = user(7L, "alex", "old@example.com", "hash");
+        User user = user(7L, "alex", "old@example.com", passwordEncoder.encode("my-password"));
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L))
                 .thenReturn(false);
@@ -155,17 +157,44 @@ class UserServiceTest {
         when(userRepository.saveAndFlush(user))
                 .thenThrow(new DataIntegrityViolationException("unique", constraintViolation));
 
-        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+        assertThatThrownBy(() -> service.updateProfile(
+                        7L, new UpdateUserRequest("Alex", "Smith", "new@example.com", "my-password")))
                 .isInstanceOfSatisfying(
                         DuplicateResourceException.class,
                         error -> assertThat(error.getFieldErrors()).containsEntry("email", "Email is already in use"));
     }
 
     @Test
+    void theAddressChangesOnlyWithThePassword() {
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
+        User user = user(7L, "alex", "old@example.com", passwordEncoder.encode("my-password"));
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() ->
+                        service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com", null)))
+                .isInstanceOfSatisfying(
+                        BadRequestException.class,
+                        error -> assertThat(error.getFieldErrors())
+                                .containsEntry("currentPassword", "Enter your password to change your email address"));
+        assertThatThrownBy(() ->
+                        service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com", "a-guess")))
+                .isInstanceOfSatisfying(
+                        BadRequestException.class,
+                        error -> assertThat(error.getFieldErrors())
+                                .containsEntry("currentPassword", "Current password is incorrect"));
+
+        assertThat(user.getEmail()).isEqualTo("old@example.com");
+        // before anything is said about who else has the address
+        verify(userRepository, never()).existsByEmailIgnoreCaseAndIdNot(any(), any());
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void anotherUsersIdReturnsNotFound() {
         when(currentUserService.getCurrentUserId()).thenReturn(8L);
 
-        assertThatThrownBy(() -> service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com")))
+        assertThatThrownBy(() ->
+                        service.updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "new@example.com", null)))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(userRepository, never()).findById(any());
     }
@@ -180,22 +209,22 @@ class UserServiceTest {
 
     @Test
     void updateProfileValidatesNamesAndEmail() {
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("", "Smith", "valid@example.com")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("", "Smith", "valid@example.com", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("firstName");
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("A".repeat(51), "Smith", "valid@example.com")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("A".repeat(51), "Smith", "valid@example.com", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("firstName");
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "", "valid@example.com")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "", "valid@example.com", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("lastName");
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "S".repeat(51), "valid@example.com")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "S".repeat(51), "valid@example.com", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("lastName");
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "Smith", "not-an-email")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "Smith", "not-an-email", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("email");
-        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "Smith", "a".repeat(250) + "@x.com")))
+        assertThat(VALIDATOR.validate(new UpdateUserRequest("Alex", "Smith", "a".repeat(250) + "@x.com", null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .contains("email");
     }
@@ -206,9 +235,10 @@ class UserServiceTest {
         ObjectMapper mapper = new ObjectMapper();
         UpdateUserRequest request = mapper.readValue("""
                 {"firstName":"Updated","lastName":"Name","email":"new@example.com",
-                 "username":"attacker","hashedPassword":"replacement"}
+                 "username":"attacker","hashedPassword":"replacement","currentPassword":"my-password"}
                 """, UpdateUserRequest.class);
-        User user = user(7L, "alex", "old@example.com", "keep-this-hash");
+        String hash = passwordEncoder.encode("my-password");
+        User user = user(7L, "alex", "old@example.com", hash);
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("new@example.com", 7L))
                 .thenReturn(false);
@@ -218,10 +248,10 @@ class UserServiceTest {
         service.updateProfile(7L, request);
 
         assertThat(user.getUsername()).isEqualTo("alex");
-        assertThat(user.getHashedPassword()).isEqualTo("keep-this-hash");
+        assertThat(user.getHashedPassword()).isEqualTo(hash);
         assertThat(request.getClass().getRecordComponents())
                 .extracting("name")
-                .containsExactly("firstName", "lastName", "email");
+                .containsExactly("firstName", "lastName", "email", "currentPassword");
     }
 
     @Test
