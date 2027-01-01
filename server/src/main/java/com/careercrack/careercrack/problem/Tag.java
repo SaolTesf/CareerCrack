@@ -20,7 +20,7 @@ public class Tag {
     @Column(name = "id", unique = true, updatable = false)
     private Long id;
 
-    @Column(name = "name", unique = true)
+    @Column(name = "name")
     @NotNull
     @Size(max = 50)
     private String name;
@@ -28,4 +28,8 @@ public class Tag {
     // one of the standard tags, which everybody sees. Only a migration sets it
     @Column(name = "is_default", insertable = false, updatable = false)
     private boolean isDefault;
+
+    // whose tag it is; the standard ones are nobody's. Only an insert sets it (TagRepository.insertIfAbsent)
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
 }

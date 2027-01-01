@@ -35,8 +35,9 @@ public class TagService {
     }
 
     /**
-     * The tag with this name, created if it does not exist yet. Case and extra spaces do not matter:
-     * " Dynamic   PROGRAMMING " finds (or creates) "dynamic programming". New tags are saved in lower case.
+     * The tag with this name: a standard one, or the signed-in user's own, created if they do not have it yet. Case and
+     * extra spaces do not matter: " Dynamic   PROGRAMMING " finds (or creates) "dynamic programming". New tags are saved
+     * in lower case.
      */
     @Transactional
     public Tag findOrCreate(String name) {
@@ -44,14 +45,15 @@ public class TagService {
         if (normalized == null) {
             throw new BadRequestException("Tag name cannot be blank");
         }
-        // Look first: the seed data has tags such as "Hash Table", and a new row "hash table" would sit next to it
-        // (the unique index is case-sensitive) and make every later lookup find two.
-        return tagRepository.findByNameIgnoreCase(normalized).orElseGet(() -> {
+        Long userId = currentUserService.getCurrentUserId();
+        // Look first: the standard tags have capitals, such as "Hash Table", and a user needs no "hash table" of their
+        // own next to one.
+        return tagRepository.findUsable(normalized, userId).stream().findFirst().orElseGet(() -> {
             // Does nothing if another request saved the same tag a moment ago (see TagRepository.insertIfAbsent),
             // so the lookup after it finds the tag either way.
-            tagRepository.insertIfAbsent(normalized);
-            return tagRepository
-                    .findByNameIgnoreCase(normalized)
+            tagRepository.insertIfAbsent(normalized, userId);
+            return tagRepository.findUsable(normalized, userId).stream()
+                    .findFirst()
                     .orElseThrow(() ->
                             new IllegalStateException("Tag '" + normalized + "' was not found after it was saved"));
         });

@@ -67,6 +67,44 @@ class TagPrivacyTest extends FlowTest {
         assertThat(tagsOf(user)).containsExactlyInAnyOrderElementsOf(STANDARD);
     }
 
+    @Test
+    void whatTwoPeopleTypeAreTwoTags() throws Exception {
+        Account first = register();
+        Account second = register();
+        String typed = "same words " + uniqueName();
+
+        createProblem(first, typed, "graph");
+        createProblem(second, typed, "graph");
+
+        // a row each for what they typed, and one for all of a standard tag
+        assertThat(idOf(first, typed)).isNotEqualTo(idOf(second, typed));
+        assertThat(idOf(first, "Graph")).isEqualTo(idOf(second, "Graph"));
+    }
+
+    @Test
+    void whatSomebodyTypedGoesWithTheirAccount() throws Exception {
+        Account user = register();
+        String kept = "on a problem " + uniqueName();
+        String removed = "taken off again " + uniqueName();
+        long problem = createProblem(user, kept, removed);
+        send(user, delete("/api/problems/{id}/tags", problem).param("name", removed))
+                .andExpect(status().isOk());
+
+        sendJson(user, post("/api/users/me/delete"), """
+                {"password":"%s"}""".formatted(PASSWORD)).andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("SELECT count(*) FROM careercrack.tags WHERE name IN (?, ?)")
+                        .params(kept, removed)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    private long idOf(Account user, String tag) throws Exception {
+        List<Number> ids = read(fetch(user, "/api/tags"), "$[?(@.name == '%s')].id".formatted(tag));
+        return ids.getFirst().longValue();
+    }
+
     private static List<String> withStandard(String typed) {
         return java.util.stream.Stream.concat(STANDARD.stream(), java.util.stream.Stream.of(typed))
                 .toList();

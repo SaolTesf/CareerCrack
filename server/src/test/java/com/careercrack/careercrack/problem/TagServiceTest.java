@@ -14,7 +14,6 @@ import com.careercrack.careercrack.problem.dto.TagResponse;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +40,7 @@ class TagServiceTest {
     @BeforeEach
     void setUp() {
         service = new TagService(tagRepository, tagMapper, currentUserService);
+        when(currentUserService.getCurrentUserId()).thenReturn(7L);
     }
 
     private static Tag tag(String name) {
@@ -54,17 +54,17 @@ class TagServiceTest {
     @Test
     void findOrCreateReturnsAnExistingTagWithoutInsertingAnything() {
         Tag existing = tag("Hash Table");
-        when(tagRepository.findByNameIgnoreCase("hash table")).thenReturn(Optional.of(existing));
+        when(tagRepository.findUsable("hash table", 7L)).thenReturn(List.of(existing));
 
         assertThat(service.findOrCreate("Hash Table")).isSameAs(existing);
 
-        verify(tagRepository, never()).insertIfAbsent(any(String.class));
+        verify(tagRepository, never()).insertIfAbsent(any(), any());
     }
 
     @Test
     void caseAndExtraSpacesDoNotMatter() {
         Tag existing = tag("Dynamic Programming");
-        when(tagRepository.findByNameIgnoreCase("dynamic programming")).thenReturn(Optional.of(existing));
+        when(tagRepository.findUsable("dynamic programming", 7L)).thenReturn(List.of(existing));
 
         assertThat(service.findOrCreate("  Dynamic   PROGRAMMING ")).isSameAs(existing);
     }
@@ -72,26 +72,26 @@ class TagServiceTest {
     @Test
     void aMissingTagIsInsertedInLowerCaseAndThenFound() {
         Tag created = tag("graph");
-        when(tagRepository.findByNameIgnoreCase("graph")).thenReturn(Optional.empty(), Optional.of(created));
+        when(tagRepository.findUsable("graph", 7L)).thenReturn(List.of(), List.of(created));
 
         assertThat(service.findOrCreate("Graph")).isSameAs(created);
 
-        verify(tagRepository).insertIfAbsent("graph");
+        verify(tagRepository).insertIfAbsent("graph", 7L);
     }
 
     @Test
     void aTagSavedByAnotherRequestAMomentEarlierIsStillFound() {
         // the insert does nothing (0 rows) because the other request won; the lookup after it finds that request's tag
         Tag theirs = tag("graph");
-        when(tagRepository.findByNameIgnoreCase("graph")).thenReturn(Optional.empty(), Optional.of(theirs));
-        when(tagRepository.insertIfAbsent("graph")).thenReturn(0);
+        when(tagRepository.findUsable("graph", 7L)).thenReturn(List.of(), List.of(theirs));
+        when(tagRepository.insertIfAbsent("graph", 7L)).thenReturn(0);
 
         assertThat(service.findOrCreate("graph")).isSameAs(theirs);
     }
 
     @Test
     void ifTheTagCannotBeFoundEvenAfterTheInsertTheFailureIsClear() {
-        when(tagRepository.findByNameIgnoreCase("graph")).thenReturn(Optional.empty());
+        when(tagRepository.findUsable("graph", 7L)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.findOrCreate("graph"))
                 .isInstanceOf(IllegalStateException.class)
@@ -103,14 +103,14 @@ class TagServiceTest {
         assertThatThrownBy(() -> service.findOrCreate("   ")).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> service.findOrCreate(null)).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> service.findOrCreate("x".repeat(51))).isInstanceOf(BadRequestException.class);
-        verify(tagRepository, never()).insertIfAbsent(any(String.class));
+        verify(tagRepository, never()).insertIfAbsent(any(), any());
     }
 
     @Test
     void aNameOfExactlyFiftyCharactersIsAccepted() {
         String fifty = "x".repeat(50);
         Tag existing = tag(fifty);
-        when(tagRepository.findByNameIgnoreCase(fifty)).thenReturn(Optional.of(existing));
+        when(tagRepository.findUsable(fifty, 7L)).thenReturn(List.of(existing));
 
         assertThat(service.findOrCreate(fifty)).isSameAs(existing);
     }
@@ -121,14 +121,14 @@ class TagServiceTest {
     void resolveKeepsTheOrderAndDropsBlanksAndRepeatsInAnyCase() {
         Tag graph = tag("graph");
         Tag dp = tag("dp");
-        when(tagRepository.findByNameIgnoreCase("graph")).thenReturn(Optional.of(graph));
-        when(tagRepository.findByNameIgnoreCase("dp")).thenReturn(Optional.of(dp));
+        when(tagRepository.findUsable("graph", 7L)).thenReturn(List.of(graph));
+        when(tagRepository.findUsable("dp", 7L)).thenReturn(List.of(dp));
 
         List<Tag> tags = service.resolve(Arrays.asList("Graph", "graph ", "", "   ", null, "DP"));
 
         assertThat(tags).containsExactly(graph, dp);
-        verify(tagRepository).findByNameIgnoreCase("graph");
-        verify(tagRepository).findByNameIgnoreCase("dp");
+        verify(tagRepository).findUsable("graph", 7L);
+        verify(tagRepository).findUsable("dp", 7L);
     }
 
     @Test
@@ -143,7 +143,7 @@ class TagServiceTest {
         List<String> twenty = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             twenty.add("tag" + i);
-            when(tagRepository.findByNameIgnoreCase("tag" + i)).thenReturn(Optional.of(tag("tag" + i)));
+            when(tagRepository.findUsable("tag" + i, 7L)).thenReturn(List.of(tag("tag" + i)));
         }
         assertThat(service.resolve(twenty)).hasSize(20);
 
@@ -160,7 +160,7 @@ class TagServiceTest {
         for (int i = 0; i < 30; i++) {
             names.add("same");
         }
-        when(tagRepository.findByNameIgnoreCase("same")).thenReturn(Optional.of(tag("same")));
+        when(tagRepository.findUsable("same", 7L)).thenReturn(List.of(tag("same")));
 
         assertThat(service.resolve(names)).hasSize(1);
     }
