@@ -135,6 +135,18 @@ class XlsxImportReaderTest {
     }
 
     @Test
+    void aNumberTooLargeToBeADateStaysANumber() throws IOException {
+        byte[] bytes = file(sheet -> {
+            row(sheet, 0, "Company", "Role title", "Applied date");
+            Cell cell = row(sheet, 1, "Acme", "Engineer").createCell(2);
+            cell.setCellValue(3_000_000); // past the year 9999
+            cell.setCellStyle(format(sheet.getWorkbook(), "yyyy-mm-dd"));
+        });
+
+        assertThat(rows(bytes).getFirst().getAppliedDate()).isEqualTo("3000000");
+    }
+
+    @Test
     void readsDatesFromAWorkbookThatCountsFrom1904() throws IOException {
         XSSFWorkbook workbook = new XSSFWorkbook();
         workbook.getCTWorkbook().getWorkbookPr().setDate1904(true);
