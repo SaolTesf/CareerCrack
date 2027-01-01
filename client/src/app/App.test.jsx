@@ -40,16 +40,16 @@ it("takes signed-in visitors from the front page to their home page", () => {
   expect(window.location.pathname).toBe("/home");
 });
 
-it("opens the sign-up form from the landing page", () => {
+it("opens the sign-up form from the landing page", async () => {
   openAt("/");
-  userEvent.click(header().getByRole("link", { name: "Sign up" }));
+  await userEvent.click(header().getByRole("link", { name: "Sign up" }));
 
   expect(screen.getByPlaceholderText("first name")).toBeInTheDocument();
 });
 
-it("opens the login form from the landing page", () => {
+it("opens the login form from the landing page", async () => {
   openAt("/");
-  userEvent.click(header().getByRole("link", { name: "Log in" }));
+  await userEvent.click(header().getByRole("link", { name: "Log in" }));
 
   expect(screen.getByPlaceholderText("username/email")).toBeInTheDocument();
   expect(screen.queryByPlaceholderText("first name")).not.toBeInTheDocument();

@@ -82,10 +82,10 @@ it("adds a problem typed in the first row, and opens it", async () => {
   await openPage();
   const title = screen.getByRole("textbox", { name: "New problem title" });
 
-  userEvent.type(title, "abc{enter}");
+  await userEvent.type(title, "abc{Enter}");
   await wait(20);
-  userEvent.clear(title);
-  userEvent.type(title, "  Word Ladder  {enter}");
+  await userEvent.clear(title);
+  await userEvent.type(title, "  Word Ladder  {Enter}");
 
   expect(await screen.findByText("Word Ladder")).toBeInTheDocument();
   expect(api.sent("POST /problems")).toHaveLength(1);
@@ -108,15 +108,15 @@ it("saves a title edited in the table, and not one left with Escape", async () =
   });
   await openPage();
 
-  userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
-  userEvent.type(screen.getByDisplayValue("Two Sum"), " draft{esc}");
+  await userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
+  await userEvent.type(screen.getByDisplayValue("Two Sum"), " draft{Escape}");
   await wait(20);
   expect(api.sent("PUT /problems/1")).toHaveLength(0);
 
-  userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
+  await userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
   const field = screen.getByDisplayValue("Two Sum");
-  userEvent.clear(field);
-  userEvent.type(field, "Two Sum II{enter}");
+  await userEvent.clear(field);
+  await userEvent.type(field, "Two Sum II{Enter}");
 
   expect(await screen.findByText("Two Sum II")).toBeInTheDocument();
   expect(api.sent("PUT /problems/1")[0].body).toEqual({
@@ -144,23 +144,23 @@ it.each([
   await openPage();
 
   if (what.startsWith("a title")) {
-    userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
+    await userEvent.click(screen.getByRole("button", { name: "Two Sum" }));
     const field = screen.getByDisplayValue("Two Sum");
-    userEvent.clear(field);
-    userEvent.type(field, "Two{enter}");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Two{Enter}");
   } else {
-    expand("Two Sum");
-    userEvent.type(screen.getByPlaceholderText("https://"), "ftp://x");
-    userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await expand("Two Sum");
+    await userEvent.type(screen.getByPlaceholderText("https://"), "ftp://x");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
   }
 
   expect(await screen.findByText(message)).toBeInTheDocument();
   expect(api.sent("PUT /problems/1")).toHaveLength(0);
 });
 
-const changeStatus = (title, status) => {
-  userEvent.click(row(title).getByRole("button", { name: "To do" }));
-  userEvent.selectOptions(
+const changeStatus = async (title, status) => {
+  await userEvent.click(row(title).getByRole("button", { name: "To do" }));
+  await userEvent.selectOptions(
     screen.getByText(title).closest("tr").querySelector("select"),
     status,
   );
@@ -172,7 +172,7 @@ it("puts a change back, and says why, when the server refuses it", async () => {
   });
   await openPage();
 
-  changeStatus("Two Sum", "SOLVED");
+  await changeStatus("Two Sum", "SOLVED");
 
   expect(await screen.findByText("Could not save that")).toBeInTheDocument();
   expect(
@@ -186,7 +186,7 @@ it("takes away a problem that is gone when a change to it is saved", async () =>
   });
   await openPage();
 
-  changeStatus("Two Sum", "SOLVED");
+  await changeStatus("Two Sum", "SOLVED");
 
   await waitFor(() =>
     expect(screen.queryByText("Two Sum")).not.toBeInTheDocument(),
@@ -194,9 +194,13 @@ it("takes away a problem that is gone when a change to it is saved", async () =>
   expect(screen.queryByText("Problem not found")).not.toBeInTheDocument();
 });
 
-const deleteProblem = (title) => {
-  userEvent.click(row(title).getByRole("button", { name: "Delete problem" }));
-  userEvent.click(row(title).getByRole("button", { name: "Delete problem" }));
+const deleteProblem = async (title) => {
+  await userEvent.click(
+    row(title).getByRole("button", { name: "Delete problem" }),
+  );
+  await userEvent.click(
+    row(title).getByRole("button", { name: "Delete problem" }),
+  );
 };
 
 it.each([
@@ -206,11 +210,11 @@ it.each([
   const api = server([twoSum, lru], { "DELETE /problems/1": reply(status) });
   await openPage();
 
-  userEvent.click(
+  await userEvent.click(
     row("Two Sum").getByRole("button", { name: "Delete problem" }),
   );
   expect(api.sent("DELETE /problems/1")).toHaveLength(0);
-  userEvent.click(
+  await userEvent.click(
     row("Two Sum").getByRole("button", { name: "Delete problem" }),
   );
 
@@ -230,7 +234,7 @@ it("puts a problem back when it cannot be deleted", async () => {
   });
   await openPage();
 
-  deleteProblem("Two Sum");
+  await deleteProblem("Two Sum");
 
   expect(await screen.findByText("Could not delete that")).toBeInTheDocument();
   expect(screen.getByText("Two Sum")).toBeInTheDocument();
@@ -243,20 +247,22 @@ it("adds a tag once, whatever its case, and removes tags", async () => {
     "DELETE /problems/1/tags": () => (saved = { ...saved, tags: ["graphs"] }),
   });
   await openPage();
-  expand("Two Sum");
+  await expand("Two Sum");
   const input = screen.getByPlaceholderText("Add a tag, press Enter");
 
-  userEvent.type(input, "ARRAYS{enter}");
+  await userEvent.type(input, "ARRAYS{Enter}");
   await wait(20);
   expect(api.sent("PUT /problems/1")).toHaveLength(0);
-  userEvent.type(input, "graphs{enter}");
+  await userEvent.type(input, "graphs{Enter}");
   await waitFor(() => expect(api.sent("GET /tags")).toHaveLength(2));
   expect(api.sent("PUT /problems/1")[0].body.tags).toEqual([
     "arrays",
     "graphs",
   ]);
 
-  userEvent.click(screen.getByRole("button", { name: "Remove tag arrays" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Remove tag arrays" }),
+  );
 
   await waitFor(() => expect(api.sent("GET /tags")).toHaveLength(3));
   expect(api.sent("DELETE /problems/1/tags")[0].query).toEqual({
@@ -273,9 +279,11 @@ it("reads the problem again when the tag to remove is gone", async () => {
     "GET /problems/1": problem(1, "Two Sum", { tags: ["hashing"] }),
   });
   await openPage();
-  expand("Two Sum");
+  await expand("Two Sum");
 
-  userEvent.click(screen.getByRole("button", { name: "Remove tag arrays" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Remove tag arrays" }),
+  );
 
   expect(
     await screen.findByRole("button", { name: "Remove tag hashing" }),
@@ -294,29 +302,36 @@ it("filters, sorts and pages the problems, going back to the first page on a new
   server(many);
   await openPage("Problem 01");
   expect(screen.getByText("Showing 1 to 10 of 12")).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText("Showing 11 to 12 of 12")).toBeInTheDocument();
 
-  userEvent.type(screen.getByRole("textbox", { name: "Search problems" }), "0");
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Search problems" }),
+    "0",
+  );
   expect(screen.getByText("Showing 1 to 10 of 10")).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-  userEvent.type(
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await userEvent.type(
     screen.getByRole("textbox", { name: "Search problems" }),
     "heap",
   );
   expect(titles()).toEqual(["Problem 11"]);
-  userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
-  userEvent.click(screen.getByRole("columnheader", { name: "Difficulty" }));
-  userEvent.click(screen.getByRole("columnheader", { name: /^Difficulty/ }));
+  await userEvent.click(
+    screen.getByRole("columnheader", { name: "Difficulty" }),
+  );
+  await userEvent.click(
+    screen.getByRole("columnheader", { name: /^Difficulty/ }),
+  );
   expect(titles().slice(0, 2)).toEqual(["Problem 12", "Problem 11"]);
 
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     screen.getByRole("combobox", { name: "Filter by status" }),
     "SOLVED",
   );
   expect(titles()).toEqual(["Problem 12"]);
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     screen.getByRole("combobox", { name: "Filter by difficulty" }),
     "easy",
   );
@@ -331,9 +346,9 @@ it("steps back when the last page empties", async () => {
   );
   server(many, { "DELETE /problems/11": reply(204) });
   await openPage("Problem 01");
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
-  deleteProblem("Problem 11");
+  await deleteProblem("Problem 11");
 
   expect(await screen.findByText("Problem 01")).toBeInTheDocument();
   expect(screen.getByText("Showing 1 to 10 of 10")).toBeInTheDocument();

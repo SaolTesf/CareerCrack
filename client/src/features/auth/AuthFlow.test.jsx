@@ -11,10 +11,13 @@ const homeRoutes = {
   "GET /documents": [],
 };
 
-const logIn = (identifier, password) => {
-  userEvent.type(screen.getByPlaceholderText("username/email"), identifier);
-  userEvent.type(screen.getByPlaceholderText("password"), password);
-  userEvent.click(screen.getByRole("button", { name: "Log In" }));
+const logIn = async (identifier, password) => {
+  await userEvent.type(
+    screen.getByPlaceholderText("username/email"),
+    identifier,
+  );
+  await userEvent.type(screen.getByPlaceholderText("password"), password);
+  await userEvent.click(screen.getByRole("button", { name: "Log In" }));
 };
 
 it("logs in and sends the new token with what follows", async () => {
@@ -24,7 +27,7 @@ it("logs in and sends the new token with what follows", async () => {
   });
   openApp("/login?mode=login");
 
-  logIn("sam", "correct-horse");
+  await logIn("sam", "correct-horse");
 
   expect(
     await screen.findByRole("heading", { level: 1, name: /Sam/ }),
@@ -46,7 +49,7 @@ it("says why a login was refused and stays signed out", async () => {
   });
   openApp("/login?mode=login");
 
-  logIn("sam", "wrong-password");
+  await logIn("sam", "wrong-password");
 
   expect(
     await screen.findByText("Invalid username or password"),
@@ -63,7 +66,7 @@ it("logs out on the server and in this browser", async () => {
   });
   openApp("/settings");
 
-  userEvent.click(await screen.findByRole("button", { name: "Log out" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
   await waitFor(() => expect(window.location.pathname).toBe("/login"));
   expect(localStorage.getItem("authToken")).toBeNull();

@@ -36,9 +36,9 @@ it("shows no editor without a language", () => {
   ).not.toBeInTheDocument();
 });
 
-it("reports the picked language", () => {
+it("reports the picked language", async () => {
   const { onLanguageChange } = setup();
-  userEvent.selectOptions(screen.getByLabelText("Language"), "Python");
+  await userEvent.selectOptions(screen.getByLabelText("Language"), "Python");
   expect(onLanguageChange).toHaveBeenCalledWith("python");
 });
 

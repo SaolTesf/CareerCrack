@@ -46,10 +46,10 @@ const row = (name) => screen.getByRole("cell", { name }).closest("tr");
 const drawer = () => within(screen.getByRole("complementary"));
 const dialog = (name) => within(screen.getByRole("dialog", { name }));
 // the delete buttons ask twice: once on the button, once in the browser
-const confirmDelete = (within) => {
+const confirmDelete = async (within) => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  userEvent.click(within.getByRole("button", { name: "Delete" }));
-  userEvent.click(within.getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(within.getByRole("button", { name: "Delete" }));
+  await userEvent.click(within.getByRole("button", { name: "Confirm?" }));
 };
 
 it("lists the companies, and links only web addresses", async () => {
@@ -75,11 +75,11 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   openApp("/companies");
   await screen.findByRole("cell", { name: "Acme" });
 
-  userEvent.click(screen.getByRole("columnheader", { name: /^Name/ }));
+  await userEvent.click(screen.getByRole("columnheader", { name: /^Name/ }));
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(2));
   expect(api.sent("GET /companies")[1].query.ascending).toBe("false");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("columnheader", { name: /^Industry/ }),
   );
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(3));
@@ -89,7 +89,7 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   });
 
   // the website column does not sort
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("columnheader", { name: /^Website/ }),
   );
   expect(api.sent("GET /companies")).toHaveLength(3);
@@ -112,11 +112,11 @@ it("asks for the page and number of rows chosen below the table", async () => {
   openApp("/companies");
   await screen.findByText("25 results");
 
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(2));
   expect(api.sent("GET /companies")[1].query.page).toBe("1");
 
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     screen.getByRole("combobox", { name: /^Rows/ }),
     "50",
   );
@@ -132,12 +132,15 @@ it("filters the companies on the page", async () => {
   openApp("/companies");
   await screen.findByRole("cell", { name: "Acme" });
 
-  userEvent.type(screen.getByPlaceholderText("Search this page"), "boston");
+  await userEvent.type(
+    screen.getByPlaceholderText("Search this page"),
+    "boston",
+  );
 
   expect(screen.queryByRole("cell", { name: "Acme" })).not.toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "Globex" })).toBeInTheDocument();
 
-  userEvent.type(screen.getByPlaceholderText("Search this page"), "x");
+  await userEvent.type(screen.getByPlaceholderText("Search this page"), "x");
   expect(screen.getByText("No matching companies")).toBeInTheDocument();
 });
 
@@ -148,12 +151,12 @@ it("adds a company with its empty fields left empty", async () => {
   openApp("/companies");
   await screen.findByRole("cell", { name: "Acme" });
 
-  userEvent.click(screen.getByRole("button", { name: "Add company" }));
-  userEvent.type(
+  await userEvent.click(screen.getByRole("button", { name: "Add company" }));
+  await userEvent.type(
     dialog("Add company").getByLabelText("Company name"),
     "  Initech ",
   );
-  userEvent.click(screen.getByRole("button", { name: "Save company" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save company" }));
 
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(2));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -182,12 +185,12 @@ it.each([
     openApp("/companies");
     await screen.findByRole("cell", { name: "Acme" });
 
-    userEvent.click(screen.getByRole("button", { name: "Add company" }));
-    userEvent.type(
+    await userEvent.click(screen.getByRole("button", { name: "Add company" }));
+    await userEvent.type(
       dialog("Add company").getByLabelText("Company name"),
       "Acme",
     );
-    userEvent.click(screen.getByRole("button", { name: "Save company" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save company" }));
 
     expect(
       await screen.findByText("A company with this name already exists"),
@@ -203,15 +206,17 @@ it("opens a company, and shows what was changed in it", async () => {
     }),
   );
   openApp("/companies");
-  userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
+  await userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
   expect(await drawer().findByText("Dana")).toBeInTheDocument();
   expect(drawer().getByText("Met at a fair")).toBeInTheDocument();
 
-  userEvent.click(within(row("Acme")).getByRole("button", { name: "Edit" }));
+  await userEvent.click(
+    within(row("Acme")).getByRole("button", { name: "Edit" }),
+  );
   const location = dialog("Edit company").getByLabelText("Location");
-  userEvent.clear(location);
-  userEvent.type(location, "Denver");
-  userEvent.click(screen.getByRole("button", { name: "Save company" }));
+  await userEvent.clear(location);
+  await userEvent.type(location, "Denver");
+  await userEvent.click(screen.getByRole("button", { name: "Save company" }));
 
   expect(await drawer().findByText("Denver")).toBeInTheDocument();
   expect(api.sent("PUT /companies/1")[0].body.location).toBe("Denver");
@@ -231,17 +236,17 @@ it("adds a contact to the open company", async () => {
     routes({ "POST /contacts": reply(201, { ...dana, id: 8, name: "Lee" }) }),
   );
   openApp("/companies");
-  userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
+  await userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
   await drawer().findByText("Dana");
 
-  userEvent.click(drawer().getByRole("button", { name: "Add contact" }));
+  await userEvent.click(drawer().getByRole("button", { name: "Add contact" }));
   const form = dialog("Add contact");
   // the company is the open one, so the form does not ask for it
   expect(
     form.queryByPlaceholderText("Search or type a company"),
   ).not.toBeInTheDocument();
-  userEvent.type(form.getByLabelText("Name"), "Lee");
-  userEvent.click(form.getByRole("button", { name: "Save contact" }));
+  await userEvent.type(form.getByLabelText("Name"), "Lee");
+  await userEvent.click(form.getByRole("button", { name: "Save contact" }));
 
   await waitFor(() =>
     expect(api.sent("GET /companies/1/contacts")).toHaveLength(2),
@@ -265,14 +270,14 @@ it("edits and deletes a contact of the open company", async () => {
     }),
   );
   openApp("/companies");
-  userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
+  await userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
   await drawer().findByText("Dana");
 
-  userEvent.click(drawer().getByRole("button", { name: "Edit" }));
+  await userEvent.click(drawer().getByRole("button", { name: "Edit" }));
   const role = dialog("Edit contact").getByLabelText("Role");
   expect(role).toHaveValue("Recruiter");
-  userEvent.type(role, " lead");
-  userEvent.click(screen.getByRole("button", { name: "Save contact" }));
+  await userEvent.type(role, " lead");
+  await userEvent.click(screen.getByRole("button", { name: "Save contact" }));
   await waitFor(() =>
     expect(api.sent("GET /companies/1/contacts")).toHaveLength(2),
   );
@@ -281,7 +286,7 @@ it("edits and deletes a contact of the open company", async () => {
     contactRole: "Recruiter lead",
   });
 
-  confirmDelete(drawer());
+  await confirmDelete(drawer());
   await waitFor(() =>
     expect(api.sent("GET /companies/1/contacts")).toHaveLength(3),
   );
@@ -291,10 +296,10 @@ it("edits and deletes a contact of the open company", async () => {
 it("deletes the open company and closes it", async () => {
   const api = fakeApi(routes({ "DELETE /companies/1": reply(204) }));
   openApp("/companies");
-  userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
+  await userEvent.click(await screen.findByRole("cell", { name: "Acme" }));
   await drawer().findByText("Dana");
 
-  confirmDelete(within(row("Acme")));
+  await confirmDelete(within(row("Acme")));
 
   await waitFor(() => expect(api.sent("GET /companies")).toHaveLength(2));
   expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
@@ -305,6 +310,6 @@ it("shows why the list could not be loaded until it is dismissed", async () => {
   openApp("/companies");
 
   expect(await screen.findByText("Database is down")).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "×" }));
+  await userEvent.click(screen.getByRole("button", { name: "×" }));
   expect(screen.queryByText("Database is down")).not.toBeInTheDocument();
 });

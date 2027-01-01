@@ -52,7 +52,9 @@ const load = (changes) => {
 
 const expand = async () => {
   await screen.findByText("Two Sum");
-  userEvent.click(screen.getByRole("button", { name: /expand|details/i }));
+  await userEvent.click(
+    screen.getByRole("button", { name: /expand|details/i }),
+  );
 };
 const saveButton = () => screen.getByRole("button", { name: "Save changes" });
 const editNotes = () =>
@@ -75,8 +77,8 @@ it("shows the saved code and language", async () => {
 it("saves a new language with the original code", async () => {
   load();
   await expand();
-  userEvent.selectOptions(screen.getByLabelText("Language"), "Go");
-  userEvent.click(saveButton());
+  await userEvent.selectOptions(screen.getByLabelText("Language"), "Go");
+  await userEvent.click(saveButton());
   await waitFor(() => expect(problemService.update).toHaveBeenCalled());
   expect(problemService.update).toHaveBeenCalledWith(
     1,
@@ -88,10 +90,10 @@ it("keeps the code when the status is changed in the table", async () => {
   load();
   await screen.findByText("Two Sum");
   const row = screen.getByText("Two Sum").closest("tr");
-  userEvent.click(
+  await userEvent.click(
     [...row.querySelectorAll("button")].find((b) => b.textContent === "To do"),
   );
-  userEvent.selectOptions(row.querySelector("select"), "SOLVED");
+  await userEvent.selectOptions(row.querySelector("select"), "SOLVED");
   await waitFor(() => expect(problemService.update).toHaveBeenCalled());
   expect(problemService.update).toHaveBeenCalledWith(
     1,
@@ -123,9 +125,9 @@ it("keeps the typed changes when saving fails", async () => {
   load();
   await expand();
   problemService.update.mockRejectedValue(new Error("Server is down"));
-  userEvent.selectOptions(screen.getByLabelText("Language"), "Go");
+  await userEvent.selectOptions(screen.getByLabelText("Language"), "Go");
   editNotes();
-  userEvent.click(saveButton());
+  await userEvent.click(saveButton());
   await screen.findByText("Server is down");
   expect(screen.getByLabelText("Language")).toHaveValue("go");
   expect(screen.getByPlaceholderText("Approach, complexity...")).toHaveValue(

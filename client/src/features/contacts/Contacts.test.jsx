@@ -64,7 +64,7 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   openApp("/contacts");
   await screen.findByRole("cell", { name: "Dana" });
 
-  userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
+  await userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
   await waitFor(() => expect(api.sent("GET /contacts")).toHaveLength(2));
   expect(api.sent("GET /contacts")[1].query).toMatchObject({
     sortBy: "company.name",
@@ -72,7 +72,7 @@ it("sorts by a column, and the other way when it is chosen again", async () => {
   });
 
   await screen.findByRole("cell", { name: "Dana" });
-  userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
+  await userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
   await waitFor(() => expect(api.sent("GET /contacts")).toHaveLength(3));
   expect(api.sent("GET /contacts")[2].query.ascending).toBe("false");
 });
@@ -89,12 +89,15 @@ it("adds a contact at a company picked from the search", async () => {
   openApp("/contacts");
   await screen.findByRole("cell", { name: "Dana" });
 
-  userEvent.click(screen.getByRole("button", { name: "Add contact" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add contact" }));
   const form = dialog("Add contact");
-  userEvent.type(form.getByPlaceholderText("Search or type a company"), "Glo");
-  userEvent.click(await form.findByRole("button", { name: /^Globex/ }));
-  userEvent.type(form.getByLabelText("Name"), "Sasha");
-  userEvent.click(form.getByRole("button", { name: "Save contact" }));
+  await userEvent.type(
+    form.getByPlaceholderText("Search or type a company"),
+    "Glo",
+  );
+  await userEvent.click(await form.findByRole("button", { name: /^Globex/ }));
+  await userEvent.type(form.getByLabelText("Name"), "Sasha");
+  await userEvent.click(form.getByRole("button", { name: "Save contact" }));
 
   await waitFor(() => expect(api.sent("GET /contacts")).toHaveLength(2));
   expect(api.sent("POST /contacts")[0].body).toMatchObject({
@@ -114,13 +117,15 @@ it("edits a contact, starting from its company", async () => {
   openApp("/contacts");
   await screen.findByRole("cell", { name: "Dana" });
 
-  userEvent.click(within(row("Dana")).getByRole("button", { name: "Edit" }));
+  await userEvent.click(
+    within(row("Dana")).getByRole("button", { name: "Edit" }),
+  );
   const form = dialog("Edit contact");
   expect(form.getByPlaceholderText("Search or type a company")).toHaveValue(
     "Acme",
   );
-  userEvent.type(form.getByLabelText("Phone"), "1");
-  userEvent.click(form.getByRole("button", { name: "Save contact" }));
+  await userEvent.type(form.getByLabelText("Phone"), "1");
+  await userEvent.click(form.getByRole("button", { name: "Save contact" }));
 
   await waitFor(() => expect(api.sent("GET /contacts")).toHaveLength(2));
   expect(api.sent("PUT /contacts/7")[0].body).toMatchObject({
@@ -140,9 +145,9 @@ it("says next to the field why a contact was refused", async () => {
   openApp("/contacts");
   await screen.findByRole("cell", { name: "Dana" });
 
-  userEvent.click(screen.getByRole("button", { name: "Add contact" }));
-  userEvent.type(dialog("Add contact").getByLabelText("Name"), " ");
-  userEvent.click(screen.getByRole("button", { name: "Save contact" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add contact" }));
+  await userEvent.type(dialog("Add contact").getByLabelText("Name"), " ");
+  await userEvent.click(screen.getByRole("button", { name: "Save contact" }));
 
   expect(await screen.findByText("Name is required")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -154,9 +159,11 @@ it("deletes a contact after asking twice", async () => {
   openApp("/contacts");
   await screen.findByRole("cell", { name: "Dana" });
 
-  userEvent.click(within(row("Dana")).getByRole("button", { name: "Delete" }));
+  await userEvent.click(
+    within(row("Dana")).getByRole("button", { name: "Delete" }),
+  );
   expect(api.sent("DELETE /contacts/7")).toHaveLength(0);
-  userEvent.click(
+  await userEvent.click(
     within(row("Dana")).getByRole("button", { name: "Confirm?" }),
   );
 

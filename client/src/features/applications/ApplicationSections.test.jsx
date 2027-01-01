@@ -79,12 +79,12 @@ beforeEach(() => signIn());
 
 const openSection = async (name) => {
   openApp("/applications/5");
-  userEvent.click(await screen.findByRole("button", { name }));
+  await userEvent.click(await screen.findByRole("button", { name }));
 };
-const confirmDelete = (scope) => {
+const confirmDelete = async (scope) => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  userEvent.click(scope.getByRole("button", { name: "Delete" }));
-  userEvent.click(scope.getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(scope.getByRole("button", { name: "Delete" }));
+  await userEvent.click(scope.getByRole("button", { name: "Confirm?" }));
 };
 
 it("counts the events and links only a web address for the job", async () => {
@@ -140,13 +140,13 @@ it("lists the events by time, and adds one", async () => {
     ),
   ).toEqual(["Offer deadline", "Phone screen"]);
 
-  userEvent.click(screen.getByRole("button", { name: "Add event" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add event" }));
   const form = within(screen.getByRole("dialog", { name: "Add event" }));
-  userEvent.type(form.getByRole("textbox", { name: "Title" }), "Onsite");
+  await userEvent.type(form.getByRole("textbox", { name: "Title" }), "Onsite");
   fireEvent.change(form.getByLabelText("Date and time"), {
     target: { value: "2026-12-20T10:30" },
   });
-  userEvent.click(form.getByRole("button", { name: "Save event" }));
+  await userEvent.click(form.getByRole("button", { name: "Save event" }));
 
   await waitFor(() =>
     expect(api.sent("GET /applications/5/events")).toHaveLength(2),
@@ -173,14 +173,16 @@ it("ticks an event off at once, back again when refused, and deletes it", async 
   await openSection("Events (2)");
   const done = await screen.findByRole("checkbox", { name: "Done" });
 
-  userEvent.click(done);
+  await userEvent.click(done);
   expect(await screen.findByText("Could not save that")).toBeInTheDocument();
   expect(done).not.toBeChecked();
   expect(api.sent("PATCH /events/7/complete")[0].query).toEqual({
     completed: "true",
   });
 
-  confirmDelete(within(screen.getByText("Phone screen").closest("article")));
+  await confirmDelete(
+    within(screen.getByText("Phone screen").closest("article")),
+  );
   await waitFor(() =>
     expect(api.sent("GET /applications/5/events")).toHaveLength(2),
   );
@@ -205,18 +207,18 @@ it("adds a note linked to an event", async () => {
     ascending: "false",
   });
 
-  userEvent.click(screen.getByRole("button", { name: "Add note" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add note" }));
   const form = within(screen.getByRole("dialog", { name: "Add note" }));
-  userEvent.type(form.getByRole("textbox", { name: "Title" }), "Debrief");
-  userEvent.selectOptions(
+  await userEvent.type(form.getByRole("textbox", { name: "Title" }), "Debrief");
+  await userEvent.selectOptions(
     form.getByRole("combobox", { name: /^Scheduled event/ }),
     "7",
   );
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     form.getByRole("combobox", { name: /^Self-rating/ }),
     "3",
   );
-  userEvent.click(form.getByRole("button", { name: "Save note" }));
+  await userEvent.click(form.getByRole("button", { name: "Save note" }));
 
   await waitFor(() =>
     expect(api.sent("GET /applications/5/activities")).toHaveLength(2),
@@ -250,25 +252,25 @@ it("edits and deletes a note, and turns the pages", async () => {
   await openSection("Notes");
   await screen.findByText("Prepare questions");
 
-  userEvent.click(
+  await userEvent.click(
     within(screen.getByRole("article")).getByRole("button", { name: "Edit" }),
   );
   const form = within(screen.getByRole("dialog", { name: "Edit note" }));
   expect(form.getByRole("textbox", { name: "Title" })).toHaveValue(
     "Prepare questions",
   );
-  userEvent.click(form.getByRole("button", { name: "Save note" }));
+  await userEvent.click(form.getByRole("button", { name: "Save note" }));
   await waitFor(() =>
     expect(api.sent("GET /applications/5/activities")).toHaveLength(2),
   );
 
   await screen.findByText("Prepare questions");
-  confirmDelete(within(screen.getByRole("article")));
+  await confirmDelete(within(screen.getByRole("article")));
   await waitFor(() =>
     expect(api.sent("GET /applications/5/activities")).toHaveLength(3),
   );
   await screen.findByText("Prepare questions");
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() =>
     expect(api.sent("GET /applications/5/activities").at(-1).query.page).toBe(
       "1",
@@ -297,11 +299,13 @@ it("replaces the attached resume, removes and downloads documents", async () => 
   );
   await openSection("Documents");
 
-  userEvent.click(screen.getByRole("button", { name: "Download" }));
+  await userEvent.click(screen.getByRole("button", { name: "Download" }));
   await waitFor(() => expect(saved).toEqual(["resume-v1.pdf"]));
 
-  userEvent.click(screen.getByRole("button", { name: "Attach documents" }));
-  userEvent.selectOptions(
+  await userEvent.click(
+    screen.getByRole("button", { name: "Attach documents" }),
+  );
+  await userEvent.selectOptions(
     await screen.findByRole("combobox", { name: /^Resume/ }),
     "2",
   );
@@ -310,7 +314,7 @@ it("replaces the attached resume, removes and downloads documents", async () => 
     documentIds: [2],
   });
 
-  userEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove" }));
   expect(await screen.findByText("No documents attached")).toBeInTheDocument();
 });
 
@@ -323,10 +327,12 @@ it("refuses a twenty-first document without sending it", async () => {
     }),
   );
   await openSection("Documents");
-  userEvent.click(screen.getByRole("button", { name: "Attach documents" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Attach documents" }),
+  );
 
   const option = await screen.findByText("Extra 21 v1");
-  userEvent.click(within(option).getByRole("checkbox"));
+  await userEvent.click(within(option).getByRole("checkbox"));
 
   expect(
     await screen.findByText(
@@ -359,7 +365,7 @@ it("links a contact of the company and any other, and unlinks them", async () =>
   );
   await openSection("Contacts");
 
-  userEvent.click(await screen.findByRole("checkbox", { name: /^Dana/ }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: /^Dana/ }));
   await waitFor(() =>
     expect(api.sent("PUT /applications/5/contacts")[0].body).toEqual({
       contactIds: [1],
@@ -367,8 +373,10 @@ it("links a contact of the company and any other, and unlinks them", async () =>
   );
   await screen.findByRole("button", { name: "Unlink" });
 
-  userEvent.click(screen.getByRole("checkbox", { name: "Show all contacts" }));
-  userEvent.click(await screen.findByRole("checkbox", { name: /^Lee/ }));
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Show all contacts" }),
+  );
+  await userEvent.click(await screen.findByRole("checkbox", { name: /^Lee/ }));
   await waitFor(() =>
     expect(api.sent("PUT /applications/5/contacts")[1].body).toEqual({
       contactIds: [1, 2],
@@ -382,7 +390,7 @@ it("links a contact of the company and any other, and unlinks them", async () =>
   await waitFor(() =>
     expect(screen.getAllByRole("button", { name: "Unlink" })).toHaveLength(2),
   );
-  userEvent.click(screen.getAllByRole("button", { name: "Unlink" })[0]);
+  await userEvent.click(screen.getAllByRole("button", { name: "Unlink" })[0]);
   await waitFor(() =>
     expect(api.sent("PUT /applications/5/contacts")[2].body).toEqual({
       contactIds: [2],
@@ -403,7 +411,7 @@ it.each([
   openApp("/applications/5");
   await screen.findByRole("heading", { name: "Backend Engineer" });
 
-  confirmDelete(screen);
+  await confirmDelete(screen);
 
   await waitFor(() => expect(window.location.pathname).toBe("/applications"));
 });

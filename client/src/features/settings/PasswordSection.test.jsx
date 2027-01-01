@@ -13,13 +13,15 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const fill = () => {
+const fill = async () => {
   const type = (label, text) =>
     userEvent.type(screen.getByLabelText(label, { selector: "input" }), text);
-  type(/^Current password/, "old-password");
-  type(/^New password/, "brand-new-password");
-  type(/^Confirm new password/, "brand-new-password");
-  userEvent.click(screen.getByRole("button", { name: "Change password" }));
+  await type(/^Current password/, "old-password");
+  await type(/^New password/, "brand-new-password");
+  await type(/^Confirm new password/, "brand-new-password");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Change password" }),
+  );
 };
 
 it.each([
@@ -45,7 +47,7 @@ it.each([
         .map((mutation) => mutation.state.variables),
     );
 
-  fill();
+  await fill();
   await waitFor(() => {
     if (status === 200) expect(onNotify).toHaveBeenCalled();
     else expect(screen.getByText("Wrong")).toBeInTheDocument();

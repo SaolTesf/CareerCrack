@@ -48,10 +48,10 @@ it.each([
     userEvent.type(screen.getByLabelText(label, { selector: "input" }), text);
 
   const email = await screen.findByLabelText("Email");
-  userEvent.clear(email);
-  userEvent.type(email, "new@example.com");
-  type(/^Your password/, "hunter2-secret");
-  userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await userEvent.clear(email);
+  await userEvent.type(email, "new@example.com");
+  await type(/^Your password/, "hunter2-secret");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => {
     if (status === 200) expect(onNotify).toHaveBeenCalled();
     else expect(screen.getByText("Wrong")).toBeInTheDocument();
