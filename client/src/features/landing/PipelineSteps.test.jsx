@@ -28,22 +28,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("moves a card to the step chosen in its menu", () => {
+it("moves a card to the step chosen in its menu", async () => {
   render(<PipelineSteps />);
   expect(isOn("Applied")).toBe(true);
 
-  moveTo("Offer received");
+  await moveTo("Offer received");
 
   expect(isOn("Applied")).toBe(false);
   expect(isOn("Offer received")).toBe(true);
 });
 
 // The card is drawn again on its new step, which would otherwise lose the focus.
-it("keeps keyboard focus on the menu of the card that moved", () => {
+it("keeps keyboard focus on the menu of the card that moved", async () => {
   render(<PipelineSteps />);
   act(() => menu().focus());
 
-  moveTo("Interviewing");
+  await moveTo("Interviewing");
 
   expect(menu()).toHaveFocus();
 });
@@ -83,24 +83,24 @@ it("ignores anything dropped on it that is not one of its cards", () => {
 });
 
 // Same rule as the dashboard: reaching a stage counts, even after leaving it.
-it("works out the rates from every stage a card has reached", () => {
+it("works out the rates from every stage a card has reached", async () => {
   render(<PipelineSteps />);
   expect(rate("Interview rate")).toBe("40%");
   expect(rate("Offer rate")).toBe("0%");
 
-  moveTo("Interviewing");
+  await moveTo("Interviewing");
   expect(rate("Interview rate")).toBe("60%");
 
-  moveTo("Rejected");
+  await moveTo("Rejected");
   expect(rate("Interview rate")).toBe("60%");
   expect(rate("Offer rate")).toBe("0%");
 });
 
-it("tells screen readers what the visitor's move changed", () => {
+it("tells screen readers what the visitor's move changed", async () => {
   render(<PipelineSteps />);
   expect(announcement()).toBe("");
 
-  moveTo("Offer received");
+  await moveTo("Offer received");
 
   expect(announcement()).toBe(
     `${CARD} moved to Offer received. Interview rate 60%, offer rate 20%.`,

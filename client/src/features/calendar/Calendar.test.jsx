@@ -37,7 +37,7 @@ const popover = () =>
   within(screen.getByRole("dialog", { name: "Phone screen" }));
 const open = async () => {
   await screen.findByRole("heading", { name: "Agenda" });
-  userEvent.click(grid().getByRole("button", { name: /Phone screen/ }));
+  await userEvent.click(grid().getByRole("button", { name: /Phone screen/ }));
 };
 
 beforeEach(() => signIn());
@@ -69,11 +69,13 @@ it("asks for the month moved to, with or without completed events", async () => 
   openApp("/calendar");
   await screen.findByText("No events in this month");
 
-  userEvent.click(screen.getByRole("checkbox", { name: "Show completed" }));
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Show completed" }),
+  );
   await waitFor(() => expect(api.sent("GET /events")).toHaveLength(2));
   expect(api.sent("GET /events")[1].query.includeCompleted).toBe("false");
 
-  userEvent.click(screen.getByRole("button", { name: "›" }));
+  await userEvent.click(screen.getByRole("button", { name: "›" }));
   expect(
     screen.getByRole("heading", { level: 2, name: monthName(1) }),
   ).toBeInTheDocument();
@@ -82,12 +84,12 @@ it("asks for the month moved to, with or without completed events", async () => 
     api.sent("GET /events")[1].query.from,
   );
 
-  userEvent.click(screen.getByRole("button", { name: "‹" }));
-  userEvent.click(screen.getByRole("button", { name: "‹" }));
+  await userEvent.click(screen.getByRole("button", { name: "‹" }));
+  await userEvent.click(screen.getByRole("button", { name: "‹" }));
   expect(
     screen.getByRole("heading", { level: 2, name: monthName(-1) }),
   ).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "Today" }));
+  await userEvent.click(screen.getByRole("button", { name: "Today" }));
   expect(
     screen.getByRole("heading", { level: 2, name: monthName() }),
   ).toBeInTheDocument();
@@ -102,7 +104,7 @@ it("ticks an event off at once", async () => {
   openApp("/calendar");
   await open();
 
-  userEvent.click(popover().getByRole("checkbox", { name: "Done" }));
+  await userEvent.click(popover().getByRole("checkbox", { name: "Done" }));
   expect(popover().getByRole("checkbox", { name: "Done" })).toBeChecked();
   expect(api.sent("PATCH /events/7/complete")[0].query).toEqual({
     completed: "true",
@@ -124,7 +126,7 @@ it("puts the tick back and says why when the server refuses it", async () => {
   openApp("/calendar");
   await open();
 
-  userEvent.click(popover().getByRole("checkbox", { name: "Done" }));
+  await userEvent.click(popover().getByRole("checkbox", { name: "Done" }));
 
   expect(await screen.findByText("Could not save that")).toBeInTheDocument();
   expect(popover().getByRole("checkbox", { name: "Done" })).not.toBeChecked();
@@ -137,14 +139,14 @@ it("saves an edited event with the reminder that was chosen", async () => {
   });
   openApp("/calendar");
   await open();
-  userEvent.click(popover().getByRole("button", { name: "Edit" }));
+  await userEvent.click(popover().getByRole("button", { name: "Edit" }));
   const form = within(screen.getByRole("dialog", { name: "Edit event" }));
 
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     form.getByRole("combobox", { name: /^Reminder/ }),
     "60",
   );
-  userEvent.click(form.getByRole("button", { name: "Save event" }));
+  await userEvent.click(form.getByRole("button", { name: "Save event" }));
 
   await waitFor(() => expect(api.sent("GET /events")).toHaveLength(2));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -171,9 +173,9 @@ it("says next to the field why an edit was refused", async () => {
   });
   openApp("/calendar");
   await open();
-  userEvent.click(popover().getByRole("button", { name: "Edit" }));
+  await userEvent.click(popover().getByRole("button", { name: "Edit" }));
 
-  userEvent.click(screen.getByRole("button", { name: "Save event" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save event" }));
 
   expect(await screen.findByText("Too long")).toBeInTheDocument();
   expect(
@@ -194,8 +196,8 @@ it("deletes an event after asking twice", async () => {
   openApp("/calendar");
   await open();
 
-  userEvent.click(popover().getByRole("button", { name: "Delete" }));
-  userEvent.click(popover().getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(popover().getByRole("button", { name: "Delete" }));
+  await userEvent.click(popover().getByRole("button", { name: "Confirm?" }));
 
   expect(
     await screen.findByText("No events in this month"),

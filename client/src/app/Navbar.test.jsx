@@ -24,13 +24,13 @@ it("marks the section the current page belongs to", () => {
 });
 
 // an address that leads nowhere asks nothing of the server
-it("shows next to an unknown address when signed in, and shrinks to its icons", () => {
+it("shows next to an unknown address when signed in, and shrinks to its icons", async () => {
   signIn();
   fakeApi({});
   openApp("/nowhere");
 
   expect(screen.getByRole("link", { name: "Calendar" })).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "navbar control" }));
+  await userEvent.click(screen.getByRole("button", { name: "navbar control" }));
 
   expect(screen.queryByText("Calendar")).not.toBeInTheDocument();
   expect(screen.getByRole("navigation")).toHaveClass("minimized");

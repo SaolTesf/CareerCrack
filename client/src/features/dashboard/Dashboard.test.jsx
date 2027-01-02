@@ -53,7 +53,7 @@ it("takes a ticked-off event off its list at once, then reloads", async () => {
   openApp("/dashboard");
   await screen.findByText("Phone screen");
 
-  userEvent.click(list(UPCOMING).getAllByRole("checkbox")[0]);
+  await userEvent.click(list(UPCOMING).getAllByRole("checkbox")[0]);
 
   expect(list(UPCOMING).queryByText("Phone screen")).not.toBeInTheDocument();
   expect(list(UPCOMING).getByText("Onsite")).toBeInTheDocument();
@@ -74,7 +74,7 @@ it("puts a ticked-off event back when the server refuses", async () => {
   openApp("/dashboard");
   await screen.findByText("Send thank-you note");
 
-  userEvent.click(list("Overdue").getByRole("checkbox"));
+  await userEvent.click(list("Overdue").getByRole("checkbox"));
 
   expect(await screen.findByText("Could not save that")).toBeInTheDocument();
   expect(list("Overdue").getByText("Send thank-you note")).toBeInTheDocument();

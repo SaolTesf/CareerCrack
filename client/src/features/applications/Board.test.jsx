@@ -61,7 +61,7 @@ const openPage = async (path = "/applications") => {
 };
 const openTable = async () => {
   await openPage();
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
 };
 
 beforeEach(() => signIn());
@@ -107,7 +107,7 @@ it("asks for the board and the table once each", async () => {
   await openPage();
   expect(api.sent("GET /applications/board")).toHaveLength(1);
 
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
   await wait(350);
   expect(api.sent("GET /applications")).toHaveLength(1);
 });
@@ -119,16 +119,16 @@ it("reads a view again when it is switched back to", async () => {
   });
   await openPage();
   const boards = api.sent("GET /applications/board").length;
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
   await screen.findByText("No applications found");
   const lists = api.sent("GET /applications").length;
 
-  userEvent.click(screen.getByRole("button", { name: "Board" }));
+  await userEvent.click(screen.getByRole("button", { name: "Board" }));
   expect(await screen.findByText("One")).toBeInTheDocument();
   await waitFor(() =>
     expect(api.sent("GET /applications/board")).toHaveLength(boards + 1),
   );
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
   await waitFor(() =>
     expect(api.sent("GET /applications")).toHaveLength(lists + 1),
   );
@@ -142,7 +142,7 @@ it("opens the form asked for in the address, once", async () => {
     await screen.findByRole("dialog", { name: "Add application" }),
   ).toBeInTheDocument();
   await waitFor(() => expect(window.location.search).toBe(""));
-  userEvent.click(screen.getByRole("button", { name: "Close" }));
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
@@ -155,13 +155,21 @@ it("sends numbers for salaries and nothing for empty fields", async () => {
     "GET /applications/5/history": [],
   });
   await openPage();
-  userEvent.click(screen.getByRole("button", { name: "Add application" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Add application" }),
+  );
   const form = within(screen.getByRole("dialog", { name: "Add application" }));
 
-  userEvent.type(form.getByPlaceholderText("Search or type a company"), "Acme");
-  userEvent.type(form.getByRole("textbox", { name: "Role title" }), "Engineer");
-  userEvent.type(form.getByLabelText("Minimum salary"), "100000.5");
-  userEvent.click(form.getByRole("button", { name: "Save application" }));
+  await userEvent.type(
+    form.getByPlaceholderText("Search or type a company"),
+    "Acme",
+  );
+  await userEvent.type(
+    form.getByRole("textbox", { name: "Role title" }),
+    "Engineer",
+  );
+  await userEvent.type(form.getByLabelText("Minimum salary"), "100000.5");
+  await userEvent.click(form.getByRole("button", { name: "Save application" }));
 
   await waitFor(() => expect(api.sent("POST /applications")).toHaveLength(1));
   expect(api.sent("POST /applications")[0].body).toMatchObject({
@@ -183,9 +191,9 @@ it("asks for nothing while the applied dates are the wrong way round", async () 
   await openTable();
   await screen.findByRole("cell", { name: "One" });
 
-  userEvent.type(screen.getByLabelText("To"), "2026-01-01");
+  await userEvent.type(screen.getByLabelText("To"), "2026-01-01");
   await waitFor(() => expect(api.sent("GET /applications")).toHaveLength(2));
-  userEvent.type(screen.getByLabelText("Applied from"), "2026-02-01");
+  await userEvent.type(screen.getByLabelText("Applied from"), "2026-02-01");
 
   expect(
     screen.getByText("Applied-from date must not be after applied-to date."),
@@ -211,12 +219,12 @@ it("asks for the page and number of rows chosen below the table", async () => {
   await openTable();
   await screen.findByText("25 results");
 
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() =>
     expect(api.sent("GET /applications").at(-1).query.page).toBe("1"),
   );
   await screen.findByRole("cell", { name: "One" });
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     screen.getByRole("combobox", { name: /^Rows/ }),
     "50",
   );
@@ -240,8 +248,8 @@ it("exports the applications from the table", async () => {
     screen.queryByRole("button", { name: "Export CSV" }),
   ).not.toBeInTheDocument();
 
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
-  userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
 
   await waitFor(() => expect(saved).toEqual(["applications.csv"]));
 });

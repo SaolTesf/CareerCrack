@@ -11,10 +11,10 @@ const homeRoutes = {
   "GET /documents": [],
 };
 
-const fill = (values) =>
-  Object.entries(values).forEach(([placeholder, value]) =>
-    userEvent.type(screen.getByPlaceholderText(placeholder), value),
-  );
+const fill = async (values) => {
+  for (const [placeholder, value] of Object.entries(values))
+    await userEvent.type(screen.getByPlaceholderText(placeholder), value);
+};
 const account = {
   "first name": "Sam",
   "last name": "Doe",
@@ -32,8 +32,8 @@ it("creates the account and opens the home page", async () => {
   });
   openApp("/login");
 
-  fill(account);
-  signUp();
+  await fill(account);
+  await signUp();
 
   expect(
     await screen.findByRole("heading", { level: 1, name: /Sam/ }),
@@ -57,8 +57,8 @@ it("shows what was refused next to each field, until the form is switched", asyn
   });
   openApp("/login");
 
-  fill(account);
-  signUp();
+  await fill(account);
+  await signUp();
 
   expect(
     await screen.findByText("Email is already in use"),
@@ -75,7 +75,7 @@ it("shows what was refused next to each field, until the form is switched", asyn
     screen.getByText("One or more fields are invalid"),
   ).toBeInTheDocument();
 
-  userEvent.click(screen.getByText("Login"));
+  await userEvent.click(screen.getByText("Login"));
 
   expect(
     screen.queryByText("One or more fields are invalid"),

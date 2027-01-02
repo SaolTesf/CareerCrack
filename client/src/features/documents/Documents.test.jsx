@@ -25,7 +25,12 @@ const resume = (id, version) => ({
   createdAt: "2026-12-01T10:00:00Z",
 });
 const pdf = (name) => new File(["%PDF-1.7"], name, { type: "application/pdf" });
-const choose = (file) => userEvent.upload(screen.getByLabelText(/^File/), file);
+// A browser lets a person pick any file despite the input's accept list, so the
+// tests hand the app files outside it too and check what the app itself does.
+const choose = (file) =>
+  userEvent.upload(screen.getByLabelText(/^File/), file, {
+    applyAccept: false,
+  });
 const nameField = () => screen.getByPlaceholderText("e.g. Backend resume");
 const upload = () =>
   userEvent.click(screen.getByRole("button", { name: "Upload document" }));
@@ -44,14 +49,14 @@ it("uploads a file as the next version of a document", async () => {
   openApp("/documents");
   expect(await screen.findByText("1 version")).toBeInTheDocument();
 
-  choose(pdf("resume-v2.pdf"));
-  userEvent.type(nameField(), "Backend resume");
+  await choose(pdf("resume-v2.pdf"));
+  await userEvent.type(nameField(), "Backend resume");
   expect(screen.getByText("This will be version 2.")).toBeInTheDocument();
-  userEvent.type(
+  await userEvent.type(
     screen.getByPlaceholderText("What changed in this version?"),
     "New projects",
   );
-  upload();
+  await upload();
 
   expect(await screen.findByText("2 versions")).toBeInTheDocument();
   const { body } = api.sent("POST /documents")[0];
@@ -67,9 +72,9 @@ it("refuses a file that is not a PDF or a Word document without sending it", asy
   openApp("/documents");
   await screen.findByText("No resumes uploaded");
 
-  choose(new File(["MZ"], "resume.exe"));
-  userEvent.type(nameField(), "Backend resume");
-  upload();
+  await choose(new File(["MZ"], "resume.exe"));
+  await userEvent.type(nameField(), "Backend resume");
+  await upload();
 
   expect(
     screen.getByText("Only PDF, DOC and DOCX files are supported."),
@@ -87,9 +92,9 @@ it("shows the server's reason when an upload is refused", async () => {
   openApp("/documents");
   await screen.findByText("No resumes uploaded");
 
-  choose(pdf("resume.pdf"));
-  userEvent.type(nameField(), "Backend resume");
-  upload();
+  await choose(pdf("resume.pdf"));
+  await userEvent.type(nameField(), "Backend resume");
+  await upload();
 
   expect(
     await screen.findByText("You have reached the limit of 10 documents."),
@@ -104,10 +109,10 @@ it("downloads a version under the name the server gives it", async () => {
   });
   openApp("/documents");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: /^Backend resume/ }),
   );
-  userEvent.click(screen.getByRole("button", { name: "Download" }));
+  await userEvent.click(screen.getByRole("button", { name: "Download" }));
 
   await waitFor(() => expect(saved).toEqual(["Ada resume.pdf"]));
 });
@@ -142,9 +147,9 @@ it.each([
   openApp("/documents");
   await screen.findByText("No resumes uploaded");
 
-  if (file) choose(file);
-  userEvent.type(nameField(), name);
-  upload();
+  if (file) await choose(file);
+  await userEvent.type(nameField(), name);
+  await upload();
 
   expect(screen.getByText(message)).toBeInTheDocument();
   expect(api.sent("POST /documents")).toHaveLength(0);
@@ -161,9 +166,9 @@ it("says next to the field why the server refused an upload", async () => {
   openApp("/documents");
   await screen.findByText("No resumes uploaded");
 
-  choose(pdf("resume.pdf"));
-  userEvent.type(nameField(), "Backend resume");
-  upload();
+  await choose(pdf("resume.pdf"));
+  await userEvent.type(nameField(), "Backend resume");
+  await upload();
 
   expect(await screen.findByText("The name is too long")).toBeInTheDocument();
   expect(
@@ -182,14 +187,14 @@ it("renames a version and changes its notes", async () => {
   });
   openApp("/documents");
   await openGroup();
-  userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
   const form = within(
     screen.getByRole("dialog", { name: "Edit document details" }),
   );
-  userEvent.clear(form.getByLabelText("Name"));
-  userEvent.type(form.getByLabelText("Name"), "  Platform resume ");
-  userEvent.click(form.getByRole("button", { name: "Save" }));
+  await userEvent.clear(form.getByLabelText("Name"));
+  await userEvent.type(form.getByLabelText("Name"), "  Platform resume ");
+  await userEvent.click(form.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByText("Platform resume")).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -209,8 +214,8 @@ it("keeps the edit form open and says why a change was refused", async () => {
   });
   openApp("/documents");
   await openGroup();
-  userEvent.click(screen.getByRole("button", { name: "Edit" }));
-  userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByText("The notes are too long")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -229,8 +234,8 @@ it("deletes a version after asking twice", async () => {
   openApp("/documents");
   await openGroup();
 
-  userEvent.click(screen.getByRole("button", { name: "Delete" }));
-  userEvent.click(screen.getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "Confirm?" }));
 
   expect(await screen.findByText("No resumes uploaded")).toBeInTheDocument();
   expect(api.sent("DELETE /documents/1")).toHaveLength(1);
@@ -251,11 +256,11 @@ it.each([
   openApp("/documents");
   if (downloads) {
     await openGroup();
-    userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
   }
 
   expect(await screen.findByText("Down")).toBeInTheDocument();
-  userEvent.click(screen.getByRole("button", { name: "×" }));
+  await userEvent.click(screen.getByRole("button", { name: "×" }));
   expect(screen.queryByText("Down")).not.toBeInTheDocument();
 });
 
@@ -299,9 +304,9 @@ it("shows a file uploaded while the list was still loading", async () => {
   openApp("/documents");
   await screen.findByRole("button", { name: "Upload document" });
 
-  choose(pdf("resume-v1.pdf"));
-  userEvent.type(nameField(), "Backend resume");
-  upload();
+  await choose(pdf("resume-v1.pdf"));
+  await userEvent.type(nameField(), "Backend resume");
+  await upload();
   await waitFor(() => expect(nameField()).toHaveValue(""));
   // the answer to the first request was made before the upload
   first.release([]);

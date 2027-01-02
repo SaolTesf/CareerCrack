@@ -82,7 +82,7 @@ it("takes a ticked-off event away at once and reads the dashboard again", async 
   );
   openApp("/home");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("checkbox", { name: "Mark Phone screen done" }),
   );
 
@@ -105,7 +105,7 @@ it("brings an event back and says why when it cannot be ticked off", async () =>
   );
   openApp("/home");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("checkbox", { name: "Mark Phone screen done" }),
   );
 
@@ -129,7 +129,9 @@ it("tries only the part that failed again", async () => {
   ).closest("div");
 
   fails = false;
-  userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+  await userEvent.click(
+    within(alert).getByRole("button", { name: "Try again" }),
+  );
 
   await waitFor(() =>
     expect(
@@ -145,7 +147,9 @@ it("reads everything again on Refresh", async () => {
   openApp("/home");
   await screen.findByRole("heading", { name: "Getting started" });
 
-  userEvent.click(screen.getByRole("button", { name: "Refresh Home data" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Refresh Home data" }),
+  );
 
   await waitFor(() => expect(api.sent("GET /dashboard")).toHaveLength(2));
   expect(api.sent("GET /problems")).toHaveLength(2);
@@ -157,7 +161,7 @@ it("keeps the checklist dismissed for this account", async () => {
   openApp("/home");
   await screen.findByRole("heading", { name: "Getting started" });
 
-  userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 
   expect(checklist()).not.toBeInTheDocument();
   expect(localStorage.getItem("careercrack.onboardingDismissed.1")).toBe(
@@ -182,8 +186,8 @@ it("brings back every event that could not be ticked off, however they overlap",
   );
   openApp("/home");
 
-  userEvent.click(await tick("Phone screen"));
-  userEvent.click(await tick("Thank-you note"));
+  await userEvent.click(await tick("Phone screen"));
+  await userEvent.click(await tick("Thank-you note"));
   phone.release(reply(500, { message: "The first was refused" }));
   await screen.findByText("The first was refused");
   note.release(reply(500, { message: "The second was refused" }));
@@ -208,8 +212,8 @@ it("keeps one event ticked off when another is then refused", async () => {
   );
   openApp("/home");
 
-  userEvent.click(await tick("Phone screen"));
-  userEvent.click(await tick("Thank-you note"));
+  await userEvent.click(await tick("Phone screen"));
+  await userEvent.click(await tick("Thank-you note"));
   // read again after the second one, the first still being to do
   await tick("Phone screen");
   phone.release(reply(500, { message: "Could not save that" }));

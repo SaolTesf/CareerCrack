@@ -27,9 +27,9 @@ it("saves changes to the profile", async () => {
   openApp("/settings");
   const firstName = await settingsLoaded();
 
-  userEvent.clear(firstName);
-  userEvent.type(firstName, "Samantha");
-  userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await userEvent.clear(firstName);
+  await userEvent.type(firstName, "Samantha");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByText("Profile saved")).toBeInTheDocument();
   expect(api.sent("PUT /users/1")[0].body).toEqual({
@@ -50,10 +50,12 @@ it("changes the password and stays signed in with the new token", async () => {
   openApp("/settings");
   await settingsLoaded();
 
-  userEvent.type(input(/^Current password/), "old-password");
-  userEvent.type(input(/^New password/), "brand-new-password");
-  userEvent.type(input(/^Confirm new password/), "brand-new-password");
-  userEvent.click(screen.getByRole("button", { name: "Change password" }));
+  await userEvent.type(input(/^Current password/), "old-password");
+  await userEvent.type(input(/^New password/), "brand-new-password");
+  await userEvent.type(input(/^Confirm new password/), "brand-new-password");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Change password" }),
+  );
 
   expect(await screen.findByText("Password changed")).toBeInTheDocument();
   expect(api.sent("PUT /users/me/password")[0].body).toEqual({
@@ -69,16 +71,16 @@ it("opens the applications page in the view and page size chosen here", async ()
     "GET /applications": page([]),
   });
   openApp("/settings");
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     await screen.findByRole("combobox", { name: /^Default applications view/ }),
     "table",
   );
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     screen.getByRole("combobox", { name: /^Rows per page/ }),
     "50",
   );
 
-  userEvent.click(screen.getByRole("link", { name: "Applications" }));
+  await userEvent.click(screen.getByRole("link", { name: "Applications" }));
 
   expect(await screen.findByText("No applications found")).toBeInTheDocument();
   expect(api.sent("GET /applications")[0].query.size).toBe("50");
@@ -92,7 +94,7 @@ it("downloads a backup of the account", async () => {
   });
   openApp("/settings");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: "Full backup (JSON)" }),
   );
 
@@ -106,7 +108,7 @@ it("deletes the account once the username is typed", async () => {
     "POST /auth/logout": reply(204),
   });
   openApp("/settings");
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: "Delete my account" }),
   );
   const dialog = within(
@@ -114,9 +116,9 @@ it("deletes the account once the username is typed", async () => {
   );
   expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
 
-  userEvent.type(dialog.getByRole("textbox"), "sam");
-  userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
-  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  await userEvent.type(dialog.getByRole("textbox"), "sam");
+  await userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
+  await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
   expect(
     await screen.findByText("Your account was deleted"),
@@ -129,16 +131,16 @@ it("deletes the account once the username is typed", async () => {
 it("says at the login page that the account could not be deleted", async () => {
   fakeApi({ "GET /users/1": sam, "POST /users/me/delete": reply(401) });
   openApp("/settings");
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: "Delete my account" }),
   );
   const dialog = within(
     screen.getByRole("dialog", { name: "Delete your account?" }),
   );
 
-  userEvent.type(dialog.getByRole("textbox"), "sam");
-  userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
-  userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+  await userEvent.type(dialog.getByRole("textbox"), "sam");
+  await userEvent.type(dialog.getByLabelText(/^Your password/), "my-password");
+  await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 
   expect(
     await screen.findByText(

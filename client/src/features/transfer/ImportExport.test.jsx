@@ -26,8 +26,12 @@ const job = {
 };
 const file = (text, name = "jobs.csv") =>
   new File([text], name, { type: "text/csv" });
+// A browser lets a person pick any file despite the input's accept list, so the
+// tests hand the app files outside it too and check what the app itself does.
 const choose = (chosen) =>
-  userEvent.upload(screen.getByLabelText(/^File/), chosen);
+  userEvent.upload(screen.getByLabelText(/^File/), chosen, {
+    applyAccept: false,
+  });
 const importFile = () =>
   userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
@@ -45,8 +49,8 @@ it("imports a file and shows what happened to its rows", async () => {
   openApp("/import-export");
   expect(await screen.findByText("No imports yet")).toBeInTheDocument();
 
-  choose(file("Company,Role title\nAcme,Engineer\n"));
-  importFile();
+  await choose(file("Company,Role title\nAcme,Engineer\n"));
+  await importFile();
 
   const result = (
     await screen.findByRole("heading", { name: "Import complete" })
@@ -70,14 +74,14 @@ it("refuses old Excel files and oversized sheets without sending them", async ()
   openApp("/import-export");
   await screen.findByText("No imports yet");
 
-  choose(file("x", "jobs.xls"));
-  importFile();
+  await choose(file("x", "jobs.xls"));
+  await importFile();
   expect(
     screen.getByText(/Old \.xls files are not supported/),
   ).toBeInTheDocument();
 
-  choose(file(`Company,Role title\n${"Acme,Engineer\n".repeat(1001)}`));
-  importFile();
+  await choose(file(`Company,Role title\n${"Acme,Engineer\n".repeat(1001)}`));
+  await importFile();
   expect(await screen.findByText(/more than 1000 rows/)).toBeInTheDocument();
   expect(api.sent("POST /imports")).toHaveLength(0);
 });
@@ -97,9 +101,9 @@ it("undoes an import after a second click and a confirmation", async () => {
     (await screen.findByRole("cell", { name: "jobs.csv" })).closest("tr"),
   );
 
-  userEvent.click(row.getByRole("button", { name: "Delete" }));
+  await userEvent.click(row.getByRole("button", { name: "Delete" }));
   expect(api.sent("DELETE /imports/3")).toHaveLength(0);
-  userEvent.click(row.getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(row.getByRole("button", { name: "Confirm?" }));
 
   expect(
     await screen.findByText("Undo complete. 1 applications deleted."),
@@ -114,7 +118,9 @@ it("opens the report of an earlier import", async () => {
   fakeApi({ "GET /imports": page([job]), "GET /imports/3": job });
   openApp("/import-export");
 
-  userEvent.click(await screen.findByRole("button", { name: "View report" }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: "View report" }),
+  );
 
   const report = await screen.findByRole("dialog", {
     name: "Import report — jobs.csv",
@@ -133,11 +139,11 @@ it("downloads the applications and a backup", async () => {
   });
   openApp("/import-export");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: "Download applications (CSV)" }),
   );
   await waitFor(() => expect(saved).toEqual(["applications.csv"]));
-  userEvent.click(
+  await userEvent.click(
     screen.getByRole("button", { name: "Download full backup (JSON)" }),
   );
 
@@ -160,8 +166,8 @@ it("counts a line break inside quotes as part of its row", async () => {
   await screen.findByText("No imports yet");
 
   // 601 rows on 1201 lines
-  choose(file(rows(600, 'Acme,"A ""great""\nrole"\n')));
-  importFile();
+  await choose(file(rows(600, 'Acme,"A ""great""\nrole"\n')));
+  await importFile();
 
   await waitFor(() => expect(api.sent("POST /imports")).toHaveLength(1));
 });
@@ -178,8 +184,8 @@ it.each([
   openApp("/import-export");
   await screen.findByText("No imports yet");
 
-  if (chosen) choose(chosen);
-  importFile();
+  if (chosen) await choose(chosen);
+  await importFile();
 
   expect(screen.getByText(message)).toBeInTheDocument();
   expect(api.sent("POST /imports")).toHaveLength(0);
@@ -193,9 +199,11 @@ it("imports duplicates too when told to", async () => {
   openApp("/import-export");
   await screen.findByText("No imports yet");
 
-  choose(file("Company,Role title\nAcme,Engineer\n"));
-  userEvent.click(screen.getByRole("checkbox", { name: "Skip duplicates" }));
-  importFile();
+  await choose(file("Company,Role title\nAcme,Engineer\n"));
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Skip duplicates" }),
+  );
+  await importFile();
 
   await waitFor(() => expect(api.sent("POST /imports")).toHaveLength(1));
   expect(api.sent("POST /imports")[0].body.get("skipDuplicates")).toBe("false");
@@ -216,8 +224,8 @@ it.each([
   openApp("/import-export");
   await screen.findByText("No imports yet");
 
-  choose(file("Company,Role title\nAcme,Engineer\n"));
-  importFile();
+  await choose(file("Company,Role title\nAcme,Engineer\n"));
+  await importFile();
 
   expect(await screen.findByText(message)).toBeInTheDocument();
   expect(
@@ -238,7 +246,7 @@ it.each([
   openApp("/import-export");
 
   if (button)
-    userEvent.click(await screen.findByRole("button", { name: button }));
+    await userEvent.click(await screen.findByRole("button", { name: button }));
 
   expect(await screen.findByText("Down")).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -251,8 +259,8 @@ it("says when an import cannot be undone", async () => {
     "DELETE /imports/3": reply(500, { message: "Down" }),
   });
   openApp("/import-export");
-  userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  userEvent.click(screen.getByRole("button", { name: "Confirm?" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "Confirm?" }));
 
   expect(await screen.findByText("Down")).toBeInTheDocument();
   expect(screen.queryByText(/^Undo complete/)).not.toBeInTheDocument();
@@ -273,7 +281,7 @@ it("asks for the next page of the history", async () => {
   openApp("/import-export");
   await screen.findByText("25 results");
 
-  userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
   await waitFor(() => expect(api.sent("GET /imports")).toHaveLength(2));
   expect(api.sent("GET /imports")[1].query).toEqual({ page: "1", size: "20" });
@@ -287,7 +295,7 @@ it("downloads a template in the chosen format", async () => {
   });
   openApp("/import-export");
 
-  userEvent.click(
+  await userEvent.click(
     await screen.findByRole("button", { name: "Excel template" }),
   );
 

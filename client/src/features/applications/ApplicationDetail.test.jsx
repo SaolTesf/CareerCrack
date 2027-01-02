@@ -39,14 +39,14 @@ it("saves an edit made on the application's page", async () => {
     "PUT /applications/5": ({ body }) => (current = { ...detail, ...body }),
   });
   openApp("/applications/5");
-  userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
   const form = within(screen.getByRole("dialog", { name: "Edit application" }));
   const role = form.getByRole("textbox", { name: "Role title" });
   expect(role).toHaveValue("Backend Engineer");
 
-  userEvent.clear(role);
-  userEvent.type(role, "Senior Backend Engineer");
-  userEvent.click(form.getByRole("button", { name: "Save application" }));
+  await userEvent.clear(role);
+  await userEvent.type(role, "Senior Backend Engineer");
+  await userEvent.click(form.getByRole("button", { name: "Save application" }));
 
   expect(
     await screen.findByRole("heading", {
@@ -77,7 +77,7 @@ it("puts the stage back when the server refuses the change", async () => {
     name: "Application stage",
   });
 
-  userEvent.selectOptions(stage, "INTERVIEWING");
+  await userEvent.selectOptions(stage, "INTERVIEWING");
 
   expect(await screen.findByText("Could not move that")).toBeInTheDocument();
   expect(stage).toHaveValue("APPLIED");

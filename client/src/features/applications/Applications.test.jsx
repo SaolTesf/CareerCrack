@@ -74,7 +74,7 @@ const openBoard = async () => {
 };
 const openTable = async () => {
   await openBoard();
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
 };
 
 beforeEach(() => signIn());
@@ -104,7 +104,7 @@ it("moves a card at once and then shows what the server saved", async () => {
   });
   await openBoard();
 
-  move("Backend Engineer", "INTERVIEWING");
+  await move("Backend Engineer", "INTERVIEWING");
 
   // the answer is held back, so the card has moved before the server replied
   expect(
@@ -136,7 +136,7 @@ it("puts the card back and says why when a move is refused", async () => {
   });
   await openBoard();
 
-  move("Backend Engineer", "INTERVIEWING");
+  await move("Backend Engineer", "INTERVIEWING");
 
   expect(await screen.findByText("Could not move that")).toBeInTheDocument();
   expect(
@@ -200,18 +200,21 @@ it("lists applications in the table and asks the server to search, filter and so
     size: "20",
   });
 
-  userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
+  await userEvent.click(screen.getByRole("columnheader", { name: /^Company/ }));
   await waitFor(() =>
     expect(listQuery(api)).toMatchObject({
       sortBy: "company.name",
       ascending: "true",
     }),
   );
-  userEvent.selectOptions(screen.getByDisplayValue("All stages"), "APPLIED");
+  await userEvent.selectOptions(
+    screen.getByDisplayValue("All stages"),
+    "APPLIED",
+  );
   await waitFor(() =>
     expect(listQuery(api)).toMatchObject({ status: "APPLIED" }),
   );
-  userEvent.type(
+  await userEvent.type(
     screen.getByPlaceholderText("Search role, company or location"),
     "back",
   );
@@ -230,8 +233,8 @@ it("never lets a slow, older answer replace a newer one in the list", async () =
   await openTable();
   const filter = screen.getByDisplayValue("All stages");
 
-  userEvent.selectOptions(filter, "APPLIED");
-  userEvent.selectOptions(filter, "INTERVIEWING");
+  await userEvent.selectOptions(filter, "APPLIED");
+  await userEvent.selectOptions(filter, "INTERVIEWING");
   await screen.findByRole("cell", { name: "Data Engineer" });
   slow.release(page([backend]));
   await wait(50);
@@ -254,20 +257,25 @@ it("creates an application from the form and opens it", async () => {
     "GET /applications/5/history": [],
   });
   await openBoard();
-  userEvent.click(screen.getByRole("button", { name: "Add application" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Add application" }),
+  );
   const form = dialog("Add application");
 
-  userEvent.type(form.getByPlaceholderText("Search or type a company"), "Ac");
-  userEvent.click(await form.findByRole("button", { name: /^Acme/ }));
-  userEvent.type(
+  await userEvent.type(
+    form.getByPlaceholderText("Search or type a company"),
+    "Ac",
+  );
+  await userEvent.click(await form.findByRole("button", { name: /^Acme/ }));
+  await userEvent.type(
     form.getByRole("textbox", { name: "Role title" }),
     "Platform Engineer",
   );
-  userEvent.selectOptions(
+  await userEvent.selectOptions(
     form.getByRole("combobox", { name: /^Stage/ }),
     "APPLIED",
   );
-  userEvent.click(form.getByRole("button", { name: "Save application" }));
+  await userEvent.click(form.getByRole("button", { name: "Save application" }));
 
   expect(
     await screen.findByRole("heading", {
@@ -294,15 +302,20 @@ it("keeps the form open and shows the server's field errors", async () => {
     }),
   });
   await openBoard();
-  userEvent.click(screen.getByRole("button", { name: "Add application" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Add application" }),
+  );
   const form = dialog("Add application");
 
-  userEvent.type(
+  await userEvent.type(
     form.getByPlaceholderText("Search or type a company"),
     "Initech",
   );
-  userEvent.type(form.getByRole("textbox", { name: "Role title" }), "Engineer");
-  userEvent.click(form.getByRole("button", { name: "Save application" }));
+  await userEvent.type(
+    form.getByRole("textbox", { name: "Role title" }),
+    "Engineer",
+  );
+  await userEvent.click(form.getByRole("button", { name: "Save application" }));
 
   expect(
     await form.findByText("That role title is too long"),
@@ -320,22 +333,27 @@ it("saves a company that was typed over the one picked before", async () => {
     "GET /applications/7/history": [],
   });
   await openBoard();
-  userEvent.click(
+  await userEvent.click(
     screen.getByRole("button", { name: "Add Applied application" }),
   );
   const form = dialog("Quick add — Applied");
   const company = form.getByPlaceholderText("Search or type a company");
-  userEvent.type(company, "Al");
-  userEvent.click(await form.findByRole("button", { name: /^Alpha Corp/ }));
+  await userEvent.type(company, "Al");
+  await userEvent.click(
+    await form.findByRole("button", { name: /^Alpha Corp/ }),
+  );
 
   // the whole name is selected and another typed over it
-  userEvent.type(company, "{selectall}Beta Inc");
+  await userEvent.type(company, "Beta Inc", {
+    initialSelectionStart: 0,
+    initialSelectionEnd: company.value.length,
+  });
   expect(company).toHaveValue("Beta Inc");
-  userEvent.type(
+  await userEvent.type(
     form.getByRole("textbox", { name: "Role title" }),
     "Data Analyst",
   );
-  userEvent.click(form.getByRole("button", { name: "Create" }));
+  await userEvent.click(form.getByRole("button", { name: "Create" }));
 
   await waitFor(() => expect(api.sent("POST /applications")).toHaveLength(1));
   expect(api.sent("POST /applications")[0].body).toMatchObject({
@@ -351,11 +369,11 @@ it("opens in the view from the settings, whatever was switched to last time", as
     "GET /documents": [],
   });
   await openBoard();
-  userEvent.click(screen.getByRole("button", { name: "Table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Table" }));
   await screen.findByText("No applications found");
 
-  userEvent.click(screen.getByRole("link", { name: "Documents" }));
-  userEvent.click(screen.getByRole("link", { name: "Applications" }));
+  await userEvent.click(screen.getByRole("link", { name: "Documents" }));
+  await userEvent.click(screen.getByRole("link", { name: "Applications" }));
 
   expect(
     await screen.findByRole("heading", { level: 2, name: /^Applied/ }),
@@ -373,19 +391,19 @@ it("adds an application straight into a stage", async () => {
   });
   await openBoard();
 
-  userEvent.click(
+  await userEvent.click(
     screen.getByRole("button", { name: "Add Interviewing application" }),
   );
   const form = dialog("Quick add — Interviewing");
-  userEvent.type(
+  await userEvent.type(
     form.getByPlaceholderText("Search or type a company"),
     "Initech",
   );
-  userEvent.type(
+  await userEvent.type(
     form.getByRole("textbox", { name: "Role title" }),
     "Data Analyst",
   );
-  userEvent.click(form.getByRole("button", { name: "Create" }));
+  await userEvent.click(form.getByRole("button", { name: "Create" }));
 
   await waitFor(() => expect(window.location.pathname).toBe("/applications/6"));
   expect(api.sent("POST /applications")[0].body).toMatchObject({
