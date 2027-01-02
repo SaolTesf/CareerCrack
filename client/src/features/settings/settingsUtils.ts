@@ -39,7 +39,7 @@ export const validatePasswordChange = ({
   if (isTooLong(newPassword))
     errors.newPassword =
       "Password can be at most 72 characters, or fewer with accents or emoji";
-  if (newPassword === currentPassword)
+  if (newPassword && newPassword === currentPassword)
     errors.newPassword = "New password must differ from the current password";
   if (confirmPassword !== newPassword)
     errors.confirmPassword = "Passwords do not match";

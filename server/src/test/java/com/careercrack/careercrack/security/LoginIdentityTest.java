@@ -93,7 +93,14 @@ class LoginIdentityTest extends ApiTest {
                         .header(HttpHeaders.AUTHORIZATION, user.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of(
-                                "firstName", "Test", "lastName", "User", "email", "Other." + name + "@Test.Example"))))
+                                "firstName",
+                                "Test",
+                                "lastName",
+                                "User",
+                                "email",
+                                "Other." + name + "@Test.Example",
+                                "currentPassword",
+                                PASSWORD))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("other." + name + "@test.example"));
         assertThat(storedEmail(user)).isEqualTo("other." + name + "@test.example");
@@ -125,7 +132,9 @@ class LoginIdentityTest extends ApiTest {
                                 "lastName",
                                 "User",
                                 "email",
-                                other.email().toUpperCase(Locale.ROOT)))))
+                                other.email().toUpperCase(Locale.ROOT),
+                                "currentPassword",
+                                PASSWORD))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.fieldErrors.email").value("Email is already in use"));
     }
@@ -295,7 +304,8 @@ class LoginIdentityTest extends ApiTest {
         return mockMvc.perform(put("/api/users/{id}", id)
                 .header(HttpHeaders.AUTHORIZATION, bearer)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("firstName", "Test", "lastName", "User", "email", email))));
+                .content(json.writeValueAsString(
+                        Map.of("firstName", "Test", "lastName", "User", "email", email, "currentPassword", PASSWORD))));
     }
 
     private User save(String username, String email) {

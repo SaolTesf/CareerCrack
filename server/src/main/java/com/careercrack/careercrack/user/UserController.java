@@ -36,6 +36,10 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
+        // a request that brings a password is a try at it, and is counted like the others
+        if (request.currentPassword() != null && !request.currentPassword().isEmpty()) {
+            countPasswordAttempt(currentUserService.getCurrentUserId());
+        }
         UserResponse updatedUser = userService.updateProfile(id, request);
         log.info("Updating user with ID: {}", id);
         return ResponseEntity.ok(updatedUser);

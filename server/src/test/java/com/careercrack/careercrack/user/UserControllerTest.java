@@ -60,7 +60,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.username").value("alex"))
                 .andExpect(jsonPath("$.hashedPassword").doesNotExist());
-        verify(userService).updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "alex@example.com"));
+        verify(userService).updateProfile(7L, new UpdateUserRequest("Alex", "Smith", "alex@example.com", null));
     }
 
     @Test

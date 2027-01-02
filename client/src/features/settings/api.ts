@@ -1,11 +1,13 @@
 import { apiClient } from "../../api/client";
 import type { User } from "../auth/api";
 
-// Profile updates intentionally contain no username or password fields.
+// A profile update never changes the username or the password. The current
+// password goes along only to change the email address.
 export interface ProfileBody {
   firstName: string | null;
   lastName: string | null;
   email: string | null;
+  currentPassword?: string;
 }
 
 export const userService = {
@@ -13,8 +15,16 @@ export const userService = {
     return apiClient.get<User>(`/users/${id}`);
   },
 
-  update(id: number, { firstName, lastName, email }: ProfileBody) {
-    return apiClient.put<User>(`/users/${id}`, { firstName, lastName, email });
+  update(
+    id: number,
+    { firstName, lastName, email, currentPassword }: ProfileBody,
+  ) {
+    return apiClient.put<User>(`/users/${id}`, {
+      firstName,
+      lastName,
+      email,
+      currentPassword,
+    });
   },
 
   // the change ends every earlier login, so this device carries on with the new token

@@ -66,6 +66,7 @@ it("says that the email is taken once the profile is saved", async () => {
   });
 
   retype(input(/^Email/), "taken@example.com");
+  userEvent.type(input(/^Your password/), "my-password");
   userEvent.click(button("Save"));
 
   expect(
@@ -107,6 +108,125 @@ it("says in a message why a profile was not saved", async () => {
   expect(input(/^First name/)).toHaveValue("Samantha");
 });
 
+const passwordField = () =>
+  screen.queryByLabelText(/^Your password/, { selector: "input" });
+
+it("asks for the password to change the email address, and only then", async () => {
+  const api = await openSettings({
+    "PUT /users/1": ({ body }) => ({
+      ...sam,
+      firstName: body.firstName,
+      email: body.email,
+    }),
+  });
+
+  // other capitals are the same address
+  retype(input(/^Email/), "SAM@example.com");
+  expect(passwordField()).not.toBeInTheDocument();
+
+  retype(input(/^Email/), "new@example.com");
+  userEvent.click(button("Save"));
+  expect(
+    screen.getByText("Enter your password to change your email address"),
+  ).toBeInTheDocument();
+  expect(api.sent("PUT /users/1")).toHaveLength(0);
+
+  // spaces are part of a password, unlike the other fields
+  userEvent.type(passwordField(), " my password ");
+  userEvent.click(button("Save"));
+
+  expect(await screen.findByText("Profile saved")).toBeInTheDocument();
+  expect(api.sent("PUT /users/1")[0].body).toEqual({
+    firstName: "Sam",
+    lastName: "Doe",
+    email: "new@example.com",
+    currentPassword: " my password ",
+  });
+  expect(passwordField()).not.toBeInTheDocument();
+});
+
+it("shows that the password for a new email address was wrong, and empties it", async () => {
+  await openSettings({
+    "PUT /users/1": reply(400, {
+      message: "Current password is incorrect",
+      fieldErrors: { currentPassword: "Current password is incorrect" },
+    }),
+  });
+
+  retype(input(/^Email/), "new@example.com");
+  userEvent.type(passwordField(), "wrong-password");
+  userEvent.click(button("Save"));
+
+  expect(
+    await screen.findByText("Current password is incorrect"),
+  ).toBeInTheDocument();
+  expect(passwordField()).toHaveValue("");
+  expect(passwordField()).toHaveAttribute("aria-invalid", "true");
+});
+
+it("does not stay silent when the address was changed somewhere else", async () => {
+  // the server's address is no longer the one this page shows, so it asks for the password
+  await openSettings({
+    "PUT /users/1": reply(400, {
+      message: "Enter your password to change your email address",
+      fieldErrors: {
+        currentPassword: "Enter your password to change your email address",
+      },
+    }),
+  });
+
+  retype(input(/^First name/), "Samantha");
+  userEvent.click(button("Save"));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Your email address was changed elsewhere. Reload the page.",
+  );
+});
+
+it("forgets a typed password when the change of address is undone", async () => {
+  await openSettings();
+
+  retype(input(/^Email/), "new@example.com");
+  userEvent.type(passwordField(), "my-password");
+  userEvent.click(button("Reset"));
+  retype(input(/^Email/), "new@example.com");
+  expect(passwordField()).toHaveValue("");
+
+  userEvent.type(passwordField(), "my-password");
+  retype(input(/^Email/), sam.email);
+  expect(passwordField()).not.toBeInTheDocument();
+  retype(input(/^Email/), "new@example.com");
+  expect(passwordField()).toHaveValue("");
+});
+
+it("tells a password manager whose password the profile asks for", async () => {
+  await openSettings();
+
+  retype(input(/^Email/), "new@example.com");
+
+  // without it, a browser takes the email box for the username and fills it in
+  const username = input(/^Username/);
+  expect(username).toHaveAttribute("autocomplete", "username");
+  expect(
+    username.compareDocumentPosition(passwordField()) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(passwordField()).toHaveAttribute("autocomplete", "current-password");
+});
+
+it("says why nothing was sent when the password form is not filled in", async () => {
+  // a request the fake server was not told about fails the test
+  await openSettings();
+
+  userEvent.click(button("Change password"));
+
+  expect(screen.getByText("Enter your current password")).toBeInTheDocument();
+  expect(
+    screen.getByText("Password must be at least 8 characters"),
+  ).toBeInTheDocument();
+  expect(input(/^Current password/)).toHaveAttribute("aria-invalid", "true");
+});
+
 const fillPasswords = (current, next, again = next) => {
   retype(input(/^Current password/), current);
   retype(input(/^New password/), next);
@@ -118,12 +238,17 @@ it("shows why a password was not changed, and empties the fields", async () => {
     message: "Validation failed",
     fieldErrors: { currentPassword: "That is not your password" },
   });
-  await openSettings({ "PUT /users/me/password": () => answer });
+  const api = await openSettings({ "PUT /users/me/password": () => answer });
 
   fillPasswords("old-password", "short");
-  expect(button("Change password")).toBeDisabled();
+  userEvent.click(button("Change password"));
+  expect(
+    screen.getByText("Password must be at least 8 characters"),
+  ).toBeInTheDocument();
   fillPasswords("old-password", "brand-new-password", "something-else");
-  expect(button("Change password")).toBeDisabled();
+  userEvent.click(button("Change password"));
+  expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
+  expect(api.sent("PUT /users/me/password")).toHaveLength(0);
 
   fillPasswords("wrong-password", "brand-new-password");
   userEvent.click(button("Change password"));
@@ -154,8 +279,9 @@ it("says why a password that is too long cannot be sent", async () => {
   userEvent.type(input(/^New password/), "é"); // 74 bytes in 37 characters
   expect(why()).toBeInTheDocument();
   expect(input(/^New password/)).toHaveAttribute("aria-invalid", "true");
-  // the button is off, so sending could not be what shows the reason
-  expect(button("Change password")).toBeDisabled();
+  // the reason shows before anything is pressed, and pressing sends nothing
+  userEvent.click(button("Change password"));
+  expect(why()).toBeInTheDocument();
 });
 
 it("goes back to the password heading after a change, and can show what is typed", async () => {

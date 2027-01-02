@@ -36,7 +36,7 @@ export const PasswordSection = ({
   const changePassword = useChangePassword();
   const saving = changePassword.isPending;
   const validationErrors = validatePasswordChange(form);
-  // a password that is too long turns the button off, so the reason is shown while it is typed
+  // too long is something typing more cannot mend, so that reason shows right away
   const errorFor = (field: keyof PasswordFields) =>
     errors[field] ||
     (showValidation || (field === "newPassword" && isTooLong(form.newPassword))
@@ -128,7 +128,7 @@ export const PasswordSection = ({
           <button
             type="submit"
             className="st-button st-primary"
-            disabled={saving || Object.keys(validationErrors).length > 0}
+            disabled={saving}
           >
             {saving ? "Changing…" : "Change password"}
           </button>

@@ -1,5 +1,6 @@
 package com.careercrack.careercrack.user.dto;
 
+import com.careercrack.careercrack.common.PasswordRules;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,4 +19,8 @@ public record UpdateUserRequest(
         @NotBlank(message = "Email is required")
         @Email(message = "Please provide a valid email address")
         @Size(max = 255, message = "Email must be at most 255 characters")
-        String email) {}
+        String email,
+
+        // only needed to change the email address
+        @Size(max = PasswordRules.MAX_INPUT_LENGTH, message = "Password is too long")
+        String currentPassword) {}

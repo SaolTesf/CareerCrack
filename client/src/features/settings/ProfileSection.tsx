@@ -31,6 +31,7 @@ const ProfileForm = ({
   const [form, setForm] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const [password, setPassword] = useState("");
   const save = useSaveProfile();
   const saving = save.isPending;
 
@@ -43,25 +44,44 @@ const ProfileForm = ({
     form.firstName !== saved.firstName ||
     form.lastName !== saved.lastName ||
     form.email !== saved.email;
+  // the address signs the account in, so the server asks for the password to change it
+  const newAddress =
+    form.email.trim().toLowerCase() !== saved.email.toLowerCase();
 
   const change =
     (field: keyof Fields) => (event: ChangeEvent<HTMLInputElement>) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
       setServerErrors((current) => ({ ...current, [field]: "" }));
+      if (
+        field === "email" &&
+        event.target.value.trim().toLowerCase() === saved.email.toLowerCase()
+      )
+        setPassword("");
     };
 
   const reset = () => {
     setForm(saved);
     setServerErrors({});
+    setPassword("");
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setServerErrors({});
+    if (newAddress && !password) {
+      setServerErrors({
+        currentPassword: "Enter your password to change your email address",
+      });
+      return;
+    }
     try {
       const updated = await save.mutateAsync({
         id: userId,
-        body: profileSaveBody(form),
+        // added after the trimming of the other fields: spaces are part of it
+        body: {
+          ...profileSaveBody(form),
+          ...(newAddress && { currentPassword: password }),
+        },
       });
       const next = {
         firstName: updated.firstName,
@@ -79,8 +99,14 @@ const ProfileForm = ({
       onNotify("Profile saved", "success");
     } catch (error) {
       const { fieldErrors } = error as ApiError;
-      if (fieldErrors) setServerErrors(fieldErrors);
+      // asked for a password this form did not think it needed: its address is out of date
+      if (fieldErrors?.currentPassword && !newAddress)
+        onNotify("Your email address was changed elsewhere. Reload the page.");
+      else if (fieldErrors) setServerErrors(fieldErrors);
       else onNotify(errorText(error));
+    } finally {
+      save.reset();
+      setPassword("");
     }
   };
 
@@ -142,11 +168,39 @@ const ProfileForm = ({
       </label>
       <label>
         Username
-        <input id="st-username" type="text" value={form.username} readOnly />
+        <input
+          id="st-username"
+          type="text"
+          autoComplete="username"
+          value={form.username}
+          readOnly
+        />
         <small>
           Your username identifies your login and can&apos;t be changed here.
         </small>
       </label>
+      {newAddress ? (
+        // after the username, so that a password manager does not fill the email box as one
+        <label>
+          Your password
+          <input
+            id="st-email-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setServerErrors((current) => ({
+                ...current,
+                currentPassword: "",
+              }));
+            }}
+            aria-invalid={Boolean(serverErrors.currentPassword)}
+          />
+          <small>Needed to change your email address.</small>
+          <FieldError errors={serverErrors} name="currentPassword" />
+        </label>
+      ) : null}
       <div className="st-form-actions">
         <button
           type="button"
