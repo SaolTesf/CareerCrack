@@ -93,8 +93,9 @@ class TagOwnershipMigrationTest {
         assertThat(strings(database, """
                         SELECT t.name || ' of ' || coalesce(u.username, 'nobody')
                         FROM careercrack.tags t LEFT JOIN careercrack.users u ON u.id = t.user_id
-                        WHERE NOT t.is_default ORDER BY 1"""))
-                .containsExactly(
+                        WHERE NOT t.is_default"""))
+                // in any order: databases do not sort text with spaces in it alike
+                .containsExactlyInAnyOrder(
                         "both typed of ann", "both typed of bob", "on no problem of nobody", "only ann of ann");
         assertThat(strings(database, "SELECT count(*) FROM careercrack.tags WHERE name = 'Array'"))
                 .containsExactly("1");
